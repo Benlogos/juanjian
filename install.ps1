@@ -34,12 +34,31 @@ function Say($msg) { Write-Host "[install] $msg" }
 function Die($msg) { Write-Host "[install][错误] $msg" -ForegroundColor Red; exit 1 }
 
 Say "安装目录: $ROOT"
+# 中文/非 ASCII 路径：DeTars 的 SentencePiece 层打不开模型文件（已做运行时
+# 复制兜底，但最稳的是装到纯 ASCII 目录）。给出明确提示，不阻断安装。
+$hasNonAscii = $false
+foreach ($ch in $ROOT.ToCharArray()) { if ([int]$ch -ge 128) { $hasNonAscii = $true; break } }
+if ($hasNonAscii) {
+    Write-Host "[install][提示] 安装路径含中文/非 ASCII 字符：" -ForegroundColor Yellow
+    Write-Host "               $ROOT" -ForegroundColor Yellow
+    Write-Host "               推荐改用纯 ASCII 目录（如 C:\MinerU 或 C:\mineru-toolbox），" -ForegroundColor Yellow
+    Write-Host "               否则脱敏「模型辅助」会在加载时自动把模型复制到 %LOCALAPPDATA%\mineru-detars-model 才能用。" -ForegroundColor Yellow
+}
 
 # ---------------------------------------------------------------- 1. Python 3.11
 Say "检查 Python 3.11 ..."
 $pyExe = $null
 $pyPre = @()
-foreach ($cand in @("py -3.11", "python", "py")) {
+$pyCands = @("py -3.11", "python3.11", "python", "py")
+# 也查常见安装位置（PATH 没加、或装了多个版本时 py 指向别的版本）
+$pyPathCands = @(
+    (Join-Path $env:LOCALAPPDATA "Programs\Python\Python311\python.exe"),
+    (Join-Path $env:ProgramFiles "Python311\python.exe"),
+    (Join-Path $env:ProgramFiles "Python311-64\python.exe"),
+    (Join-Path $env:LOCALAPPDATA "Programs\Python\Python311-64\python.exe")
+)
+foreach ($p in $pyPathCands) { if ($p -and (Test-Path $p)) { $pyCands += $p } }
+foreach ($cand in $pyCands) {
     $parts = $cand -split " "
     $exe = $parts[0]
     $pre = @()
@@ -50,7 +69,7 @@ foreach ($cand in @("py -3.11", "python", "py")) {
     } catch { }
 }
 if (-not $pyExe) {
-    Die "没找到 Python 3.11。请安装 python.org 的 Python 3.11.x（勾选 Add to PATH），再重跑本脚本。"
+    Die "没找到 Python 3.11。请安装 python.org 的 Python 3.11.x（勾选 Add to PATH），或用 uv python install 3.11 后把 3.11 的 python.exe 所在目录加进 PATH，再重跑本脚本。"
 }
 Say "使用 $pyExe $pyPre"
 
@@ -89,6 +108,14 @@ $detarsModel = Join-Path $ROOT "models\detars-pii"
 New-Item -ItemType Directory -Force -Path $mineruModels | Out-Null
 New-Item -ItemType Directory -Force -Path $detarsModel | Out-Null
 
+# 缓存目录指到项目内（默认是 %USERPROFILE%\.cache —— 受限账号/沙箱里写不进去，
+# 模型下载会报 WinError 5，见测试报告 L2）。
+$cacheDir = Join-Path $ROOT "home\cache"
+New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
+$env:MODELSCOPE_CACHE = $cacheDir
+$env:HF_HOME = $cacheDir
+$env:HF_HUB_CACHE = (Join-Path $cacheDir "hub")
+
 # 4a. MinerU 模型（约 2GB）
 if ($SkipModels -or (Test-Path (Join-Path $mineruModels "MinerU-4_models_onnx\.mineru_files.json"))) {
     Say "MinerU 模型已存在，跳过下载"
@@ -103,8 +130,13 @@ if ($SkipModels -or (Test-Path (Join-Path $mineruModels "MinerU-4_models_onnx\.m
 }
 
 # 4b. DeTars-PII 模型（约 954MB）
-if ($SkipModels -or (Test-Path (Join-Path $detarsModel "encoder.onnx.data"))) {
-    Say "DeTars 模型已存在，跳过下载"
+# 完整性用 _FILES 全量检查（不是只看 encoder.onnx.data —— 下载半途失败后
+# 那几个大文件已经在，单看 marker 会误判齐全，见 v0.1 独立测试报告 M1）。
+& $piiPy (Join-Path $ROOT "make_pii_model.py") $detarsModel --check | Out-Null
+$piiCheckRc = $LASTEXITCODE
+if ($SkipModels -or $piiCheckRc -eq 0) {
+    if ($piiCheckRc -eq 0) { Say "DeTars 模型已齐全，跳过下载" }
+    else { Say "DeTars 模型跳过下载（-SkipModels）" }
 } else {
     Say "下载 DeTars-PII 模型（约 954MB）..."
     & $piiPy (Join-Path $ROOT "make_pii_model.py") $detarsModel
@@ -143,8 +175,10 @@ if ($LASTEXITCODE -ne 0) { Say "快捷方式创建失败（不影响使用，可
 # ---------------------------------------------------------------- 7. 自检
 Say "运行自检 ..."
 & $envPy (Join-Path $ROOT "selfcheck.py")
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "[install] 自检未全绿 —— 请看上面 ❌ 项" -ForegroundColor Yellow
+$selfRc = $LASTEXITCODE
+if ($selfRc -ne 0) {
+    Write-Host "[install] 自检未全绿 —— 请看上面 [!!] 项，修完再重跑 selfcheck.py" -ForegroundColor Yellow
+    exit 1
 }
 
 Write-Host ""

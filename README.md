@@ -27,7 +27,9 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 ## 硬件要求
 
 - Windows 10 / 11（x64）
-- 64 位 Python 3.11（安装脚本会检查；没有会提示去下）
+- 64 位 **Python 3.11**（安装脚本会检查；没有会提示去下）
+- **Git**（用来 clone 仓库；没有 Git 也可以下 ZIP，见下）
+- **安装期间需要联网**下载依赖和模型（~5GB）；装完运行完全离线
 - **建议** NVIDIA 独显（RTX 20 系及以上）—— 解析速度差 5 倍左右，没有也能跑（退 CPU）
 - 磁盘：代码本身 < 1MB，但依赖 ~3GB、模型 ~3GB，首次安装共需预留 **约 10GB**
 - 内存：8GB 起
@@ -36,12 +38,16 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 
 ## 安装
 
+> **路径请用纯 ASCII**（例如 `C:\mineru-toolbox`，别用 `MinerU工具箱` 这种中文目录）。
+> DeTars 模型里的 SentencePiece 在中文路径下会加载失败（程序会做兜底：自动把模型
+> 复制到 `%LOCALAPPDATA%\mineru-detars-model`），但最省事的是直接装到 ASCII 目录。
+
 ### 方式一：一条命令（推荐）
 
 ```powershell
-# 先装好 Python 3.11（python.org 下载，勾选 "Add python.exe to PATH"）
-git clone <本仓库地址> MinerU工具箱
-cd MinerU工具箱
+# 前置：Git + Python 3.11（python.org 下载，安装时勾选 "Add python.exe to PATH"）
+git clone https://github.com/Benlogos/mineru-toolbox.git
+cd mineru-toolbox
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
@@ -49,15 +55,24 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 给不熟 PowerShell 的同学用，等同方式一。
 
+### 方式三：没有 Git，下载 Release 的源码 ZIP
+
+1. 去 [Releases 页面](https://github.com/Benlogos/mineru-toolbox/releases) 下载 Source ZIP（或页面上
+   `Code → Download ZIP`）
+2. 解压到**纯 ASCII 路径**（`C:\mineru-toolbox`）
+3. 进目录双击 `install.bat`（或 `powershell -ExecutionPolicy Bypass -File .\install.ps1`）
+
 ### 安装脚本会做什么
 
 1. 检查 Python 3.11（找不到就报错退出，不会瞎装）
 2. 建两个虚拟环境：`env/`、`pii-env/`
 3. `pip install -r requirements-env.txt` / `requirements-pii.txt`（约 5-10 分钟）
 4. 下载模型：MinerU（~2GB）、DeTars-PII（~954MB）
+   - HuggingFace 不可达时自动改用 `hf-mirror.com`（国内网络常见），并关掉 xet 直连
+   - DeTars 逐文件重试 3 次；完成判定 = 10 个文件全在，不是看单个 marker
 5. 写 `home/config.yaml`
 6. 在桌面建「MinerU 工具箱」快捷方式
-7. 跑 `selfcheck.py` 自检，19 项全绿才算装好
+7. 跑 `selfcheck.py` 自检，**21 项**全绿才算装好
 
 **可加参数**：
 
@@ -75,7 +90,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Source modelscope
 .\env\Scripts\python.exe selfcheck.py
 ```
 
-应看到 19 项 `[ OK ]`，0 项 `[FAIL]`。如果有红的，按它提示的那一项去查。
+应看到 21 项 `[OK]`，0 项 `[!!]`。如果有红的，按它提示的那一项去查。
 
 ---
 
@@ -113,10 +128,11 @@ mineru/
 ├── launcher.py / stop_launcher.py / make_shortcut.py   快捷方式与启停包装
 ├── mineru.ico
 ├── install.ps1 / install.bat   一键安装
-├── selfcheck.py          装完自检（19 项）
-├── make_pii_model.py     下载 DeTars 模型
+├── selfcheck.py          装完自检（21 项）
+├── make_pii_model.py     下载 DeTars 模型（含镜像回退/重试/全量校验）
 ├── requirements-env.txt / requirements-pii.txt
 ├── .gitignore            隐私红线 + 体积大户（必须看）
+├── .gitattributes        强制 .bat 保留 CRLF（ZIP 下载才会对）
 │
 ├── env/                  虚拟环境（装完才有）
 ├── pii-env/              虚拟环境（装完才有）
@@ -162,8 +178,10 @@ A：按红的那项提示处理。常见是 `home/config.yaml` 的 `base_dir` �
 `install.ps1` 即可，它会自动改写），或者桌面快捷方式被重定向。
 
 **Q：换电脑 / 挪目录会坏吗？**
-A：不会。**路径运行时推导**，`pyvenv.cfg` 里的绝对路径是 venv 自己的机制，搬走后重跑
-`install.ps1` 会重建；日常挪目录不需要重装。
+A：不会。**路径运行时推导**（在 ASCII 路径下），`pyvenv.cfg` 里的绝对路径是 venv 自己的机制，
+搬走后重跑 `install.ps1` 会重建；日常挪目录不需要重装。**别装到中文目录**：DeTars 的
+SentencePiece 在中文路径下会加载失败（程序有自动复制到 `%LOCALAPPDATA%\mineru-detars-model`
+的兜底，但建议直接用 ASCII 路径）。
 
 **Q：脱敏能保证不漏吗？**
 A：不能。规则 + 模型都尽力，但**绝不静默成功** —— 拿不准的会标黄/标红让你看。请把它当

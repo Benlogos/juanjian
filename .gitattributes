@@ -1,0 +1,13 @@
+# 批处理文件必须保留 CRLF —— 且要把它原样存进 git blob，因为 GitHub 的
+# "Download ZIP" 是直接把 blob 打包，不走 checkout 转换。所以用 -text（不归一化），
+# 让 blob 里就是 CRLF，ZIP 里才是 CRLF， cmd 才不会解析失败。
+*.bat -text
+*.cmd -text
+
+# 其余文本统一 LF（与仓库现状一致）
+*.py text eol=lf
+*.md text eol=lf
+*.ps1 text eol=lf
+*.txt text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf

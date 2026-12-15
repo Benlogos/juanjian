@@ -168,7 +168,16 @@ def main():
         return 3
 
     t0 = time.time()
-    det = Detector.from_pretrained(args.model, threads=args.threads)
+    # 中文路径下 sentencepiece 的 C++ 层打不开 spm.identity.model：
+    # 先试 8.3 短路径，再不行把模型复制到纯 ASCII 目录（%LOCALAPPDATA%）
+    try:
+        import detars_bridge as _B
+        _model_path = _B.ascii_safe_path(args.model, is_dir=True)
+        if _model_path != args.model:
+            emit({"t": "log", "msg": "模型目录含非 ASCII 字符，改用 ASCII 副本：%s" % _model_path})
+    except Exception:
+        _model_path = args.model
+    det = Detector.from_pretrained(_model_path, threads=args.threads)
     load_s = time.time() - t0
     emit({"t": "log", "msg": "模型加载 %.1fs" % load_s})
 

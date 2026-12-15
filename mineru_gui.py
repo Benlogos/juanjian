@@ -268,8 +268,11 @@ class App:
         head.pack(fill="x", padx=22, pady=(18, 10))
         tk.Label(head, text="MinerU 本地解析引擎", bg=BG, fg=TEXT,
                  font=(FONT, 15, "bold")).pack(anchor="w")
-        tk.Label(head, text="MinerU 4.4.4 · RTX 3080 Ti · DirectML 加速",
-                 bg=BG, fg=MUTED, font=(FONT, 9)).pack(anchor="w", pady=(3, 0))
+        # 副标题不再写死显卡型号：探测到真实显卡后由 _sync_subtitle 更新。
+        # 写死 "RTX 3080 Ti" 是开发时本机的卡，换机后界面会骗人。
+        self.lb_sub = tk.Label(head, text="MinerU 4.4.4 · DirectML 加速",
+                               bg=BG, fg=MUTED, font=(FONT, 9))
+        self.lb_sub.pack(anchor="w", pady=(3, 0))
 
         # 状态卡片
         card = tk.Frame(self.root, bg=CARD, highlightbackground=BORDER,
@@ -1101,6 +1104,24 @@ class App:
         finally:
             self._probing = False
 
+    def _sync_subtitle(self):
+        """副标题跟着真实显卡型号走。
+
+        原先是写死的「RTX 3080 Ti」（开发机显卡），换到别的机器上也照显，
+        等于在骗人。现在动态生成：有型号就带上，没有就只写 DirectML。
+        """
+        try:
+            if not hasattr(self, "lb_sub"):
+                return
+            parts = ["MinerU 4.4.4"]
+            if self._gpu_name:
+                parts.append(self._gpu_name)
+            if self._gpu_ready:
+                parts.append("DirectML 加速")
+            self.lb_sub.configure(text=" · ".join(parts))
+        except Exception:
+            pass
+
     def _apply_state(self):
         try:
             st = self.state_q.get_nowait()
@@ -1116,12 +1137,14 @@ class App:
             self._gpu_ready = st["gpu_ready"]
             if st.get("gpu_name"):
                 self._gpu_name = st["gpu_name"]
+                self._sync_subtitle()
         # 记录运行状态，供下一轮 _refresh_async 判断是否需要补一次 detail 探测
         self._running = bool(st["running"])
         if not self._running:
             # 停下来了，显卡信息作废；下次再起来要重新识别
             self._gpu_ready = None
             self._gpu_name = ""
+            self._sync_subtitle()
         if st["running"]:
             if self._gpu_ready:
                 self._set_status("运行中 · GPU 就绪", GREEN)
@@ -2996,6 +3019,7 @@ class App:
                 self.lb_gpu.configure(text="—")
                 self._gpu_ready = None
                 self._gpu_name = ""
+                self._sync_subtitle()
             else:
                 self._set_status("运行中 · GPU 就绪", GREEN)
                 # 快路径只要 30 毫秒，直接在主线程取一次内存，别让用户
@@ -3014,6 +3038,7 @@ class App:
                         self._gpu_name = nm
                         self._gpu_ready = True
                         self.lb_gpu.configure(text=nm)
+                        self._sync_subtitle()
                 except Exception:
                     pass
         # 停止后引擎已经不在，没有显卡可查，不必再付一次 3.8 秒的 CLI 调用。

@@ -281,9 +281,10 @@ def run_model(md_path, *, model_dir=None, threads=8, chunk_chars=4000, log=print
     """
     from detars_pii import Detector
     model_dir = model_dir or MODEL_DIR
+    real_model_dir = ascii_safe_path(model_dir, is_dir=True)
     text = io.open(md_path, encoding="utf-8", errors="replace").read()
     t0 = time.time()
-    det = Detector.from_pretrained(model_dir, threads=threads)
+    det = Detector.from_pretrained(real_model_dir, threads=threads)
     log("模型加载 %.1fs" % (time.time() - t0))
 
     parts = re.split(r"(<!-- page \d+ of \d+ -->)", text)
@@ -363,6 +364,63 @@ _ROOT = os.environ.get("MINERU_ROOT") or os.path.dirname(os.path.abspath(__file_
 PII_ENV = os.environ.get("DETARS_PII_ENV") or os.path.join(_ROOT, "pii-env")
 MODEL_DIR = os.path.join(_ROOT, "models", "detars-pii")
 
+
+def _is_ascii(p):
+    return all(ord(ch) < 128 for ch in p)
+
+
+def ascii_safe_path(p, *, is_dir=False):
+    """把含非 ASCII 字符的路径换成纯 ASCII 路径（Windows）。
+
+    【为什么需要】本项目装在中文目录（如 `D:\\工具\\MinerU工具箱`）时，
+    模型里的 SentencePiece C++ 层打不开 `spm.identity.model`：
+        RuntimeError: NOT_FOUND: "...\\spm.identity.model": No such file or directory
+    同一文件复制到 ASCII 路径即可加载。这是 sentencepiece 的 C++ 文件打开
+    不做宽字符转换所致，不是模型损坏。
+
+    三种策略顺序：
+      1. 本来全 ASCII → 原样返回
+      2. 试 8.3 短路径（GetShortPathNameW）——很多卷已禁用 8dot3，可能没效果
+      3. 复制到 %LOCALAPPDATA%\\mineru-detars-model（纯 ASCII 路径）后用副本
+
+    非 Windows、或全部失败 → 原样返回（调用方会看到原始错误）。
+    """
+    if not p or (os.name != "nt") or _is_ascii(p):
+        return p
+    try:
+        import ctypes
+        buf = ctypes.create_unicode_buffer(1024)
+        n = ctypes.windll.kernel32.GetShortPathNameW(p, buf, 1024)
+        if n and buf.value and _is_ascii(buf.value):
+            return buf.value
+    except Exception:
+        pass
+    # 8.3 短路径拿不到（卷禁用了 8dot3）→ 复制一份模型到纯 ASCII 目录
+    try:
+        import shutil
+        base = os.environ.get("LOCALAPPDATA") or os.environ.get("TEMP") or ""
+        if not base:
+            return p
+        dst = os.path.join(base, "mineru-detars-model")
+        src = p
+        if is_dir or os.path.isdir(src):
+            if os.path.isdir(dst):
+                shutil.rmtree(dst, ignore_errors=True)
+            shutil.copytree(src, dst)
+            return dst
+        # 单文件：只复制那一个
+        os.makedirs(dst, exist_ok=True)
+        d = os.path.join(dst, os.path.basename(src))
+        if not os.path.isfile(d) or os.path.getsize(d) != os.path.getsize(src):
+            shutil.copy2(src, d)
+        return d
+    except Exception:
+        return p
+
+
+def path_has_non_ascii(p):
+    return bool(p) and any(ord(ch) >= 128 for ch in p)
+
 #: 可以按顺序尝试的解释器路径。Windows 用 Scripts/python.exe。
 _PY_CANDIDATES = (
     os.path.join(PII_ENV, "Scripts", "python.exe"),
@@ -397,8 +455,17 @@ def env_status():
     if not os.path.isfile(cli):
         return False, "缺少 detars_cli.py，模型辅助不可用"
     model = MODEL_DIR
-    if not os.path.isfile(os.path.join(model, "encoder.onnx.data")):
-        return False, "模型权重不完整（%s），请重新下载" % model
+    # 全量检查（10 个文件），不再只看 encoder.onnx.data —— 下载半途失败时
+    # 大文件已在，单看 marker 会误判“就绪”，模型加载照样炸（v0.1 M1）。
+    try:
+        from detars_pii import _FILES
+        miss = [f for f in _FILES if not os.path.isfile(os.path.join(model, f))]
+        if miss:
+            return False, "模型权重不完整（缺 %d/%d：%s），请重新下载" % (
+                len(miss), len(_FILES), ", ".join(miss[:3]))
+    except Exception:
+        if not os.path.isfile(os.path.join(model, "encoder.onnx.data")):
+            return False, "模型权重不完整（%s），请重新下载" % model
     return True, "就绪"
 
 
