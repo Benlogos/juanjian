@@ -1,0 +1,818 @@
+# -*- coding: utf-8 -*-
+"""
+MinerU 控制核心
+==============
+把「查状态 / 启动 / 停止 / 重启」的逻辑集中在这里，
+供 GUI 面板与命令行脚本共用，避免维护多份实现。
+
+对外主要接口：
+    state()           -> dict      当前状态快照
+    start(log)        -> bool      启动并等待引擎就绪
+    stop(log)         -> bool      停止并清理残留
+    restart(log)      -> bool      先停再启
+"""
+
+import os
+import re
+import subprocess
+import threading
+import time
+
+# 【2026-12 便携化：根目录不再写死 O:\mineru】
+# 这个工具箱要能被压缩发给别人 / 换机运行，所以根目录必须**运行时推导**：
+#   1) 环境变量 MINERU_ROOT 优先（安装脚本、进阶用户可以用它指到别处）
+#   2) 否则取本文件所在的目录（即 env/、home/、models/ 的同级）
+# 原来写死成 O:\mineru，换台机器就只剩一句"找不到 mineru.exe"。
+_HERE = os.path.dirname(os.path.abspath(__file__))
+MINERU_ROOT = os.environ.get("MINERU_ROOT") or _HERE
+MINERU_HOME = os.path.join(MINERU_ROOT, "home")
+MINERU_ENV = os.path.join(MINERU_ROOT, "env")
+MINERU_EXE = os.path.join(MINERU_ENV, "Scripts", "mineru.exe")
+LOG_DIR = os.path.join(MINERU_HOME, "logs")
+PORT = 15980
+
+# 引擎进程的启动特征。必须靠命令行识别，不能只看 exe 路径——
+# 否则用本 venv 的 python 跑的任何脚本（包括工具自己）都会被误判成引擎并自杀。
+ROOT_MARKERS = (
+    "mineru.doclib.app",
+    "mineru.parser.api_server",
+    "mineru.parse_worker",
+    "llama-server",
+    "llama_server",
+)
+
+# 不允许出现在数据目录上的宽权限组（意味着其他用户可写）
+WIDE_GROUPS = ("Authenticated Users", "BUILTIN\\Users", "Everyone")
+
+# 最近一次 mineru status 的原始输出。start() 就绪时会写进来，
+# GUI 可以据此直接取显卡名，不必再花 3.8 秒重复查询。
+_last_status = ""
+
+try:
+    import psutil
+except ImportError:
+    psutil = None
+
+
+def child_env():
+    env = dict(os.environ)
+    env["MINERU_HOME"] = MINERU_HOME
+    env["PATH"] = os.path.join(MINERU_ENV, "Scripts") + os.pathsep + env.get("PATH", "")
+    return env
+
+
+# ---------------------------------------------------------------- 子进程执行
+#
+# 面板是用 pythonw.exe 跑的，它本身没有控制台。子进程（mineru.exe / icacls /
+# netstat / taskkill）都是控制台程序，Windows 会给每个都分配一个新控制台窗口，
+# 于是每探一次状态就闪一个黑框 —— 实测每轮 detail 探测都拉起一对
+# mineru.exe + conhost.exe，真是"反反复复弹黑框"的来源。
+#
+# 这里统一走 _run()，用 CREATE_NO_WINDOW 在创建时就不分配控制台，
+# 再叠一个 SW_HIDE 的 STARTUPINFO 双保险（某些系统/场景下只认其中一个）。
+
+_CREATE_NO_WINDOW = 0x08000000
+
+
+def _startupinfo():
+    si = subprocess.STARTUPINFO()
+    si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    si.wShowWindow = 0        # SW_HIDE
+    return si
+
+
+def _run(args, timeout=60, encoding="utf-8", env=None):
+    """跑一个控制台子进程，全程不弹窗口。输出仍正常捕获。"""
+    kwargs = dict(
+        capture_output=True, text=True, encoding=encoding,
+        errors="replace", timeout=timeout,
+    )
+    if env is not None:
+        kwargs["env"] = env
+    if os.name == "nt":
+        kwargs["creationflags"] = _CREATE_NO_WINDOW
+        kwargs["startupinfo"] = _startupinfo()
+    return subprocess.run(args, **kwargs)
+
+
+# ---------------------------------------------------------------- 进程与状态
+
+def engine_processes():
+    """引擎进程 [(pid, 内存MB, 简述)]
+
+    venv 里的 python 只是几 MB 的启动壳，真正吃内存的模型进程挂在
+    「系统 Python」名下（约 1 GB），所以要先找到根进程再收整棵子进程树。
+
+    性能：遍历所有进程读 cmdline 在 Windows 上很慢（实测 2 秒），
+    先用进程名粗筛，只对 python / llama 读 cmdline，能降到几十毫秒。
+    """
+    if psutil is None:
+        return []
+    me = os.getpid()
+    roots = []
+    for p in psutil.process_iter(["pid", "name"]):
+        try:
+            if p.info["pid"] == me:
+                continue
+            nm = (p.info.get("name") or "").lower()
+            if not ("python" in nm or "llama" in nm):
+                continue
+            cmd = " ".join(p.cmdline())
+            if any(m in cmd for m in ROOT_MARKERS):
+                roots.append(p)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+
+    procs = {}
+    for root in roots:
+        group = [root]
+        try:
+            group += root.children(recursive=True)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            pass
+        for p in group:
+            if p.pid == me:
+                continue
+            try:
+                procs[p.pid] = p
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                pass
+
+    found = []
+    for pid, p in procs.items():
+        try:
+            cmd = " ".join(p.cmdline())
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            cmd = ""
+        if "api_server" in cmd:
+            kind = "解析引擎"
+        elif "llama" in cmd:
+            kind = "VLM 引擎"
+        elif "doclib" in cmd:
+            kind = "主服务"
+        else:
+            kind = "模型进程"
+        try:
+            mem = round(p.memory_info().rss / 1024 / 1024)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            mem = 0
+        found.append((pid, mem, kind))
+    found.sort(key=lambda x: -x[1])
+    return found
+
+
+def port_in_use():
+    if psutil is not None:
+        try:
+            for c in psutil.net_connections(kind="inet"):
+                if c.laddr and c.laddr.port == PORT and c.status == psutil.CONN_LISTEN:
+                    return True
+            return False
+        except (psutil.AccessDenied, OSError):
+            pass
+    try:
+        r = _run(["netstat", "-ano"], encoding="mbcs")
+        for line in (r.stdout or "").splitlines():
+            if str(PORT) in line and "LISTENING" in line:
+                return True
+        return False
+    except Exception:
+        return False
+
+
+def status_text(timeout=60):
+    global _last_status
+    try:
+        r = _run([MINERU_EXE, "server", "status"], timeout=timeout,
+                 env=child_env())
+        out = (r.stdout or "") + (r.stderr or "")
+        if out:
+            _last_status = out
+        return out
+    except Exception:
+        return ""
+
+
+def gpu_name(text):
+    """从 status 输出里提取显卡型号。
+
+    不能取第一条匹配：status 是 rich 画的表格，长显卡名会被列宽截断，
+    第一个 name='... 往往只到 'NVIDIA        │'（实测踩过，界面显示成
+    「NVIDIA」带个竖线）。同一条信息在输出里会出现 3-4 次，所以收集全部
+    候选、取最长的那个才是完整的。
+    """
+    best = ""
+    for ln in text.splitlines():
+        if "name='" not in ln:
+            continue
+        if not ("NVIDIA" in ln or "Radeon" in ln or "Arc" in ln):
+            continue
+        try:
+            cand = ln.split("name='")[1].split("'")[0]
+        except IndexError:
+            continue
+        # 表格边框/换行截断会残留框线和填充空格
+        cand = cand.strip().strip("│|").strip()
+        if len(cand) > len(best):
+            best = cand
+    return best
+
+
+def known_gpu_name():
+    """用最近一次 status 输出拿显卡名，不再额外调 CLI。
+
+    start() 就绪时已经解析过一次，GUI 可以直接取，省掉 3.8 秒的重复查询。
+    """
+    return gpu_name(_last_status)
+
+
+def state(detail=True):
+    """当前状态快照
+
+    detail=False 走快路径：只看进程和端口（几十毫秒），不调 status 命令，
+    用于高频刷新。detail=True 会额外调 mineru status（约 3-4 秒）拿显卡信息。
+    """
+    procs = engine_processes()
+    mem = sum(p[1] for p in procs)
+    busy = port_in_use()
+    running = bool(procs) or busy
+
+    if not detail:
+        return {
+            "running": running,
+            "port": busy,
+            "processes": procs,
+            "mem_mb": mem,
+            "gpu_ready": None,      # 未知，不改变界面已有显示
+            "gpu_name": "",
+            "raw": "",
+        }
+
+    out = status_text(timeout=45)
+    if ("未在运行" in out) or ("未运行" in out):
+        running = False
+    gpu_ready = "DmlExecutionProvider" in out
+    return {
+        "running": running,
+        "port": busy,
+        "processes": procs,
+        "mem_mb": mem,
+        "gpu_ready": gpu_ready,
+        "gpu_name": gpu_name(out) if gpu_ready else "",
+        "raw": out,
+    }
+
+
+# ---------------------------------------------------------------- 权限自检
+
+def acl_is_safe():
+    try:
+        r = _run(["icacls", MINERU_HOME], encoding="mbcs")
+        for line in (r.stdout or "").splitlines():
+            for grp in WIDE_GROUPS:
+                if grp in line and any(t in line for t in ("(F)", "(M)", "(W)")):
+                    return False
+        return True
+    except Exception:
+        return True
+
+
+def fix_acl(log=print):
+    """断开继承，只留 本人 / SYSTEM / Administrators
+
+    MinerU 保护凭据文件，要求配置目录不能被其他用户写入；
+    非系统盘根目录默认带 Authenticated Users 可修改，继承下来就会启动失败。
+    注意不能用 icacls /T /reset —— 那会把刚设好的显式规则一并清掉。
+    """
+    user = "{}\\{}".format(os.environ.get("USERDOMAIN", ""), os.environ.get("USERNAME", ""))
+    log("检测到权限过宽，正在修复（仅本人、SYSTEM、管理员可访问）")
+    try:
+        _run(["icacls", MINERU_HOME, "/inheritance:r"], encoding="mbcs")
+        _run(
+            ["icacls", MINERU_HOME, "/grant:r",
+             user + ":(OI)(CI)F",
+             "NT AUTHORITY\\SYSTEM:(OI)(CI)F",
+             "BUILTIN\\Administrators:(OI)(CI)F"],
+            encoding="mbcs",
+        )
+        ok = acl_is_safe()
+        log("权限已修复" if ok else "权限修复后仍不达标，可能被安全软件拦截")
+        return ok
+    except Exception as exc:
+        log("修复权限失败: " + repr(exc))
+        return False
+
+
+def clear_logs():
+    """截断旧日志（不删除文件，避免沙箱 safe-delete 拦截）"""
+    if not os.path.isdir(LOG_DIR):
+        return
+    for name in os.listdir(LOG_DIR):
+        if name.endswith(".log"):
+            try:
+                with open(os.path.join(LOG_DIR, name), "w", encoding="utf-8"):
+                    pass
+            except OSError:
+                pass
+
+
+# ---------------------------------------------------------------- 动作
+
+def start(log=print, wait=90):
+    """启动引擎并等待就绪。返回是否成功（已就绪）。"""
+    if not os.path.exists(MINERU_EXE):
+        log("找不到 mineru.exe: " + MINERU_EXE)
+        return False
+
+    if not acl_is_safe():
+        fix_acl(log)
+
+    st = state()
+    if st["running"]:
+        log("服务已在运行，跳过启动")
+    else:
+        log("正在启动服务 ...")
+        clear_logs()
+        try:
+            r = _run([MINERU_EXE, "server", "start"], timeout=180,
+                     env=child_env())
+            msg = ((r.stdout or "") + (r.stderr or "")).strip()
+            if msg:
+                log(msg.splitlines()[0])
+            if r.returncode != 0:
+                # server start 内部只给 30 秒，冷启动常需 35-40 秒，
+                # 这里不放弃，交给下面的轮询判断真实结果。
+                log("启动命令未在 30 秒内确认完成，继续等待引擎加载 ...")
+        except subprocess.TimeoutExpired:
+            log("启动命令超时，继续等待引擎加载 ...")
+
+    log("等待引擎加载模型（首次约 20 至 40 秒）...")
+    waited = 0
+    while waited < wait:
+        out = status_text()
+        if "DmlExecutionProvider" in out:
+            name = gpu_name(out)
+            log(f"引擎已就绪（GPU 加速）{name}".rstrip())
+            return True
+        if "CPUExecutionProvider" in out:
+            log("引擎已就绪（CPU 模式）")
+            return True
+        time.sleep(3)
+        waited += 3
+        log(f"已等待 {waited} 秒 ...")
+    log(f"[警告] 等待 {wait} 秒仍未就绪，请查看日志：" + LOG_DIR)
+    return False
+
+
+def _kill(pid):
+    """先温和终止，超时强杀（含子进程）"""
+    if psutil is not None:
+        try:
+            p = psutil.Process(pid)
+            for c in p.children(recursive=True):
+                try:
+                    c.kill()
+                except (psutil.NoSuchProcess, psutil.AccessDenied):
+                    pass
+            p.terminate()
+            try:
+                p.wait(timeout=8)
+                return True
+            except psutil.TimeoutExpired:
+                p.kill()
+                return True
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            pass
+    try:
+        r = _run(["taskkill", "/PID", str(pid), "/T", "/F"], encoding="mbcs")
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def stop(log=print):
+    """停止引擎并清理残留。返回是否已彻底停止。"""
+    if not os.path.exists(MINERU_EXE):
+        log("找不到 mineru.exe: " + MINERU_EXE)
+        return False
+
+    st = state()
+    if st["mem_mb"]:
+        log(f"引擎当前占用内存约 {st['mem_mb']} MB")
+
+    if st["running"]:
+        log("正在停止服务 ...")
+        try:
+            r = _run([MINERU_EXE, "server", "stop"], timeout=180,
+                     env=child_env())
+            msg = ((r.stdout or "") + (r.stderr or "")).strip()
+            if msg:
+                log(msg.splitlines()[0])
+        except subprocess.TimeoutExpired:
+            log("停止命令超时，继续检查实际状态 ...")
+        waited = 0
+        while waited < 30 and port_in_use():
+            time.sleep(2)
+            waited += 2
+    else:
+        log("服务未在运行")
+
+    time.sleep(2)
+    leftovers = engine_processes()
+    if leftovers:
+        for pid, mem, kind in leftovers:
+            if _kill(pid):
+                log(f"已清理残留 {kind} (PID {pid}, {mem} MB)")
+            else:
+                log(f"无法结束 {kind} (PID {pid})，可能需要管理员权限")
+        time.sleep(2)
+        leftovers = engine_processes()
+    else:
+        log("无残留进程")
+
+    busy = port_in_use()
+    final = engine_processes()
+    freed = max(0, st["mem_mb"] - sum(p[1] for p in final))
+    if not busy and not final:
+        log("引擎已完全停止" + (f"，释放内存约 {freed} MB" if freed else ""))
+        return True
+    log("端口仍被占用，停止可能未完成" if busy else "端口已释放，但仍有进程存活")
+    return False
+
+
+def restart(log=print):
+    """先停再启"""
+    log("--- 重启：先停止 ---")
+    stop(log)
+    log("--- 重启：再启动 ---")
+    return start(log)
+
+
+# ---------------------------------------------------------------- 文档解析
+#
+# 引擎（tier basic/standard）依赖已启动的本地服务，parse 自己不会拉起它。
+# 实测：引擎停着直接 parse 会报「本地 mineru 服务未运行」。所以解析前必须先确保
+# 引擎就绪，这一步由 parse_batch() 统一处理。
+
+OUTPUT_DIR = os.path.join(MINERU_ROOT, "output")
+
+# 常见的可 OCR 输入
+SUPPORTED_EXT = (".pdf", ".png", ".jpg", ".jpeg", ".bmp",
+                 ".tif", ".tiff", ".webp")
+
+
+def ensure_output_dir():
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    return OUTPUT_DIR
+
+
+def default_out_path(src):
+    """默认输出：output\\<原文件名>.md（平铺，方便找）"""
+    stem = os.path.splitext(os.path.basename(src))[0]
+    return os.path.join(ensure_output_dir(), stem + ".md")
+
+
+def open_path(path):
+    """用系统默认程序打开文件或文件夹（不弹黑框）"""
+    try:
+        if not os.path.exists(path):
+            return False
+        os.startfile(path)
+        return True
+    except Exception:
+        return False
+
+
+def _popen_stream(args, timeout=60, env=None):
+    """启动子进程并流式读取输出，全程不弹窗口"""
+    kwargs = dict(
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, encoding="utf-8", errors="replace", bufsize=1,
+        env=env if env is not None else child_env(),
+    )
+    if os.name == "nt":
+        kwargs["creationflags"] = _CREATE_NO_WINDOW
+        kwargs["startupinfo"] = _startupinfo()
+    return subprocess.Popen(args, **kwargs)
+
+
+# ---------------------------------------------------------------- 解析进度
+#
+# 为什么不能读 CLI 的 stdout：`mineru parse` 在非 tty 环境下只吐
+# 「解析已排队」和一堆「解析状态: parsing」，没有任何页码。
+# 页码只在**解析引擎自己的 stderr 日志**里，也就是
+#   home\logs\doclib.parse-server.stderr.log（相对项目根目录）
+# 里面有几类有用信息：
+#
+#   Hybrid processing window 1/2: pages 1-64/100 (64 pages)   窗口划分
+#   Layout Predict:  67%|██████▋   | 2/3 [00:00<00:00, 6.02it/s]   逐页（分母=页数）
+#   OCR-det:         45%|████▌     | 352/781 [00:06<00:07, 55it/s]  文字区域
+#   OCR-rec Predict: 83%|████████▎ | 1182/1430 [00:04<00:01, 139it/s] 文字内容
+#   Table-wireless Predict / OCR-seal                               表格 / 印章
+#   model_list infer finished, pages=60, cost=...                   推理结束
+#
+# 只有 Layout 那一条的分母是**页数**，OCR 那些是元素/文本框数量。
+# 所以「已解析多少页」只能从 Layout 得到；而 Layout 往往只占全程 1/3，
+# 剩下 2/3 是 OCR —— 实测 60 页文档 Layout 8 秒就到 60/60，全程 29 秒。
+# 如果只报页数，进度会在 60/60 卡住 20 秒，看着比没进度还糟。
+#
+# 因此做两层：
+#   页数层  done/total      —— 准确的「已解析 x/y 页」，界面主文案
+#   粗进度层 percent        —— 按阶段加权，让进度条在整个过程中都在动
+#
+# 注意 tqdm 用 \r 覆盖同一行，一次读到的一整块里可能挤着几十个片段，
+# 必须先按 [\r\n] 拆开再逐段匹配，否则只能看到最后一段。
+
+PARSE_LOG = os.path.join(LOG_DIR, "doclib.parse-server.stderr.log")
+
+_RE_PLAN = re.compile(r"page_count=(\d+),\s*window_size=(\d+)")
+_RE_WINDOW = re.compile(
+    r"Hybrid processing window (\d+)/(\d+):\s*pages (\d+)-(\d+)/(\d+)")
+_RE_FINISHED = re.compile(r"model_list infer finished")
+
+# 一个 tqdm 片段：任务名 + 分子/分母
+_RE_TQDM = re.compile(
+    r"(Layout Predict|OCR-det|OCR-rec Predict|Table-wireless Predict|"
+    r"Table orientation det|OCR-seal):\s*\d+%\|[^|]*\|\s*(\d+)/(\d+)")
+
+# 阶段名 -> (粗进度起点, 终点)。比例取自实测。
+#
+# 顺序必须按**引擎真实执行顺序**排，否则会出大问题：
+# 若把「表格识别」的区间放得比「文字检测/识别」高，表格一跑完就把
+# percent 顶到 88%，后面十几秒的 OCR 全被「只前进不后退」压住不动，
+# 看起来就是卡在 88% —— 实测踩过（表格在 OCR 之前跑）。
+# 实测顺序：版面分析 → 表格识别 → 文字检测 → 文字识别 → 印章 → 生成 Markdown
+_STAGE_PCT = {
+    "版面分析": (0, 25),
+    "表格识别": (25, 40),
+    "文字检测": (40, 60),
+    "文字识别": (60, 88),
+    "印章识别": (88, 94),
+    "生成 Markdown": (94, 100),
+}
+
+
+class ProgressTail(threading.Thread):
+    """盯解析引擎的日志，翻译成「已解析多少页 + 粗进度百分比」。
+
+    on_progress(info) 收到一个 dict：
+        done / total    已解析页数 / 总页数（未知时都是 0）
+        percent         0-100 的粗进度
+        phase           当前阶段名，如 "文字识别"
+        sub_done/sub_total  当前阶段内部的计数（如 1182/1430）
+        elapsed         已用秒数
+
+    即使日志一动不动也按 interval 回调（心跳），
+    界面上秒数还在跳就说明没卡死——这是要进度的人最关心的。
+    """
+
+    def __init__(self, on_progress, path=None, interval=0.4):
+        super().__init__(daemon=True)
+        self.on_progress = on_progress
+        self.path = path or PARSE_LOG
+        self.interval = interval
+        self._stop = threading.Event()
+
+        self.total = 0          # 总页数
+        self.done = 0           # 已处理页
+        self.win_start = 1      # 当前窗口起始页（1 基）
+        self.phase = "排队"
+        self.sub_done = 0
+        self.sub_total = 0
+        self._sub_best = 0      # 本阶段内见过的最大分子（防跨窗口重置倒退）
+        self._pct = 0.0
+        self._offset = 0
+        self._buf = ""
+        self._t0 = time.time()
+
+    # ---- 对外
+    def stop(self):
+        self._stop.set()
+
+    def snapshot(self):
+        return {
+            "done": self.done,
+            "total": self.total,
+            "percent": int(round(self._pct)),
+            "phase": self.phase,
+            "sub_done": self.sub_done,
+            "sub_total": self.sub_total,
+            "elapsed": time.time() - self._t0,
+        }
+
+    # ---- 内部
+    def _read_new(self):
+        try:
+            size = os.path.getsize(self.path)
+        except OSError:
+            return ""
+        if size < self._offset:     # 日志被截断或轮转，从头来
+            self._offset = 0
+            self._buf = ""
+        if size <= self._offset:
+            return ""
+        try:
+            with open(self.path, "rb") as f:
+                f.seek(self._offset)
+                chunk = f.read(size - self._offset)
+                self._offset = f.tell()
+        except OSError:
+            return ""
+        return chunk.decode("utf-8", "replace")
+
+    def _set_stage(self, name):
+        if name != self.phase:
+            self.phase = name
+            self._sub_best = 0      # 换阶段了，阶段内计数重新算
+
+    def _bump_pct(self, value):
+        # 只前进不后退。多窗口时 tqdm 会重置，倒着走比不动更让人慌。
+        if value > self._pct:
+            self._pct = min(value, 99.0)
+
+    def _feed(self, text):
+        """把新文本按 \r/\n 切成片段，逐段提取进度"""
+        self._buf += text
+        pieces = re.split(r"[\r\n]", self._buf)
+        self._buf = pieces.pop() or ""      # 最后一段可能没写完，留着
+        for seg in pieces:
+            seg = seg.strip()
+            if not seg:
+                continue
+
+            if _RE_PLAN.search(seg):
+                m = _RE_PLAN.search(seg)
+                self.total = int(m.group(1))
+                continue
+
+            m = _RE_WINDOW.search(seg)
+            if m:
+                self.win_start = int(m.group(3))
+                self.total = int(m.group(5))
+                self._set_stage("版面分析")
+                continue
+
+            if _RE_FINISHED.search(seg):
+                self._set_stage("生成 Markdown")
+                self._bump_pct(_STAGE_PCT["生成 Markdown"][0])
+                continue
+
+            m = _RE_TQDM.search(seg)
+            if m:
+                task, k, n = m.group(1), int(m.group(2)), int(m.group(3))
+                if task == "Layout Predict":
+                    # 唯一分母是页数的一条：换算成全局页号
+                    self._set_stage("版面分析")
+                    if n > 0:
+                        new = self.win_start - 1 + k
+                        if new > self.done:
+                            self.done = new
+                    self.sub_done, self.sub_total = self.done, self.total
+                else:
+                    name = {"OCR-det": "文字检测",
+                            "OCR-rec Predict": "文字识别",
+                            "Table-wireless Predict": "表格识别",
+                            "Table orientation det": "表格识别",
+                            "OCR-seal": "印章识别"}.get(task, "文字识别")
+                    self._set_stage(name)
+                    if n > 0 and k > self._sub_best:
+                        self._sub_best = k
+                    self.sub_done, self.sub_total = self._sub_best, n
+
+                lo, hi = _STAGE_PCT.get(self.phase, (0, 25))
+                if self.sub_total > 0:
+                    frac = min(self.sub_done / self.sub_total, 1.0)
+                    self._bump_pct(lo + (hi - lo) * frac)
+
+    def run(self):
+        # 从当前末尾开始读，不要把上一轮解析的历史算进来
+        try:
+            self._offset = os.path.getsize(self.path)
+        except OSError:
+            self._offset = 0
+
+        last_emit = 0.0
+        while not self._stop.is_set():
+            self._feed(self._read_new())
+
+            now = time.time()
+            if now - last_emit >= self.interval:
+                last_emit = now
+                try:
+                    self.on_progress(self.snapshot())
+                except Exception:
+                    pass
+            self._stop.wait(0.1)
+
+
+def parse_file(src, out_md=None, tier="basic", log=print,
+               cancel=None, wait=1800, progress=None, force=False):
+    """解析单个文件为 Markdown，日志实时回传。
+
+    返回 (ok, 说明)。cancel 是一个 threading.Event，置位则中断。
+    """
+    if not os.path.exists(src):
+        log("文件不存在：" + src)
+        return False, "文件不存在"
+    if not os.path.exists(MINERU_EXE):
+        log("找不到 mineru.exe：" + MINERU_EXE)
+        return False, "找不到 mineru.exe"
+
+    out_md = out_md or default_out_path(src)
+    try:
+        os.makedirs(os.path.dirname(out_md), exist_ok=True)
+    except OSError:
+        pass
+
+    # 引擎必须已就绪：parse 不会自己拉起服务（实测会直接报「服务未运行」）
+    if not state(detail=False)["running"]:
+        log("引擎未运行，先启动 ...")
+        if not start(log):
+            return False, "引擎启动失败，无法解析"
+
+    args = [MINERU_EXE, "parse", src, "--tier", tier]
+    # --pages 只对 PDF 有效。图片传了会直接报
+    # 「Page range is only supported for PDF files」然后什么都不输出。
+    if src.lower().endswith(".pdf"):
+        args += ["--pages", "all"]
+    args += ["-o", out_md, "--wait", str(wait)]
+    if force:
+        args.append("--force")      # 忽略缓存重跑（换档位对比结果时用）
+    log(f"开始解析：{os.path.basename(src)}（档位 {tier}）")
+
+    t0 = time.time()
+    proc = None
+    tail = []          # 保留最近几行原始输出，失败时好排查
+    watcher = None
+    # 进度监视器放在引擎就绪之后再起，这样它的计时就是纯解析耗时，
+    # 不会把前面 9 秒的引擎启动算进去。
+    if progress is not None:
+        watcher = ProgressTail(progress)
+        watcher.start()
+    try:
+        proc = _popen_stream(args)
+        deadline = t0 + wait + 120        # 给 CLI 自己 wait 之外再留余量
+        for line in proc.stdout:
+            line = line.rstrip()
+            if not line:
+                continue
+            tail.append(line)
+            if len(tail) > 12:
+                tail.pop(0)
+            # 进度类输出才转发，避免把乱码框线塞满面板
+            if any(k in line for k in ("已写入", "错误", "Error", "error",
+                                       "失败", "warning", "警告", "解析")):
+                log(line.strip())
+            if cancel is not None and cancel.is_set():
+                log("已请求取消，正在终止 ...")
+                proc.kill()
+                return False, "已取消"
+            if time.time() > deadline:
+                log("解析超时，正在终止 ...")
+                proc.kill()
+                return False, "解析超时"
+        proc.wait(timeout=30)
+    except Exception as exc:
+        log("解析异常：" + repr(exc))
+        if proc is not None:
+            try:
+                proc.kill()
+            except Exception:
+                pass
+        return False, "解析异常"
+    finally:
+        if watcher is not None:
+            try:
+                watcher.stop()
+            except Exception:
+                pass
+        if proc is not None and proc.stdout:
+            try:
+                proc.stdout.close()
+            except Exception:
+                pass
+
+    cost = time.time() - t0
+    if proc.returncode != 0 and not os.path.exists(out_md):
+        # 把 CLI 最后的输出贴出来，否则用户只看到"失败"却不知为何
+        detail = next((ln for ln in reversed(tail)
+                       if "错误" in ln or "Error" in ln or "error" in ln), "")
+        if detail:
+            log("原因：" + detail.strip())
+        log(f"解析失败（退出码 {proc.returncode}）")
+        return False, "解析失败"
+    if not os.path.exists(out_md):
+        log("解析结束但没找到输出文件")
+        return False, "无输出"
+
+    try:
+        size = os.path.getsize(out_md)
+        chars = 0
+        with open(out_md, "r", encoding="utf-8", errors="replace") as f:
+            chars = len(f.read())
+        log(f"完成：{os.path.basename(out_md)}"
+            f"（{chars} 字 / {size//1024 or 1} KB，耗时 {cost:.1f} 秒）")
+    except OSError:
+        pass
+    return True, f"{cost:.1f}s"
+
