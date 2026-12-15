@@ -1,0 +1,10 @@
+# DeTars-PII 模型环境（pii-env/）在 Python 3.11 下安装的依赖（2026-12-15 实测版本）
+# 安装：pii-env\Scripts\python.exe -m pip install -r requirements-pii.txt
+# 注：这是独立的 venv，不要和 mineru 主环境混装（onnxruntime 的 provider 要求不同）
+# 注：detars-pii 包本身不带模型权重；模型由 make_pii_model.py 下载到 models/detars-pii
+detars-pii==3.1.1
+onnxruntime==1.32.0
+numpy==2.4.6
+sentencepiece==0.2.3
+PyYAML==6.0.4
+huggingface_hub==2.7.0

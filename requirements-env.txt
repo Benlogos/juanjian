@@ -1,0 +1,11 @@
+# MinerU 主环境（env/）在 Python 3.11 下安装的依赖（2026-12-15 实测版本）
+# 安装：env\Scripts\python.exe -m pip install -r requirements-env.txt
+# 注：mineru 自带 onnxruntime-directml（Windows GPU 加速），不要另装 onnxruntime
+mineru==4.4.4
+onnxruntime-directml==1.24.4
+pypdfium2==5.15.2
+pillow==13.0.0
+psutil==7.2.2
+PyYAML==6.0.4
+numpy==2.4.6
+requests==2.34.2
