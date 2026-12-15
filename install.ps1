@@ -37,7 +37,6 @@ Say "安装目录: $ROOT"
 
 # ---------------------------------------------------------------- 1. Python 3.11
 Say "检查 Python 3.11 ..."
-$py = $null
 $pyExe = $null
 $pyPre = @()
 foreach ($cand in @("py -3.11", "python", "py")) {
