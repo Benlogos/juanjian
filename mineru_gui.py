@@ -484,7 +484,7 @@ class App:
         self.lb_sub.pack(anchor="w", pady=(2, 0))
 
         # 右上角版本徽标
-        vb = tk.Label(head, text="v0.2", bg=ACCENT_SOFT, fg=ACCENT,
+        vb = tk.Label(head, text="v0.2.1", bg=ACCENT_SOFT, fg=ACCENT,
                       font=(FONT, 8, "bold"), padx=10, pady=3)
         vb.pack(side="right")
 
@@ -2431,7 +2431,8 @@ class App:
         sb = tk.Scrollbar(wrap, orient="vertical", command=cv.yview)
         inner = tk.Frame(cv, bg=BG)
         inner.bind("<Configure>",
-                   lambda e: cv.configure(scrollregion=cv.bbox("all")))
+                   lambda e: (cv.winfo_exists()
+                               and cv.configure(scrollregion=cv.bbox("all"))))
         cv.create_window((0, 0), window=inner, anchor="nw")
         cv.configure(yscrollcommand=sb.set)
         cv.pack(side="left", fill="both", expand=True)
@@ -2660,12 +2661,22 @@ class App:
         cv.pack(side="left", fill="both", expand=True)
         inner = tk.Frame(cv, bg=CARD)
         inner.bind("<Configure>",
-                   lambda _e: cv.configure(scrollregion=cv.bbox("all")))
+                   lambda _e: (cv.winfo_exists()
+                               and cv.configure(scrollregion=cv.bbox("all"))))
         cw = cv.create_window((0, 0), window=inner, anchor="nw")
         cv.configure(yscrollcommand=sb.set)
         cv.bind("<Configure>", lambda e: cv.itemconfigure(cw, width=e.width))
-        _wheel = lambda e: cv.yview_scroll(int(-e.delta / 120), "units")
-        cv.bind_all("<MouseWheel>", _wheel)
+        def _wheel(e):
+            if not cv.winfo_exists():
+                return
+            cv.yview_scroll(int(-e.delta / 120), "units")
+
+        # 绑在对话框（Toplevel）而不是 bind_all：
+        # bind_all 是全局的，窗口关掉之后绑定还在，下次在主窗口滚轮就会调到
+        # 已经销毁的 canvas —— 报 "TclError: invalid command name
+        # .!toplevel.!frame2.!canvas"。Toplevel 的 bindtags 会接住子控件
+        # 冒泡上来的鼠标事件，够用，而且随窗口销毁自动消失。
+        win.bind("<MouseWheel>", _wheel)
 
         if with_add:
             def add_manual():
@@ -2726,10 +2737,6 @@ class App:
             _close()
 
         def _close():
-            try:
-                cv.unbind_all("<MouseWheel>")
-            except Exception:
-                pass
             win.destroy()
 
         for txt, cmd in (("全部自动", lambda: set_all("")),
