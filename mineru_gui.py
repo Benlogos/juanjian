@@ -81,7 +81,7 @@ FONT = "Microsoft YaHei UI"
 APP_NAME = "卷鉴"
 APP_NAME_EN = "JuanJian"
 APP_TAGLINE = "本地卷宗解析与脱敏"
-APP_VER = "v0.3.1"
+APP_VER = "v0.3.2"
 APP_REPO = "https://github.com/Benlogos/juanjian"
 APP_AUTHOR = "张清斌（Benlogos）"
 
@@ -183,6 +183,18 @@ class _ProgBar(tk.Canvas):
             self.create_line(x1, h / 2, x2, h / 2,
                              width=h, capstyle="round",
                              fill=self._fill_color)
+
+
+def _short_gpu(name):
+    """副标题里显示短显卡名（去掉厂商前缀，省宽度）。
+
+    完整名字（带 NVIDIA GeForce）在状态卡的「加速设备」里照常显示。
+    """
+    s = (name or "").strip()
+    for pre in ("NVIDIA GeForce ", "NVIDIA ", "AMD Radeon ", "AMD ", "Intel(R) "):
+        if s.startswith(pre):
+            return s[len(pre):]
+    return s
 
 
 def _round_rect(cv, x1, y1, x2, y2, r, **kw):
@@ -492,7 +504,8 @@ class App:
                  font=(FONT, 9)).pack(side="left", padx=(8, 0), pady=(4, 0))
         # 副标题不再写死显卡型号：探测到真实显卡后由 _sync_subtitle 更新。
         # 写死 "RTX 3080 Ti" 是开发时本机的卡，换机后界面会骗人。
-        self.lb_sub = tk.Label(htext, text="MinerU 4.4.4 · DirectML 加速",
+        self.lb_sub = tk.Label(htext,
+                               text="MinerU 4.4.4 · DeTars-PII 3.1.1 · 规则脱敏",
                                bg=BG, fg=MUTED, font=(FONT, 9))
         self.lb_sub.pack(anchor="w", pady=(2, 0))
 
@@ -1336,17 +1349,20 @@ class App:
             self._probing = False
 
     def _sync_subtitle(self):
-        """副标题跟着真实显卡型号走。
+        """副标题：一眼看出这工具靠什么本地模型跑。
 
-        原先是写死的「RTX 3080 Ti」（开发机显卡），换到别的机器上也照显，
-        等于在骗人。现在动态生成：有型号就带上，没有就只写 DirectML。
+        v0.3.2 起把用到的本地模型都摆上来（而不只是 MinerU）：
+          MinerU 4.4.4（文档解析）· DeTars-PII 3.1.1（模型辅助）· 规则脱敏
+        探测到显卡后再追加「显卡型号 · DirectML 加速」。
+        显卡名用短名（去掉 NVIDIA GeForce 前缀），否则 648px 宽的默认
+        窗口里这行会被裁掉；完整型号在状态卡的「加速设备」里。
         """
         try:
             if not hasattr(self, "lb_sub"):
                 return
-            parts = ["MinerU 4.4.4"]
+            parts = ["MinerU 4.4.4", "DeTars-PII 3.1.1", "规则脱敏"]
             if self._gpu_name:
-                parts.append(self._gpu_name)
+                parts.append(_short_gpu(self._gpu_name))
             if self._gpu_ready:
                 parts.append("DirectML 加速")
             self.lb_sub.configure(text=" · ".join(parts))
