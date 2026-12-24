@@ -27,9 +27,89 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 MINERU_ROOT = os.environ.get("MINERU_ROOT") or _HERE
 MINERU_HOME = os.path.join(MINERU_ROOT, "home")
 MINERU_ENV = os.path.join(MINERU_ROOT, "env")
-MINERU_EXE = os.path.join(MINERU_ENV, "Scripts", "mineru.exe")
 LOG_DIR = os.path.join(MINERU_HOME, "logs")
 PORT = 15980
+
+
+def _first_file(*paths):
+    for p in paths:
+        if p and os.path.isfile(p):
+            return p
+    return None
+
+
+# 两种运行时布局都要支持：
+#   A) venv（pip 安装出来的开发布局）:  env/Scripts/python.exe + env/Scripts/mineru.exe
+#   B) 便携版（离线安装包）:              env/python.exe
+#
+# 为什么便携版没有 env/Scripts/mineru.exe：pip 生成的 console 脚本 exe 把
+# 「创建时的解释器绝对路径」写死在 exe 里，一搬家就失效。离线包不预生成
+# 这种 exe，统一用 `python -m mineru.cli.main` 调用，搬到哪里都能跑。
+MINERU_PY = _first_file(
+    os.path.join(MINERU_ENV, "Scripts", "python.exe"),
+    os.path.join(MINERU_ENV, "python.exe"),
+)
+MINERU_EXE = _first_file(os.path.join(MINERU_ENV, "Scripts", "mineru.exe"))
+
+
+def mineru_ready():
+    """MinerU 运行时是否可用（console exe 或 python 解释器任一在）。"""
+    return bool(MINERU_EXE or MINERU_PY)
+
+
+def _mineru_argv(*args):
+    """mineru CLI 的调用参数。有 console exe 用 exe，没有就用 python -m。"""
+    if MINERU_EXE:
+        return [MINERU_EXE, *args]
+    if MINERU_PY:
+        return [MINERU_PY, "-m", "mineru.cli.main", *args]
+    return [os.path.join(MINERU_ENV, "Scripts", "mineru.exe"), *args]
+
+
+def ensure_home_config():
+    """保证 home/config.yaml 的 model.base_dir 指向本机路径。
+
+    为什么需要：离线安装包解压/复制到别的盘、换机器后，旧 config.yaml 里的
+    base_dir 还是上一台的绝对路径（比如 D:\\MinerU\\home\\models），MinerU
+    会找不到模型。这里在启动前悄悄校正回来，用户不用手改配置。
+
+    返回 True 表示做过修正（或新建）。
+    """
+    cfg = os.path.join(MINERU_HOME, "config.yaml")
+    want = os.path.join(MINERU_HOME, "models")
+    want_s = want.replace("\\", "/")
+    try:
+        if not os.path.isdir(MINERU_HOME):
+            os.makedirs(MINERU_HOME, exist_ok=True)
+        if not os.path.isfile(cfg):
+            with open(cfg, "w", encoding="utf-8") as f:
+                f.write("model:\n  base_dir: %s\n  onnx_device: gpu\n" % want_s)
+            return True
+        with open(cfg, encoding="utf-8", errors="replace") as f:
+            t = f.read()
+        m = re.search(r"(?m)^\s*base_dir\s*:\s*(.*?)\s*$", t)
+        if m:
+            cur = m.group(1).strip().strip('"').strip("'")
+            if cur and os.path.normcase(cur) == os.path.normcase(want):
+                return False
+            t = re.sub(r"(?m)^\s*base_dir\s*:.*$", "  base_dir: " + want_s, t)
+        elif re.search(r"(?m)^model\s*:\s*$", t):
+            t = re.sub(r"(?m)^(model\s*:\s*)$",
+                       lambda mm: mm.group(1) + "\n  base_dir: " + want_s, t, count=1)
+        else:
+            t = t.rstrip("\n") + "\nmodel:\n  base_dir: %s\n" % want_s
+        with open(cfg, "w", encoding="utf-8") as f:
+            f.write(t)
+        return True
+    except Exception:
+        return False
+
+
+# 模块一加载就把 base_dir 校正一次（便宜：读一个几百字节的 yaml）
+try:
+    ensure_home_config()
+except Exception:
+    pass
 
 # 引擎进程的启动特征。必须靠命令行识别，不能只看 exe 路径——
 # 否则用本 venv 的 python 跑的任何脚本（包括工具自己）都会被误判成引擎并自杀。
@@ -40,9 +120,6 @@ ROOT_MARKERS = (
     "llama-server",
     "llama_server",
 )
-
-# 不允许出现在数据目录上的宽权限组（意味着其他用户可写）
-WIDE_GROUPS = ("Authenticated Users", "BUILTIN\\Users", "Everyone")
 
 # 最近一次 mineru status 的原始输出。start() 就绪时会写进来，
 # GUI 可以据此直接取显卡名，不必再花 3.8 秒重复查询。
@@ -57,7 +134,8 @@ except ImportError:
 def child_env():
     env = dict(os.environ)
     env["MINERU_HOME"] = MINERU_HOME
-    env["PATH"] = os.path.join(MINERU_ENV, "Scripts") + os.pathsep + env.get("PATH", "")
+    extra = [MINERU_ENV, os.path.join(MINERU_ENV, "Scripts")]
+    env["PATH"] = os.pathsep.join(extra + [env.get("PATH", "")])
     return env
 
 
@@ -183,7 +261,7 @@ def port_in_use():
 def status_text(timeout=60):
     global _last_status
     try:
-        r = _run([MINERU_EXE, "server", "status"], timeout=timeout,
+        r = _run(_mineru_argv("server", "status"), timeout=timeout,
                  env=child_env())
         out = (r.stdout or "") + (r.stderr or "")
         if out:
@@ -265,16 +343,64 @@ def state(detail=True):
 
 # ---------------------------------------------------------------- 权限自检
 
-def acl_is_safe():
+#: 可以写 home 的可信主体（其余主体拿到写权限就视为不安全）
+_TRUSTED_PRINCIPALS = ("NT AUTHORITY\\SYSTEM", "BUILTIN\\Administrators",
+                       "SYSTEM", "Administrators")
+
+
+def _principal_trusted(name):
+    nm = (name or "").strip().strip('"').upper()
+    if not nm:
+        return False
+    ud = "%s\\%s" % (os.environ.get("USERDOMAIN", ""),
+                     os.environ.get("USERNAME", ""))
+    if nm in (ud.upper(), os.environ.get("USERNAME", "").upper()):
+        return True
+    for t in _TRUSTED_PRINCIPALS:
+        if nm == t.upper() or nm.endswith("\\" + t.upper()):
+            return True
+    return False
+
+
+def _acl_untrusted_writers():
+    """列出 home 目录 ACL 里「不可信且有写权限」的主体名（icacls 解析）。"""
+    bad = []
     try:
         r = _run(["icacls", MINERU_HOME], encoding="mbcs")
         for line in (r.stdout or "").splitlines():
-            for grp in WIDE_GROUPS:
-                if grp in line and any(t in line for t in ("(F)", "(M)", "(W)")):
-                    return False
-        return True
+            s = line.strip()
+            if ":" not in s or "(" not in s:
+                continue
+            # icacls 第一行是「路径 + 第一条 ACE」连在一起，先把路径前缀剥掉
+            if s.lower().startswith(MINERU_HOME.lower()):
+                s = s[len(MINERU_HOME):].lstrip()
+            name, _, rest = s.partition(":")
+            name = name.strip()
+            if not name:
+                continue
+            up = rest.upper()
+            if "(DENY)" in up:
+                continue
+            if any(t in up for t in ("(F)", "(M)", "(W)", "(WD)", "(AD)")):
+                if not _principal_trusted(name):
+                    bad.append(name)
     except Exception:
+        pass
+    return bad
+
+
+def acl_is_safe():
+    """检查 home 目录是否只让「本人 / SYSTEM / Administrators」可写。
+
+    为什么不用白名单组名：C:\\Users\\...\\AppData 这类目录会继承一些
+    名字奇怪的 capability SID（S-1-15-3-1024-...），组名白名单认不出来，
+    结果 acl 检查放行、MinerU 启动时却报
+    "Credential configuration directory must not be writable by other users"。
+    所以改成：**凡是非可信主体拿到写权限就算不安全**。
+    """
+    if not os.path.isdir(MINERU_HOME):
         return True
+    return not _acl_untrusted_writers()
 
 
 def fix_acl(log=print):
@@ -295,6 +421,10 @@ def fix_acl(log=print):
              "BUILTIN\\Administrators:(OI)(CI)F"],
             encoding="mbcs",
         )
+        # 继承来的额度没了，但原来「显式」给出去（例如装过一次宽权限）的还在，
+        # 逐个摘掉，直到只剩可信主体
+        for nm in _acl_untrusted_writers():
+            _run(["icacls", MINERU_HOME, "/remove:g", nm], encoding="mbcs")
         ok = acl_is_safe()
         log("权限已修复" if ok else "权限修复后仍不达标，可能被安全软件拦截")
         return ok
@@ -318,10 +448,33 @@ def clear_logs():
 
 # ---------------------------------------------------------------- 动作
 
+def _ensure_managed_mode(log=None):
+    """把 parse_server.local.mode 设成 managed（幂等）。
+
+    【为什么必须】**全新的 home 里 doclib.db 是空的**，这一项默认 "disabled"，
+    managed 的解析子进程根本不会启动，status 里永远不会出现 DmlExecutionProvider
+    —— 界面就一直卡在「加载中」。老机器能跑是因为之前手工设过。
+    设置需要服务在运行，所以放在 server start 之后调用；改完健康检查循环
+    会热加载并拉起解析子进程，不用重启服务。
+    """
+    try:
+        r = _run(_mineru_argv("config", "set", "parse_server.local.mode", "managed"),
+                 timeout=60, env=child_env())
+        ok = (r.returncode == 0)
+        if not ok and log:
+            txt = ((r.stdout or "") + (r.stderr or "")).strip()
+            log("设置本地解析模式失败：" + txt.splitlines()[-1][:160])
+        return ok
+    except Exception as exc:
+        if log:
+            log("设置本地解析模式异常：%r" % (exc,))
+        return False
+
+
 def start(log=print, wait=90):
     """启动引擎并等待就绪。返回是否成功（已就绪）。"""
-    if not os.path.exists(MINERU_EXE):
-        log("找不到 mineru.exe: " + MINERU_EXE)
+    if not mineru_ready():
+        log("找不到 MinerU 运行时: " + (MINERU_EXE or MINERU_PY or MINERU_ENV))
         return False
 
     if not acl_is_safe():
@@ -334,7 +487,7 @@ def start(log=print, wait=90):
         log("正在启动服务 ...")
         clear_logs()
         try:
-            r = _run([MINERU_EXE, "server", "start"], timeout=180,
+            r = _run(_mineru_argv("server", "start"), timeout=180,
                      env=child_env())
             msg = ((r.stdout or "") + (r.stderr or "")).strip()
             if msg:
@@ -346,9 +499,15 @@ def start(log=print, wait=90):
         except subprocess.TimeoutExpired:
             log("启动命令超时，继续等待引擎加载 ...")
 
+    # 新装的 home 里配置是空的 → 解析子进程不会起来（见函数注释）。
+    # 服务刚起可能还没接上，失败的话下面等待循环里再补几次。
+    managed_ok = _ensure_managed_mode(log)
+
     log("等待引擎加载模型（首次约 20 至 40 秒）...")
     waited = 0
     while waited < wait:
+        if not managed_ok and waited >= 6:
+            managed_ok = _ensure_managed_mode(log)
         out = status_text()
         if "DmlExecutionProvider" in out:
             name = gpu_name(out)
@@ -392,8 +551,8 @@ def _kill(pid):
 
 def stop(log=print):
     """停止引擎并清理残留。返回是否已彻底停止。"""
-    if not os.path.exists(MINERU_EXE):
-        log("找不到 mineru.exe: " + MINERU_EXE)
+    if not mineru_ready():
+        log("找不到 MinerU 运行时: " + (MINERU_EXE or MINERU_PY or MINERU_ENV))
         return False
 
     st = state()
@@ -403,7 +562,7 @@ def stop(log=print):
     if st["running"]:
         log("正在停止服务 ...")
         try:
-            r = _run([MINERU_EXE, "server", "stop"], timeout=180,
+            r = _run(_mineru_argv("server", "stop"), timeout=180,
                      env=child_env())
             msg = ((r.stdout or "") + (r.stderr or "")).strip()
             if msg:
@@ -714,9 +873,9 @@ def parse_file(src, out_md=None, tier="basic", log=print,
     if not os.path.exists(src):
         log("文件不存在：" + src)
         return False, "文件不存在"
-    if not os.path.exists(MINERU_EXE):
-        log("找不到 mineru.exe：" + MINERU_EXE)
-        return False, "找不到 mineru.exe"
+    if not mineru_ready():
+        log("找不到 MinerU 运行时：" + (MINERU_EXE or MINERU_PY or MINERU_ENV))
+        return False, "找不到 MinerU 运行时"
 
     out_md = out_md or default_out_path(src)
     try:
@@ -730,7 +889,7 @@ def parse_file(src, out_md=None, tier="basic", log=print,
         if not start(log):
             return False, "引擎启动失败，无法解析"
 
-    args = [MINERU_EXE, "parse", src, "--tier", tier]
+    args = _mineru_argv("parse", src, "--tier", tier)
     # --pages 只对 PDF 有效。图片传了会直接报
     # 「Page range is only supported for PDF files」然后什么都不输出。
     if src.lower().endswith(".pdf"):

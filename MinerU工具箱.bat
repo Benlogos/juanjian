@@ -6,9 +6,11 @@ cd /d "%~dp0"
 set "MINERU_ROOT=%~dp0"
 if "%MINERU_ROOT:~-1%"=="\" set "MINERU_ROOT=%MINERU_ROOT:~0,-1%"
 set "MINERU_HOME=%~dp0home"
-set "MINERU_PYW=%~dp0env\Scripts\pythonw.exe"
 set "MINERU_GUI=%~dp0mineru_gui.py"
 
+rem 运行时两种布局：venv 在 env\Scripts\pythonw.exe；离线便携版在 env\pythonw.exe
+set "MINERU_PYW=%~dp0env\Scripts\pythonw.exe"
+if not exist "%MINERU_PYW%" set "MINERU_PYW=%~dp0env\pythonw.exe"
 if not exist "%MINERU_PYW%" goto :noenv
 if not exist "%MINERU_GUI%" goto :nogui
 
@@ -19,6 +21,7 @@ exit /b 0
 echo [ERROR] Python not found: %MINERU_PYW%
 echo.
 echo The MinerU environment may have been moved or deleted.
+echo Please run install.bat (online install) or re-extract the offline package.
 pause
 exit /b 1
 

@@ -38,11 +38,33 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 
 ## 安装
 
+两种方式：
+
+- **A. 离线安装包（推荐给同事）**——自带运行时和模型，不用装 Python，不用联网
+- **B. 在线安装**——clone 仓库后联网装（开发者用；需要 Python 3.11 + Git + 网络）
+
+### A. 离线安装包（推荐）
+
+拿到 `MinerU工具箱-v0.2-离线安装包.7z`（约 3GB，内含模型）：
+
+1. 解压到任意文件夹（**建议纯英文路径**，如 `D:\MinerU-Toolbox`）
+2. 双击里面的 **`安装.bat`**
+3. 等它跑完（写配置 → 建桌面快捷方式 → 21 项自检 → 打开界面）
+
+之后每次用：双击桌面「**MinerU 工具箱**」。
+
+- 如果解压到含中文的路径，安装脚本会自动把整个工具复制到
+  `%LOCALAPPDATA%\Programs\MinerU-Toolbox` 再安装（绕开中文路径下模型加载异常）
+- 安装/运行全程**不需要联网、不需要 Python、不需要管理员权限**
+- 首次安装后，解压出来的那份压缩包可以删掉（安装到 `%LOCALAPPDATA%` 时）
+
+### B. 在线安装（clone 仓库）
+
 > **路径请用纯 ASCII**（例如 `C:\mineru-toolbox`，别用 `MinerU工具箱` 这种中文目录）。
 > DeTars 模型里的 SentencePiece 在中文路径下会加载失败（程序会做兜底：自动把模型
 > 复制到 `%LOCALAPPDATA%\mineru-detars-model`），但最省事的是直接装到 ASCII 目录。
 
-### 方式一：一条命令（推荐）
+#### 方式一：一条命令
 
 ```powershell
 # 前置：Git + Python 3.11（python.org 下载，安装时勾选 "Add python.exe to PATH"）

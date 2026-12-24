@@ -54,16 +54,25 @@ try:
 except Exception:          # 拖放只是锦上添花，装不上也不影响主功能
     drop_target = None
 
-# ---------- 配色（浅色，克制） ----------
-BG = "#f5f6f8"
+# ---------- 配色（v0.2「云白 Indigo」设计语言） ----------
+# 思路：冷调浅灰底 + 纯白表面 + 靛蓝主色调。所有控件都从这组常量取色，
+# 改主题只动这里——不要再往控件里塞裸的十六进制颜色。
+BG = "#f2f5fa"
 CARD = "#ffffff"
-TEXT = "#1f2328"
-MUTED = "#6b7280"
-BORDER = "#e3e5e9"
-GREEN = "#12805c"      # 运行中
-RED = "#b42318"        # 已停止
-AMBER = "#9a6700"      # 处理中
-BLUE = "#1f6feb"
+TEXT = "#1a2233"
+MUTED = "#68728a"
+BORDER = "#e2e8f2"
+GREEN = "#0f9d76"      # 运行中
+RED = "#dc2626"        # 已停止 / 危险
+AMBER = "#b45309"      # 处理中
+BLUE = "#4f46e5"       # 主色（靛蓝）
+ACCENT = BLUE
+ACCENT_HOVER = "#4338ca"
+ACCENT_SOFT = "#eef0ff"      # 主色的淡底（选中态 / 软按钮）
+GREEN_SOFT = "#e6f7f1"
+RED_SOFT = "#fdecec"
+AMBER_SOFT = "#fef5e6"
+BORDER_SOFT = "#edf1f8"
 
 FONT = "Microsoft YaHei UI"
 
@@ -130,7 +139,7 @@ class _ProgBar(tk.Canvas):
     这里用两条圆头线画：底槽 + 已完成部分，颜色完全可控，还能做圆角。
     """
 
-    def __init__(self, parent, height=6, trough="#dfe2e8",
+    def __init__(self, parent, height=6, trough="#e4e9f3",
                  fill=BLUE, bg=BG, **kw):
         super().__init__(parent, height=height, bg=bg, highlightthickness=0,
                          bd=0, **kw)
@@ -165,6 +174,167 @@ class _ProgBar(tk.Canvas):
             self.create_line(x1, h / 2, x2, h / 2,
                              width=h, capstyle="round",
                              fill=self._fill_color)
+
+
+def _round_rect(cv, x1, y1, x2, y2, r, **kw):
+    """在 Canvas 上画圆角矩形（平滑多边形近似）。"""
+    r = max(0, min(r, (x2 - x1) / 2.0, (y2 - y1) / 2.0))
+    pts = (x1 + r, y1, x2 - r, y1, x2, y1, x2, y1 + r,
+           x2, y2 - r, x2, y2, x2 - r, y2, x1 + r, y2,
+           x1, y2, x1, y2 - r, x1, y1 + r, x1, y1)
+    return cv.create_polygon(pts, smooth=True, **kw)
+
+
+class _Pill(tk.Canvas):
+    """圆角胶囊按钮（v0.2 新设计语言）。
+
+    tk.Button 在 Windows 上做不了圆角/悬停色，所以自绘。
+    接口刻意做成和 tk.Button 兼容：configure(text=/state=)、cget("text")、
+    cget("state")、invoke() —— 上层业务代码与既有测试不用改。
+    """
+
+    _STYLES = {
+        "accent":     {"fill": ACCENT, "hover": ACCENT_HOVER, "fg": "#ffffff", "line": ""},
+        "green":      {"fill": GREEN, "hover": "#0c8a68", "fg": "#ffffff", "line": ""},
+        "soft":       {"fill": ACCENT_SOFT, "hover": "#e2e6ff", "fg": ACCENT, "line": ""},
+        "soft-red":   {"fill": RED_SOFT, "hover": "#fadcdc", "fg": RED, "line": ""},
+        "soft-amber": {"fill": AMBER_SOFT, "hover": "#fbe9cc", "fg": AMBER, "line": ""},
+        "ghost":      {"fill": CARD, "hover": "#f5f8fd", "fg": TEXT, "line": BORDER},
+        "link":       {"fill": BG, "hover": BORDER_SOFT, "fg": MUTED, "line": ""},
+    }
+    _DISABLED_FILL = "#edf0f6"
+    _DISABLED_FG = "#a2aabd"
+
+    def __init__(self, parent, text="", command=None, style="ghost",
+                 fs=9, bold=False, height=32, radius=None, **kw):
+        try:
+            pbg = parent.cget("bg")
+        except Exception:
+            pbg = BG
+        super().__init__(parent, height=height, bg=pbg,
+                         highlightthickness=0, bd=0, cursor="hand2", **kw)
+        self._text = text
+        self._command = command
+        self._style = style
+        self._fs = fs
+        self._bold = bold
+        self._state = "normal"
+        self._hover = False
+        self._radius = radius if radius is not None else height / 2.0
+        self._fit_width()
+        self.bind("<Configure>", lambda _e: self._draw())
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<Button-1>", self._on_click)
+
+    def _fit_width(self):
+        """按文字量宽度：pack 时不 fill 的按钮（如「机构候选…」）要靠它。"""
+        try:
+            f = tkfont.Font(root=self, font=(FONT, self._fs,
+                                             "bold" if self._bold else "normal"))
+            tw = f.measure(self._text)
+            super().configure(width=max(28, tw + (30 if self.winfo_reqheight() >= 36 else 22)))
+        except Exception:
+            pass
+
+    # --- 兼容 tk.Button 的接口 ---
+    def cget(self, key):
+        if key == "text":
+            return self._text
+        if key == "state":
+            return self._state
+        return super().cget(key)
+
+    def configure(self, cnf=None, **kw):
+        if cnf:
+            kw.update(cnf)
+        redraw = False
+        if "text" in kw:
+            self._text = str(kw.pop("text"))
+            self._fit_width()
+            redraw = True
+        if "state" in kw:
+            self._state = str(kw.pop("state"))
+            redraw = True
+        if "command" in kw:
+            self._command = kw.pop("command")
+        if "style" in kw:
+            self._style = kw.pop("style")
+            redraw = True
+        if kw:
+            super().configure(**kw)
+        if redraw:
+            self._draw()
+
+    config = configure
+
+    def invoke(self):
+        if self._state != "disabled" and self._command:
+            self._command()
+
+    def _on_enter(self, _e):
+        self._hover = True
+        self._draw()
+
+    def _on_leave(self, _e):
+        self._hover = False
+        self._draw()
+
+    def _on_click(self, _e):
+        self.invoke()
+
+    def _draw(self):
+        self.delete("all")
+        w = self.winfo_width()
+        h = self.winfo_height()
+        if w <= 1 or h <= 1:
+            return
+        st = self._STYLES.get(self._style, self._STYLES["ghost"])
+        if self._state == "disabled":
+            fill, fg, line = self._DISABLED_FILL, self._DISABLED_FG, ""
+        else:
+            fill = st["hover"] if self._hover else st["fill"]
+            fg = st["fg"]
+            line = st["line"]
+        _round_rect(self, 1, 1, w - 1, h - 1, self._radius,
+                    fill=fill, outline=line, width=1)
+        self.create_text(w / 2.0, h / 2.0, text=self._text, fill=fg,
+                         font=(FONT, self._fs, "bold" if self._bold else "normal"))
+
+
+class _TabChip(tk.Canvas):
+    """分段式页签：选中态是实心主色胶囊，未选中只是灰色文字。"""
+
+    def __init__(self, parent, text, command):
+        try:
+            pbg = parent.cget("bg")
+        except Exception:
+            pbg = BG
+        super().__init__(parent, height=34, width=112, bg=pbg,
+                         highlightthickness=0, bd=0, cursor="hand2")
+        self._text = text
+        self._command = command
+        self._active = False
+        self.bind("<Configure>", lambda _e: self._draw())
+        self.bind("<Button-1>", lambda _e: self._command())
+
+    def set_active(self, on):
+        self._active = bool(on)
+        self._draw()
+
+    def _draw(self):
+        self.delete("all")
+        w, h = self.winfo_width(), self.winfo_height()
+        if w <= 1:
+            return
+        if self._active:
+            _round_rect(self, 1, 1, w - 1, h - 1, h / 2.0,
+                        fill=ACCENT, outline="")
+            self.create_text(w / 2.0, h / 2.0, text=self._text,
+                             fill="#ffffff", font=(FONT, 9, "bold"))
+        else:
+            self.create_text(w / 2.0, h / 2.0, text=self._text,
+                             fill=MUTED, font=(FONT, 9))
 
 
 class App:
@@ -262,25 +432,71 @@ class App:
             pass
 
     # ---------------------------------------------------------- 界面
+    def _style_ttk(self):
+        """ttk 控件（下拉框 / 滚动条）统一到新设计语言。
+
+        Windows 默认的 vista 主题没法改配色（白框+系统灰箭头），换成 clam
+        之后才能把边框、箭头、底色都调成我们的米白+靛蓝一系。
+        """
+        try:
+            st = ttk.Style(self.root)
+            st.theme_use("clam")
+            st.configure("TScrollbar", background="#d7deec", troughcolor=BG,
+                         bordercolor=BG, arrowcolor=MUTED, relief="flat",
+                         lightcolor="#d7deec", darkcolor="#d7deec",
+                         gripcount=0)
+            st.map("TScrollbar", background=[("active", "#c4cde0")])
+            st.configure("TCombobox", fieldbackground=CARD, background=CARD,
+                         foreground=TEXT, arrowcolor=MUTED,
+                         bordercolor=BORDER, lightcolor=CARD, darkcolor=CARD,
+                         selectbackground=ACCENT_SOFT, selectforeground=TEXT,
+                         arrowsize=13, padding=3)
+            st.map("TCombobox",
+                   fieldbackground=[("readonly", CARD)],
+                   background=[("readonly", CARD)],
+                   bordercolor=[("focus", ACCENT)])
+        except Exception:
+            pass
+
     def _build(self):
-        # 标题
+        self._style_ttk()
+        # ---------- 标题栏（品牌块 + 标题/副标题 + 版本徽标） ----------
         head = tk.Frame(self.root, bg=BG)
-        head.pack(fill="x", padx=22, pady=(18, 10))
-        tk.Label(head, text="MinerU 本地解析引擎", bg=BG, fg=TEXT,
-                 font=(FONT, 15, "bold")).pack(anchor="w")
+        head.pack(fill="x", padx=24, pady=(20, 12))
+
+        mark = tk.Canvas(head, width=44, height=44, bg=BG,
+                         highlightthickness=0, bd=0)
+        mark.pack(side="left")
+        _round_rect(mark, 0, 0, 44, 44, 13, fill=ACCENT, outline="")
+        # 右上角一颗浅色小圆点做点缀（画在圆角方块内部，边界干净）
+        mark.create_oval(27, 6, 38, 17, fill="#8b89f5", outline="")
+        mark.create_text(22, 23, text="M", fill="#ffffff",
+                         font=(FONT, 17, "bold"))
+
+        htext = tk.Frame(head, bg=BG)
+        htext.pack(side="left", padx=(12, 0))
+        tk.Label(htext, text="MinerU 工具箱", bg=BG, fg=TEXT,
+                 font=(FONT, 16, "bold")).pack(anchor="w")
         # 副标题不再写死显卡型号：探测到真实显卡后由 _sync_subtitle 更新。
         # 写死 "RTX 3080 Ti" 是开发时本机的卡，换机后界面会骗人。
-        self.lb_sub = tk.Label(head, text="MinerU 4.4.4 · DirectML 加速",
+        self.lb_sub = tk.Label(htext, text="MinerU 4.4.4 · DirectML 加速",
                                bg=BG, fg=MUTED, font=(FONT, 9))
-        self.lb_sub.pack(anchor="w", pady=(3, 0))
+        self.lb_sub.pack(anchor="w", pady=(2, 0))
 
-        # 状态卡片
+        # 右上角版本徽标
+        vb = tk.Label(head, text="v0.2", bg=ACCENT_SOFT, fg=ACCENT,
+                      font=(FONT, 8, "bold"), padx=10, pady=3)
+        vb.pack(side="right")
+
+        # ---------- 状态卡片 ----------
         card = tk.Frame(self.root, bg=CARD, highlightbackground=BORDER,
                         highlightthickness=1)
-        card.pack(fill="x", padx=22, pady=(4, 12))
+        card.pack(fill="x", padx=24, pady=(0, 14))
+        # 顶部 3px 主色细条：给卡片一个视觉锚点
+        tk.Frame(card, bg=ACCENT, height=3).pack(fill="x")
 
         row = tk.Frame(card, bg=CARD)
-        row.pack(fill="x", padx=18, pady=(16, 4))
+        row.pack(fill="x", padx=20, pady=(16, 2))
 
         self.dot = tk.Canvas(row, width=12, height=12, bg=CARD,
                              highlightthickness=0)
@@ -293,18 +509,18 @@ class App:
 
         # 指标行
         metrics = tk.Frame(card, bg=CARD)
-        metrics.pack(fill="x", padx=18, pady=(6, 16))
+        metrics.pack(fill="x", padx=20, pady=(8, 16))
 
         self.lb_mem = self._metric(metrics, "内存占用", "—")
         self.lb_gpu = self._metric(metrics, "加速设备", "—")
 
         # 按钮区
         btns = tk.Frame(self.root, bg=BG)
-        btns.pack(fill="x", padx=22, pady=(0, 12))
+        btns.pack(fill="x", padx=24, pady=(0, 14))
         for i in range(3):
             btns.columnconfigure(i, weight=1)
 
-        self.btn_start = self._button(btns, "启动", GREEN, self.on_start, 0)
+        self.btn_start = self._button(btns, "启动引擎", GREEN, self.on_start, 0)
         self.btn_stop = self._button(btns, "停止", RED, self.on_stop, 1)
         self.btn_restart = self._button(btns, "重启", BLUE, self.on_restart, 2)
 
@@ -312,30 +528,29 @@ class App:
         # 不用 ttk.Notebook 是有原因的：Notebook 的高度由**所有页里最高的
         # 那一页**决定，装了两个功能高度不同的页之后，矮的那页底下会空出
         # 一大片灰（实测空 200px），看着像界面没画完。
-        # 这里用两个自绘标签 + pack/pack_forget 切换，高度永远只跟当前页走。
+        # 这里用两个自绘胶囊页签 + pack/pack_forget 切换，高度只跟当前页走。
         tabbar = tk.Frame(self.root, bg=BG)
-        tabbar.pack(fill="x", padx=22, pady=(0, 0))
+        tabbar.pack(fill="x", padx=24, pady=(0, 2))
 
         self._tabs = {}
         self._tab_now = "parse"
         self._sz_job = None       # 记尺寸的防抖定时器
         for key, label in (("parse", "文档解析"), ("desens", "信息脱敏")):
-            lb = tk.Label(tabbar, text=label, bg=BG, fg=MUTED,
-                          font=(FONT, 9), padx=16, pady=6, cursor="hand2")
-            lb.pack(side="left", padx=(0, 2))
-            lb.bind("<Button-1>", lambda _e, k=key: self._switch_tab(k))
-            self._tabs[key] = lb
+            chip = _TabChip(tabbar, label,
+                            lambda k=key: self._switch_tab(k))
+            chip.pack(side="left", padx=(0, 6))
+            self._tabs[key] = chip
 
         self.page_parse = tk.Frame(self.root, bg=BG)
         self.page_desens = tk.Frame(self.root, bg=BG)
         # both+expand：脱敏页里套了滚动容器，得撑满剩余高度才能滚
-        self.page_parse.pack(fill="both", expand=True, padx=22, pady=(6, 0))
+        self.page_parse.pack(fill="both", expand=True, padx=24, pady=(6, 0))
         self._paint_tabs()
 
         sec = self.page_parse
         sh = tk.Frame(sec, bg=BG)
         sh.pack(fill="x", pady=(10, 6))
-        tk.Label(sh, text="文档解析", bg=BG, fg=MUTED,
+        tk.Label(sh, text="待解析文件", bg=BG, fg=MUTED,
                  font=(FONT, 9)).pack(side="left")
 
         self.tier_var = tk.StringVar(value="基础（快）")
@@ -355,7 +570,7 @@ class App:
         self.filelist = tk.Listbox(fw, bg=CARD, fg=TEXT, font=(FONT, 9),
                                    bd=0, highlightthickness=0,
                                    activestyle="none", height=6,
-                                   selectbackground="#e8f0fe",
+                                   selectbackground="#e4e8ff",
                                    selectforeground=TEXT)
         self.filelist.pack(side="left", fill="both", expand=True,
                            padx=(10, 0), pady=8)
@@ -410,15 +625,14 @@ class App:
         # 明明窗口够大也得滚。改成：页面优先吃剩余空间，日志拿固定高度。
         # 想让日志更高，把 Text 的 height 调大即可（7 行约 140px）。
         logf = tk.Frame(self.root, bg=BG)
-        logf.pack(fill="both", expand=False, padx=22, pady=(0, 8))
+        logf.pack(fill="both", expand=False, padx=24, pady=(0, 10))
 
         bar = tk.Frame(logf, bg=BG)
         bar.pack(fill="x", pady=(0, 6))
         tk.Label(bar, text="运行日志", bg=BG, fg=MUTED,
                  font=(FONT, 9)).pack(side="left")
-        tk.Button(bar, text="清空", command=self.clear_log, bg=BG, fg=MUTED,
-                  font=(FONT, 9), bd=0, cursor="hand2",
-                  activebackground=BG).pack(side="right")
+        _Pill(bar, "清空", self.clear_log, style="link", fs=8,
+              height=24).pack(side="right")
 
         wrap = tk.Frame(logf, bg=CARD, highlightbackground=BORDER,
                         highlightthickness=1)
@@ -449,9 +663,12 @@ class App:
     def _paint_tabs(self):
         for key, lb in self._tabs.items():
             on = (key == self._tab_now)
-            lb.configure(fg=TEXT if on else MUTED,
-                         font=(FONT, 9, "bold") if on else (FONT, 9),
-                         bg=CARD if on else BG)
+            if hasattr(lb, "set_active"):
+                lb.set_active(on)
+            else:
+                lb.configure(fg=TEXT if on else MUTED,
+                             font=(FONT, 9, "bold") if on else (FONT, 9),
+                             bg=CARD if on else BG)
 
     def _switch_tab(self, key):
         if key == self._tab_now:
@@ -463,7 +680,7 @@ class App:
         # fill/expand 要给 both+True：脱敏页里套了滚动容器，容器得撑满
         # 剩余高度才谈得上"内容超出就滚"。日志区是固定高度、在这之后 pack，
         # 所以它不会受影响，永远是底部那一条。
-        nxt.pack(fill="both", expand=True, padx=22, pady=(6, 0),
+        nxt.pack(fill="both", expand=True, padx=24, pady=(6, 0),
                  after=self._tabs["parse"].master)
         self._tab_now = key
         self._paint_tabs()
@@ -625,7 +842,7 @@ class App:
         # ---- 文档列表
         head = tk.Frame(L, bg=BG)
         head.pack(fill="x", pady=(10, 6))
-        tk.Label(head, text="信息脱敏", bg=BG, fg=MUTED,
+        tk.Label(head, text="待脱敏文件", bg=BG, fg=MUTED,
                  font=(FONT, 9)).pack(side="left")
         self.d_count = tk.Label(head, text="", bg=BG, fg=MUTED,
                                 font=(FONT, 8))
@@ -638,7 +855,7 @@ class App:
                                  bd=0, highlightthickness=0,
                                  activestyle="none", height=5,
                                  selectmode="extended",
-                                 selectbackground="#e8f0fe",
+                                 selectbackground="#e4e8ff",
                                  selectforeground=TEXT)
         self.d_list.pack(side="left", fill="both", expand=True,
                          padx=(10, 0), pady=8)
@@ -759,11 +976,8 @@ class App:
         kf.pack(fill="x", pady=(7, 0))
         tk.Label(kf, text="手工清单", bg=BG, fg=MUTED,
                  font=(FONT, 8)).pack(side="left", padx=(0, 8))
-        tk.Button(kf, text="逐条点名…", command=self.on_d_keep, bg=CARD, fg=TEXT,
-                  font=(FONT, 8), bd=0, relief="flat",
-                  highlightbackground=BORDER, highlightthickness=1,
-                  activebackground=BG, cursor="hand2",
-                  padx=10, pady=3).pack(side="right")
+        _Pill(kf, "逐条点名…", self.on_d_keep, style="ghost", fs=8,
+              height=28).pack(side="right")
         self.d_keep = self._load_keep()
         self.lb_keep = tk.Label(kf, text="", bg=BG, fg=MUTED, font=(FONT, 8),
                                 anchor="w")
@@ -787,13 +1001,8 @@ class App:
                                highlightthickness=1, insertbackground=TEXT)
         self.d_term.pack(side="left", fill="x", expand=True, ipady=4)
         self.d_term.bind("<Return>", lambda _e: self.on_d_term())
-        self.d_term_btn = tk.Button(cf, text="添加", command=self.on_d_term,
-                                    bg=CARD, fg=TEXT,
-                                    font=(FONT, 8), bd=0, relief="flat",
-                                    highlightbackground=BORDER,
-                                    highlightthickness=1,
-                                    activebackground=BG, cursor="hand2",
-                                    padx=10, pady=3)
+        self.d_term_btn = _Pill(cf, "添加", self.on_d_term, style="ghost",
+                                fs=8, height=28)
         self.d_term_btn.pack(side="left", padx=(6, 0))
         self.d_terms = []
         self.lb_d_terms = tk.Label(L, text="", bg=BG, fg=MUTED,
@@ -830,24 +1039,17 @@ class App:
             command=self._refresh_model_label)
         self.cb_model.pack(side="left", padx=(0, 10))
         # 按钮区放在标题行，从右往左排：机构候选 / 终止 / 生成
-        self.btn_d_orgsug = tk.Button(
-            mh, text="机构候选…", command=self.on_d_org_suggest, bg=CARD, fg=TEXT,
-            font=(FONT, 8), bd=0, relief="flat",
-            highlightbackground=BORDER, highlightthickness=1,
-            activebackground=BG, cursor="hand2", padx=10, pady=3, state="disabled")
+        self.btn_d_orgsug = _Pill(mh, "机构候选…", self.on_d_org_suggest,
+                                  style="ghost", fs=8, height=28)
+        self.btn_d_orgsug.configure(state="disabled")
         self.btn_d_orgsug.pack(side="right")
-        self.btn_d_stop = tk.Button(
-            mh, text="终止", command=self.on_d_stop_gen, bg=CARD, fg=RED,
-            font=(FONT, 8), bd=0, relief="flat",
-            highlightbackground=BORDER, highlightthickness=1,
-            activebackground=BG, cursor="hand2", padx=12, pady=3,
-            state="disabled")
+        self.btn_d_stop = _Pill(mh, "终止", self.on_d_stop_gen,
+                                style="soft-red", fs=8, height=28)
+        self.btn_d_stop.configure(state="disabled")
         self.btn_d_stop.pack(side="right", padx=(0, 6))
-        self.btn_d_gen = tk.Button(
-            mh, text="生成候选…", command=self.on_d_gen_candidates, bg=CARD, fg=TEXT,
-            font=(FONT, 8), bd=0, relief="flat",
-            highlightbackground=BORDER, highlightthickness=1,
-            activebackground=BG, cursor="hand2", padx=10, pady=3, state="disabled")
+        self.btn_d_gen = _Pill(mh, "生成候选…", self.on_d_gen_candidates,
+                               style="ghost", fs=8, height=28)
+        self.btn_d_gen.configure(state="disabled")
         self.btn_d_gen.pack(side="right", padx=(0, 6))
 
         # 进度条：只在生成/中断时显示，平时隐藏（不占视觉噪音）
@@ -1017,31 +1219,31 @@ class App:
 
     def _metric(self, parent, label, value):
         box = tk.Frame(parent, bg=CARD)
-        box.pack(side="left", padx=(0, 34))
+        box.pack(side="left", padx=(0, 42))
         tk.Label(box, text=label, bg=CARD, fg=MUTED,
                  font=(FONT, 8)).pack(anchor="w")
         lb = tk.Label(box, text=value, bg=CARD, fg=TEXT,
-                      font=(FONT, 12, "bold"))
+                      font=(FONT, 13, "bold"))
         lb.pack(anchor="w", pady=(2, 0))
         return lb
 
     def _button(self, parent, text, color, cmd, col):
-        b = tk.Button(parent, text=text, command=cmd, bg=CARD, fg=color,
-                      font=(FONT, 11, "bold"), bd=0, relief="flat",
-                      highlightbackground=BORDER, highlightthickness=1,
-                      activebackground=BG, activeforeground=color,
-                      cursor="hand2", padx=10, pady=11)
-        b.grid(row=0, column=col, padx=(0 if col == 0 else 7, 0), sticky="ew")
+        # 三种主操作各自的「语气」：启动 = 实心绿（主要动作），
+        # 停止 = 红色淡底，重启 = 靛蓝淡底
+        if color == GREEN:
+            style = "green"
+        elif color == RED:
+            style = "soft-red"
+        else:
+            style = "soft"
+        b = _Pill(parent, text, cmd, style=style, fs=11, bold=True, height=42)
+        b.grid(row=0, column=col, padx=(0 if col == 0 else 10, 0), sticky="ew")
         return b
 
     def _small_button(self, parent, text, cmd, col, color=None):
-        b = tk.Button(parent, text=text, command=cmd, bg=CARD,
-                      fg=color or TEXT, font=(FONT, 9),
-                      bd=0, relief="flat",
-                      highlightbackground=BORDER, highlightthickness=1,
-                      activebackground=BG, activeforeground=color or TEXT,
-                      cursor="hand2", padx=8, pady=7)
-        b.grid(row=0, column=col, padx=(0 if col == 0 else 7, 0), sticky="ew")
+        style = "accent" if (color == BLUE) else "ghost"
+        b = _Pill(parent, text, cmd, style=style, fs=9, height=32)
+        b.grid(row=0, column=col, padx=(0 if col == 0 else 8, 0), sticky="ew")
         return b
 
     # ---------------------------------------------------------- 日志
@@ -2919,7 +3121,7 @@ class App:
         tsb.pack(side="right", fill="y")
         tv.configure(yscrollcommand=tsb.set)
         tv.insert("1.0", res.text)
-        tv.tag_configure("code", foreground=BLUE, background="#eaf1fd")
+        tv.tag_configure("code", foreground=BLUE, background="#eef0ff")
         tv.tag_configure("sus", foreground=RED)
         for m in re.finditer(r"【[^】]{1,20}】", res.text):
             tv.tag_add("code", f"1.0+{m.start()}c", f"1.0+{m.end()}c")

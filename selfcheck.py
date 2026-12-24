@@ -104,10 +104,26 @@ for f in ("desensitize_core.py", "mineru_gui.py", "mineru_core.py",
           "MinerU工具箱.bat"):
     check("文件 " + f, os.path.isfile(os.path.join(HERE, f)))
 
-check("目录 env/", has_env("env", "Scripts", "pythonw.exe"))
-check("目录 pii-env/", has_env("pii-env", "Scripts", "python.exe"))
-check("env 有 mineru.exe", os.path.isfile(os.path.join(
-    HERE, "env", "Scripts", "mineru.exe")))
+def _find_py(venv, name):
+    """运行时解释器位置：venv 布局在 Scripts/ 下；便携版在根下。"""
+    for c in (os.path.join(HERE, venv, "Scripts", name),
+              os.path.join(HERE, venv, name)):
+        if os.path.isfile(c):
+            return c
+    return None
+
+
+envPyW = _find_py("env", "pythonw.exe")
+envPy = _find_py("env", "python.exe")
+piiPy = _find_py("pii-env", "python.exe")
+
+check("目录 env/（python 运行时）", bool(envPyW and envPy))
+check("目录 pii-env/（python 运行时）", bool(piiPy))
+# 便携版没有 Scripts\mineru.exe（pip console 脚本会嵌死路径），
+# 有 python.exe 就能用 python -m mineru.cli.main
+check("MinerU CLI 可用（exe 或 python -m）",
+      bool(os.path.isfile(os.path.join(HERE, "env", "Scripts", "mineru.exe"))
+           or envPy))
 
 m_ok, m_detail = _mineru_model_ok()
 check("MinerU 模型", m_ok, m_detail)
@@ -117,16 +133,13 @@ print("=" * 56)
 print("2/3  两个环境能不能住人")
 print("=" * 56)
 
-envPy = os.path.join(HERE, "env", "Scripts", "python.exe")
-piiPy = os.path.join(HERE, "pii-env", "Scripts", "python.exe")
-
-if os.path.isfile(envPy):
+if envPy and os.path.isfile(envPy):
     ok, out = probe_py(envPy, "import mineru, tkinter; print('ok')")
     check("env: import mineru + tkinter", ok, out if ok else out[:120])
 else:
     check("env: import mineru + tkinter", False, "env 不存在")
 
-if os.path.isfile(piiPy):
+if piiPy and os.path.isfile(piiPy):
     ok, out = probe_py(piiPy, "import onnxruntime; print(onnxruntime.get_available_providers())")
     check("pii-env: import onnxruntime", ok, out if ok else out[:120])
     ok, out = probe_py(piiPy, "import detars_pii; print('ok')")

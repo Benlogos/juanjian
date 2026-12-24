@@ -421,9 +421,11 @@ def ascii_safe_path(p, *, is_dir=False):
 def path_has_non_ascii(p):
     return bool(p) and any(ord(ch) >= 128 for ch in p)
 
-#: 可以按顺序尝试的解释器路径。Windows 用 Scripts/python.exe。
+#: 可以按顺序尝试的解释器路径。
+#: venv 布局用 Scripts/python.exe；便携版（离线包）解释器就在 pii-env/ 根下。
 _PY_CANDIDATES = (
     os.path.join(PII_ENV, "Scripts", "python.exe"),
+    os.path.join(PII_ENV, "python.exe"),
     os.path.join(PII_ENV, "bin", "python"),
 )
 

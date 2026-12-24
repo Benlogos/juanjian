@@ -34,9 +34,9 @@ def main():
     print(LINE)
     print()
 
-    if not os.path.exists(core.MINERU_EXE):
-        print("[错误] 找不到 mineru.exe")
-        print("       预期位置:", core.MINERU_EXE)
+    if not core.mineru_ready():
+        print("[错误] 找不到 MinerU 运行时")
+        print("       预期位置:", core.MINERU_EXE or core.MINERU_PY or core.MINERU_ENV)
         print()
         return 1
 

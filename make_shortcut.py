@@ -34,7 +34,21 @@ def _desktop_dir():
 
 
 DESKTOP = _desktop_dir()
-TARGET = os.path.join(_ROOT, "env", "Scripts", "pythonw.exe")
+
+
+def _find_pythonw():
+    """找 GUI 用的 pythonw.exe。
+
+    两种布局：venv 是 env/Scripts/pythonw.exe；便携版（离线包）是 env/pythonw.exe。
+    """
+    for cand in (os.path.join(_ROOT, "env", "Scripts", "pythonw.exe"),
+                 os.path.join(_ROOT, "env", "pythonw.exe")):
+        if os.path.isfile(cand):
+            return cand
+    return os.path.join(_ROOT, "env", "Scripts", "pythonw.exe")
+
+
+TARGET = _find_pythonw()
 ARGS = '"%s"' % os.path.join(_ROOT, "mineru_gui.py")
 WORKDIR = _ROOT
 ICON = os.path.join(_ROOT, "mineru.ico")
@@ -53,8 +67,10 @@ def make_ico(path):
     base = 256
     img = Image.new("RGBA", (base, base), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    # 背景：深青色圆角方块
-    d.rounded_rectangle([8, 8, base - 8, base - 8], radius=52, fill=(18, 128, 92, 255))
+    # 背景：靛蓝圆角方块（v0.2「云白 Indigo」主色）
+    d.rounded_rectangle([8, 8, base - 8, base - 8], radius=56, fill=(79, 70, 229, 255))
+    # 右上角一颗浅色小圆点（和界面里的品牌块一致）
+    d.ellipse([168, 34, 216, 82], fill=(150, 148, 246, 255))
 
     # 白色 M 字母
     letter = "M"
