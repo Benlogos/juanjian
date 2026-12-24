@@ -484,7 +484,7 @@ class App:
         self.lb_sub.pack(anchor="w", pady=(2, 0))
 
         # 右上角版本徽标
-        vb = tk.Label(head, text="v0.2.1", bg=ACCENT_SOFT, fg=ACCENT,
+        vb = tk.Label(head, text="v0.2.2", bg=ACCENT_SOFT, fg=ACCENT,
                       font=(FONT, 8, "bold"), padx=10, pady=3)
         vb.pack(side="right")
 
@@ -699,9 +699,14 @@ class App:
            **永久**不再自动调整 —— 连切页需要变高变矮都不管了。这是第二层。
 
         现在的规矩：
-          · 用户拖过 → **完全按用户的尺寸**，只在放不下内容时补高（且不出屏）
+          · 用户拖过 → **完全按用户的尺寸**，只在放不下内容时补高/补宽（且不出屏）
           · 没拖过   → 按内容算，但仍受屏幕约束
-          · 任何情况下都重算 y，底部留 60px 余量
+          · 任何情况下都重算 x/y，底部留 60px 余量
+
+        【宽度也要补】脱敏页是左右两栏（约 990px 宽），文档解析页只要
+        600 多。首次打开窗口按解析页算宽，点「信息脱敏」若不加宽，
+        右栏（模式 / 规则 / 模型辅助 / 开始脱敏）全被切在窗口外，要手动
+        拖右下角才看得见。所以宽度同样按「内容需求」补齐（受屏幕限制）。
         """
         try:
             self.root.update_idletasks()
@@ -713,7 +718,9 @@ class App:
             cur_y = self.root.winfo_rooty()
 
             need_h = self.root.winfo_reqheight()
+            need_w = self.root.winfo_reqwidth()
             max_h = sh - 120                     # 给任务栏和窗口标题栏留位
+            max_w = sw - 80                      # 左右各留点边
             if self._user_wh:
                 # 【用户拖的尺寸就是上限，除非内容放不下】
                 # 早先写成 `need_h = max(need_h, user_h)` 再用 need_h 定高，
@@ -722,6 +729,9 @@ class App:
                 # 正确做法：用户值直接当目标，只有内容更高时才顶上去。
                 cur_w = min(self._user_wh[0], sw - 40)
                 need_h = max(self._user_wh[1], min(need_h, max_h))
+            # 当前页放不下时把宽度补够（受屏幕限制）
+            if need_w > cur_w:
+                cur_w = min(need_w, max_w)
             target_h = max(400, min(need_h, max_h))
 
             # 关键：位置跟着高度走。底部不越过 (屏幕高 - 60)。
@@ -1144,17 +1154,20 @@ class App:
 
     # ---------------------------------------------------- 脱敏页滚动兜底
     def _d_body_conf(self, _e=None):
-        """内层内容尺寸变了 → 更新可滚动范围 + 让画布报出真实需求高度。
+        """内层内容尺寸变了 → 更新可滚动范围 + 让画布报出真实需求尺寸。
 
-        【必须同步 canvas 的 height】Canvas 是"哑"的容器：它不关心里面
-        create_window 塞了多高的 frame，自己永远报默认高度。于是
-        `root.winfo_reqheight()` 算出来是「空画布」的高度，`_fit_height`
-        就会把窗口定得太矮 —— 实测差 106px，明明能放下却非要滚。
-        所以这里把 canvas 的 height 设成内容高度，reqheight 才可信。
+        【必须同步 canvas 的 height/width】Canvas 是"哑"的容器：它不关心
+        里面 create_window 塞了多大的 frame，自己永远报默认尺寸。于是
+        `root.winfo_reqheight()` / `reqwidth()` 算出来是「空画布」的尺寸：
+          · 高度差 106px → `_fit_height` 把窗口定得太矮，明明能放下却要滚；
+          · 宽度报 418 而内容要 987 → 切到脱敏页时窗口不扩宽，右栏（模式/
+            规则/模型辅助）被切在窗口外，用户得手动拖大才能看见。
+        把 canvas 的 height/width 设成内容需求尺寸，req* 才可信。
         """
         try:
             self.d_canvas.configure(scrollregion=self.d_canvas.bbox("all"))
             self.d_canvas.configure(height=self._d_body.winfo_reqheight())
+            self.d_canvas.configure(width=self._d_body.winfo_reqwidth())
         except Exception:
             pass
         self._d_scrollbar_sync()
