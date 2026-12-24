@@ -2,7 +2,7 @@
 """
 MinerU 本地解析引擎停止器（命令行入口）
 =====================================
-由桌面的「MinerU 工具箱」快捷方式调用，也可在项目根目录直接运行：
+由桌面的「卷鉴」快捷方式调用，也可在项目根目录直接运行：
     env\\Scripts\\python.exe stop_launcher.py
 
 停启逻辑全部集中在 mineru_core.py，本文件只负责命令行输出排版，
@@ -54,7 +54,7 @@ def main():
             say(f"残留 {kind}  PID {pid}  {mem} MB", "   ")
     print(LINE)
     print()
-    print("   引擎已关闭，下次使用请双击「MinerU工具箱」。")
+    print("   引擎已关闭，下次使用请双击「卷鉴」。")
     print()
     return 0 if ok else 2
 

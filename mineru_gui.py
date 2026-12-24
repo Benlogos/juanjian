@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
-MinerU 工具箱 —— 图形化启停面板
+卷鉴 —— 图形化启停面板
 ============================
-双击桌面的「MinerU工具箱.bat」打开。
+双击桌面的「卷鉴.bat」打开。
 
 功能：启动 / 停止 / 重启，实时显示运行状态、内存占用、显卡型号。
 """
@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 import traceback
+import webbrowser
 import tkinter as tk
 from tkinter import filedialog
 from tkinter import messagebox
@@ -75,6 +76,13 @@ AMBER_SOFT = "#fef5e6"
 BORDER_SOFT = "#edf1f8"
 
 FONT = "Microsoft YaHei UI"
+
+# ---------- 应用元信息 ----------
+APP_NAME = "卷鉴"
+APP_NAME_EN = "JuanJian"
+APP_TAGLINE = "本地卷宗解析与脱敏"
+APP_VER = "v0.3.0"
+APP_REPO = "https://github.com/Benlogos/juanjian"
 
 
 def _hms(sec):
@@ -383,11 +391,11 @@ class App:
         self._gpu_ready = None
         self._gpu_name = ""
 
-        root.title("MinerU 工具箱")
+        root.title("%s — %s" % (APP_NAME, APP_TAGLINE))
         root.configure(bg=BG)
 
         # 任务栏 / 标题栏图标（缺了就静默跳过，不影响功能）
-        ico = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mineru.ico")
+        ico = os.path.join(os.path.dirname(os.path.abspath(__file__)), "juanjian.ico")
         if os.path.exists(ico):
             try:
                 root.iconbitmap(default=ico)
@@ -470,23 +478,30 @@ class App:
         _round_rect(mark, 0, 0, 44, 44, 13, fill=ACCENT, outline="")
         # 右上角一颗浅色小圆点做点缀（画在圆角方块内部，边界干净）
         mark.create_oval(27, 6, 38, 17, fill="#8b89f5", outline="")
-        mark.create_text(22, 23, text="M", fill="#ffffff",
-                         font=(FONT, 17, "bold"))
+        mark.create_text(22, 23, text="卷", fill="#ffffff",
+                         font=(FONT, 15, "bold"))
 
         htext = tk.Frame(head, bg=BG)
         htext.pack(side="left", padx=(12, 0))
-        tk.Label(htext, text="MinerU 工具箱", bg=BG, fg=TEXT,
-                 font=(FONT, 16, "bold")).pack(anchor="w")
+        trow = tk.Frame(htext, bg=BG)
+        trow.pack(anchor="w")
+        tk.Label(trow, text=APP_NAME, bg=BG, fg=TEXT,
+                 font=(FONT, 16, "bold")).pack(side="left")
+        tk.Label(trow, text=APP_TAGLINE, bg=BG, fg=MUTED,
+                 font=(FONT, 9)).pack(side="left", padx=(8, 0), pady=(4, 0))
         # 副标题不再写死显卡型号：探测到真实显卡后由 _sync_subtitle 更新。
         # 写死 "RTX 3080 Ti" 是开发时本机的卡，换机后界面会骗人。
         self.lb_sub = tk.Label(htext, text="MinerU 4.4.4 · DirectML 加速",
                                bg=BG, fg=MUTED, font=(FONT, 9))
         self.lb_sub.pack(anchor="w", pady=(2, 0))
 
-        # 右上角版本徽标
-        vb = tk.Label(head, text="v0.2.2", bg=ACCENT_SOFT, fg=ACCENT,
+        # 右上角：版本徽标 + 操作菜单
+        vb = tk.Label(head, text=APP_VER, bg=ACCENT_SOFT, fg=ACCENT,
                       font=(FONT, 8, "bold"), padx=10, pady=3)
         vb.pack(side="right")
+        self.btn_menu = _Pill(head, "菜单 ▾", self._show_menu,
+                              style="ghost", fs=9, height=28)
+        self.btn_menu.pack(side="right", padx=(0, 8))
 
         # ---------- 状态卡片 ----------
         card = tk.Frame(self.root, bg=CARD, highlightbackground=BORDER,
@@ -1721,6 +1736,197 @@ class App:
             self.write_log("已打开结果目录：" + d, "dim")
         else:
             self.write_log("打不开结果目录：" + d, "err")
+
+    # ---------------------------------------------------------- 顶部菜单 / 关于
+    def _show_menu(self):
+        """表头「菜单 ▾」：常用跳转和窗口级操作集中在这里。"""
+        m = tk.Menu(self.root, tearoff=0, bg=CARD, fg=TEXT,
+                    activebackground=ACCENT_SOFT, activeforeground=ACCENT,
+                    font=(FONT, 9), bd=0, relief="flat")
+        eng = tk.Menu(m, tearoff=0, bg=CARD, fg=TEXT,
+                      activebackground=ACCENT_SOFT, activeforeground=ACCENT,
+                      font=(FONT, 9), bd=0, relief="flat")
+        eng.add_command(label="启动引擎", command=self.on_start)
+        eng.add_command(label="停止引擎", command=self.on_stop)
+        eng.add_command(label="重启引擎", command=self.on_restart)
+        m.add_cascade(label="引擎", menu=eng)
+        m.add_separator()
+        m.add_command(label="打开输出目录", command=self.on_open_outdir)
+        m.add_command(label="打开程序目录", command=self.on_open_progdir)
+        m.add_command(label="打开日志目录", command=self.on_open_logdir)
+        m.add_separator()
+        m.add_command(label="运行自检…", command=self.on_selfcheck)
+        m.add_command(label="关于 " + APP_NAME + "…", command=self.on_about)
+        m.add_separator()
+        m.add_command(label="退出", command=self.root.destroy)
+        try:
+            x = self.btn_menu.winfo_rootx()
+            y = self.btn_menu.winfo_rooty() + self.btn_menu.winfo_height() + 2
+            m.tk_popup(x, y)
+        finally:
+            try:
+                m.grab_release()
+            except Exception:
+                pass
+
+    def on_open_progdir(self):
+        if core.open_path(core.MINERU_ROOT):
+            self.write_log("已打开程序目录：" + core.MINERU_ROOT, "dim")
+        else:
+            self.write_log("打不开程序目录：" + core.MINERU_ROOT, "err")
+
+    def on_open_logdir(self):
+        d = core.LOG_DIR
+        if not os.path.isdir(d):
+            try:
+                os.makedirs(d, exist_ok=True)
+            except OSError:
+                pass
+        if core.open_path(d):
+            self.write_log("已打开日志目录：" + d, "dim")
+        else:
+            self.write_log("打不开日志目录：" + d, "err")
+
+    def on_selfcheck(self, save_path=None):
+        """「运行自检」：跑一遍 selfcheck.py，把输出贴进弹出窗。"""
+        win = tk.Toplevel(self.root)
+        win.title("运行自检")
+        win.configure(bg=BG)
+        win.geometry("620x520")
+        # 独立弹窗：滚轮绑在自己身上，关窗自动失效
+        tk.Label(win, text="正在自检（检查文件、两个环境依赖和模型，约 10-20 秒）...",
+                 bg=BG, fg=MUTED, font=(FONT, 9)).pack(anchor="w", padx=16, pady=(12, 4))
+        st = tk.Label(win, text="", bg=BG, fg=TEXT, font=(FONT, 9, "bold"))
+        st.pack(anchor="w", padx=16)
+        wrap = tk.Frame(win, bg=CARD, highlightbackground=BORDER, highlightthickness=1)
+        wrap.pack(fill="both", expand=True, padx=16, pady=(6, 14))
+        txt = tk.Text(wrap, bg=CARD, fg=TEXT, font=("Consolas", 9),
+                      bd=0, padx=10, pady=8, wrap="word")
+        txt.pack(fill="both", expand=True)
+        txt.insert("1.0", "")
+        q = queue.Queue()
+
+        def worker():
+            try:
+                r = subprocess.run(
+                    [sys.executable, "-u",
+                     os.path.join(core.MINERU_ROOT, "selfcheck.py")],
+                    capture_output=True, text=True, encoding="utf-8",
+                    errors="replace", cwd=core.MINERU_ROOT, timeout=240)
+                q.put(((r.stdout or "") + (r.stderr or ""), r.returncode))
+            except Exception as exc:
+                q.put(("自检没跑起来：%r" % (exc,), -1))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+        def poll():
+            if not win.winfo_exists():
+                return
+            try:
+                out, code = q.get_nowait()
+            except queue.Empty:
+                win.after(200, poll)
+                return
+            txt.insert("1.0", out)
+            txt.configure(state="disabled")
+            st.configure(text=("全部通过" if code == 0 else "有未通过项（见下方）"),
+                         fg=GREEN if code == 0 else AMBER)
+
+        win.after(200, poll)
+
+    def on_about(self):
+        """「关于」窗口：操作指南 / 环境依赖 / 开源信息 / 作者。"""
+        win = tk.Toplevel(self.root)
+        win.title("关于 " + APP_NAME)
+        win.configure(bg=BG)
+        win.geometry("720x680")
+        win.minsize(560, 420)
+
+        top = tk.Frame(win, bg=BG)
+        top.pack(fill="x", padx=22, pady=(18, 8))
+        mk = tk.Canvas(top, width=44, height=44, bg=BG,
+                       highlightthickness=0, bd=0)
+        mk.pack(side="left")
+        _round_rect(mk, 0, 0, 44, 44, 13, fill=ACCENT, outline="")
+        mk.create_oval(27, 6, 38, 17, fill="#8b89f5", outline="")
+        mk.create_text(22, 23, text="卷", fill="#ffffff", font=(FONT, 15, "bold"))
+        tt = tk.Frame(top, bg=BG)
+        tt.pack(side="left", padx=(12, 0))
+        tk.Label(tt, text=APP_NAME + "  " + APP_NAME_EN, bg=BG, fg=TEXT,
+                 font=(FONT, 15, "bold")).pack(anchor="w")
+        tk.Label(tt, text=APP_TAGLINE + " · " + APP_VER, bg=BG, fg=MUTED,
+                 font=(FONT, 9)).pack(anchor="w", pady=(2, 0))
+
+        host = tk.Frame(win, bg=BG)
+        host.pack(fill="both", expand=True, padx=22, pady=(0, 16))
+        cv = tk.Canvas(host, bg=BG, highlightthickness=0, bd=0)
+        cv.pack(side="left", fill="both", expand=True)
+        sb = ttk.Scrollbar(host, orient="vertical", command=cv.yview)
+        cv.configure(yscrollcommand=sb.set)
+        sb.pack(side="right", fill="y")
+        body = tk.Frame(cv, bg=BG)
+        bid = cv.create_window((0, 0), window=body, anchor="nw")
+        body.bind("<Configure>",
+                  lambda _e: (cv.winfo_exists()
+                              and cv.configure(scrollregion=cv.bbox("all"))))
+        cv.bind("<Configure>",
+                lambda e: cv.winfo_exists() and cv.itemconfigure(bid, width=e.width))
+        win.bind("<MouseWheel>",
+                 lambda e: cv.winfo_exists()
+                 and cv.yview_scroll(int(-e.delta / 120), "units"))
+
+        def sec(title):
+            tk.Label(body, text=title, bg=BG, fg=ACCENT,
+                     font=(FONT, 10, "bold")).pack(anchor="w", pady=(14, 4))
+
+        def para(txt, fg=None):
+            tk.Label(body, text=txt, bg=BG, fg=fg or TEXT, font=(FONT, 9),
+                     justify="left", anchor="w", wraplength=640
+                     ).pack(anchor="w", pady=(0, 3))
+
+        def link(txt, url):
+            lb = tk.Label(body, text=txt, bg=BG, fg=BLUE, font=(FONT, 9),
+                          cursor="hand2")
+            lb.pack(anchor="w", pady=(0, 2))
+            lb.bind("<Button-1>", lambda _e, u=url: webbrowser.open(u))
+
+        sec("操作指南")
+        para("1. 文档解析：把 PDF / 扫描件 / 图片拖进列表（或点「＋ 添加文件」）→ "
+             "选档位（基础=快，精细=版面复杂时用）→ 点「开始解析」。"
+             "结果写入 output/<原文件名>.md。")
+        para("2. 信息脱敏：切到顶部「信息脱敏」页签 → 在列表里选要处理的 md（可多选）"
+             "→ 选模式 → 需要时勾「模型辅助」→ 点「开始脱敏」。产物在 output/。")
+        para("3. 机构名默认不脱：法院 / 检察院 / 银行 / 公安等一律保留（裁判文书里"
+             "「本院认为」被涂掉整段就废了）。确实要脱，到「机构」里勾开关，"
+             "或用「机构候选…」逐条确认。")
+        para("4. PDF 打码：把识别出的敏感位置画成黑块盖回 PDF 原页，并清掉文字层"
+             "（打码后的 PDF 不可检索）。")
+        para("5. 引擎：状态显示「运行中 · GPU 就绪」即可解析；关掉窗口引擎仍在后台，"
+             "要停用右上角「菜单」或「停止」按钮。")
+
+        sec("环境与依赖")
+        para("· 系统：Windows 10 / 11（64 位）；建议 NVIDIA 独显（无独显可跑 CPU，较慢）")
+        para("· 运行时：Python 3.11（离线安装包自带便携版，不依赖系统 Python）")
+        para("· 文档解析：MinerU 4.4.4（ONNX Runtime + DirectML 加速）")
+        para("· 信息脱敏：内置规则引擎 desensitize_core + DeTars-PII 3.1.1"
+             "（onnxruntime + sentencepiece）")
+        para("· PDF 打码：pypdfium2 + Pillow")
+        para("· 模型：MinerU 模型（约 2.0GB）+ DeTars-PII（约 954MB），随离线包提供；"
+             "解析与脱敏全程在本机离线完成，不上传任何内容")
+
+        sec("开源与致谢")
+        para("本软件以 AGPL-3.0 协议开源：可自由使用、修改、再分发（含内部/商业用途）；"
+             "若修改后以网络服务形式对外提供，需按协议开放修改后的源码。")
+        para("用到的开源组件：MinerU（AGPL-3.0）、DeTars-PII（Apache-2.0）、"
+             "PyYAML（MIT）、pypdfium2（BSD-3-Clause / Apache-2.0）、"
+             "Pillow（HPND）、onnxruntime（MIT）等。")
+        para("许可证全文见安装目录 LICENSE 及各依赖包 dist-info。")
+
+        sec("作者")
+        para("作者：Benlogos")
+        link("项目主页  " + APP_REPO, APP_REPO)
+        link("问题反馈  " + APP_REPO + "/issues", APP_REPO + "/issues")
+        tk.Label(body, text="", bg=BG).pack(pady=(6, 0))
 
     # ---------------------------------------------------------- 脱敏页逻辑
     # 自己产出的文件要跳过，否则再点一次扫描，列表里全是上次的产物。

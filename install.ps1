@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    MinerU 工具箱一键安装脚本（Windows / PowerShell）
+    卷鉴一键安装脚本（Windows / PowerShell）
 
 .DESCRIPTION
     把「clone 下来只有代码」的仓库补齐成能跑的状态：
@@ -9,7 +9,7 @@
       3. pip 装依赖（requirements-env.txt / requirements-pii.txt）
       4. 下载模型（MinerU 2GB + DeTars 954MB）到 home/models 与 models/detars-pii
       5. 写 home/config.yaml（修正 base_dir 为本机路径）
-      6. 建桌面快捷方式「MinerU 工具箱」
+      6. 建桌面快捷方式「卷鉴」
       7. 跑 selfcheck.py 自检
 
 .PARAMETER SkipModels
@@ -41,7 +41,7 @@ foreach ($ch in $ROOT.ToCharArray()) { if ([int]$ch -ge 128) { $hasNonAscii = $t
 if ($hasNonAscii) {
     Write-Host "[install][提示] 安装路径含中文/非 ASCII 字符：" -ForegroundColor Yellow
     Write-Host "               $ROOT" -ForegroundColor Yellow
-    Write-Host "               推荐改用纯 ASCII 目录（如 C:\MinerU 或 C:\mineru-toolbox），" -ForegroundColor Yellow
+    Write-Host "               推荐改用纯 ASCII 目录（如 C:\MinerU 或 C:\juanjian），" -ForegroundColor Yellow
     Write-Host "               否则脱敏「模型辅助」会在加载时自动把模型复制到 %LOCALAPPDATA%\mineru-detars-model 才能用。" -ForegroundColor Yellow
 }
 
@@ -170,7 +170,7 @@ if (-not (Test-Path $cfg)) {
 # ---------------------------------------------------------------- 6. 桌面快捷方式
 Say "创建桌面快捷方式 ..."
 & $envPy (Join-Path $ROOT "make_shortcut.py")
-if ($LASTEXITCODE -ne 0) { Say "快捷方式创建失败（不影响使用，可手动双击 MinerU工具箱.bat）" }
+if ($LASTEXITCODE -ne 0) { Say "快捷方式创建失败（不影响使用，可手动双击 卷鉴.bat）" }
 
 # ---------------------------------------------------------------- 7. 自检
 Say "运行自检 ..."
@@ -182,4 +182,4 @@ if ($selfRc -ne 0) {
 }
 
 Write-Host ""
-Write-Host "[install] 完成。双击桌面「MinerU 工具箱」即可启动。" -ForegroundColor Green
+Write-Host "[install] 完成。双击桌面「卷鉴」即可启动。" -ForegroundColor Green

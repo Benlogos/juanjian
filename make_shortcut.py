@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-在桌面创建「MinerU 工具箱」快捷方式
+在桌面创建「卷鉴」快捷方式
 =================================
 直接指向 pythonw.exe，无控制台黑框，可自定义图标。
 用 Windows Script Host 的 COM 接口（WScript.Shell）创建，无需第三方库。
@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 # 【2026-12 便携化】全部路径运行时推导，不再写死 O:\。
-# 本文件就在工具箱根目录下（与 mineru_gui.py / mineru.ico / env/ 同级）。
+# 本文件就在工具箱根目录下（与 mineru_gui.py / juanjian.ico / env/ 同级）。
 _ROOT = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -51,8 +51,8 @@ def _find_pythonw():
 TARGET = _find_pythonw()
 ARGS = '"%s"' % os.path.join(_ROOT, "mineru_gui.py")
 WORKDIR = _ROOT
-ICON = os.path.join(_ROOT, "mineru.ico")
-LNK = os.path.join(DESKTOP, "MinerU 工具箱.lnk")
+ICON = os.path.join(_ROOT, "juanjian.ico")
+LNK = os.path.join(DESKTOP, "卷鉴.lnk")
 
 
 def make_ico(path):
@@ -72,14 +72,14 @@ def make_ico(path):
     # 右上角一颗浅色小圆点（和界面里的品牌块一致）
     d.ellipse([168, 34, 216, 82], fill=(150, 148, 246, 255))
 
-    # 白色 M 字母
-    letter = "M"
+    # 白色「卷」字（品牌字）
+    letter = "卷"
     font = None
-    for cand in (r"C:\Windows\Fonts\seguisb.ttf", r"C:\Windows\Fonts\arialbd.ttf",
-                 r"C:\Windows\Fonts\msyhbd.ttc"):
+    for cand in (r"C:\Windows\Fonts\msyhbd.ttc", r"C:\Windows\Fonts\msyh.ttc",
+                 r"C:\Windows\Fonts\simhei.ttf", r"C:\Windows\Fonts\arialbd.ttf"):
         if os.path.exists(cand):
             try:
-                font = ImageFont.truetype(cand, 150)
+                font = ImageFont.truetype(cand, 132)
                 break
             except Exception:
                 continue
@@ -122,7 +122,7 @@ def main():
         f"$s.Arguments = '{ARGS}'; "
         f"$s.WorkingDirectory = '{WORKDIR}'; "
         f"$s.IconLocation = '{icon_ref},0'; "
-        "$s.Description = 'MinerU 本地解析引擎 启停面板'; "
+        "$s.Description = '卷鉴 — 本地卷宗解析与脱敏'; "
         "$s.WindowStyle = 1; "
         "$s.Save(); "
         "Write-Output 'OK'"

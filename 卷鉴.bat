@@ -1,5 +1,5 @@
 @echo off
-title MinerU Toolbox
+title JuanJian · 卷鉴
 rem 【2026-12 便携化】用 %~dp0 推到批处理所在目录，不再写死盘符/路径。
 rem 这个 bat 就在项目根目录，和 mineru_gui.py / env\ 同级。
 cd /d "%~dp0"

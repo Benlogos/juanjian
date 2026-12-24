@@ -101,7 +101,7 @@ print("=" * 56)
 for f in ("desensitize_core.py", "mineru_gui.py", "mineru_core.py",
           "detars_bridge.py", "detars_cli.py", "redact_pdf.py",
           "make_shortcut.py", "make_pii_model.py", "selfcheck.py",
-          "MinerU工具箱.bat"):
+          "卷鉴.bat"):
     check("文件 " + f, os.path.isfile(os.path.join(HERE, f)))
 
 def _find_py(venv, name):
@@ -194,9 +194,9 @@ try:
 except Exception:
     pass
 desk_candidates.append(os.path.join(os.path.expanduser("~"), "Desktop"))
-found = any(os.path.isfile(os.path.join(d, "MinerU 工具箱.lnk"))
+found = any(os.path.isfile(os.path.join(d, "卷鉴.lnk"))
             for d in desk_candidates)
-check("桌面快捷方式「MinerU 工具箱.lnk」", found)
+check("桌面快捷方式「卷鉴.lnk」", found)
 
 print()
 print("=" * 56)

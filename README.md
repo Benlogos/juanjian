@@ -1,4 +1,4 @@
-# MinerU 工具箱
+# 卷鉴（JuanJian）
 
 Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和「中文卷宗本地脱敏」缝进同一个界面，
 双击一个入口就能用，引擎启停、解析进度、拖拽导入、模型辅助都在里面。
@@ -45,22 +45,22 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 
 ### A. 离线安装包（推荐）
 
-拿到 `MinerU工具箱-v0.2-离线安装包.7z`（约 3GB，内含模型）：
+拿到 `卷鉴-v0.2-离线安装包.7z`（约 3GB，内含模型）：
 
-1. 解压到任意文件夹（**建议纯英文路径**，如 `D:\MinerU-Toolbox`）
+1. 解压到任意文件夹（**建议纯英文路径**，如 `D:\JuanJian`）
 2. 双击里面的 **`安装.bat`**
 3. 等它跑完（写配置 → 建桌面快捷方式 → 21 项自检 → 打开界面）
 
-之后每次用：双击桌面「**MinerU 工具箱**」。
+之后每次用：双击桌面「**卷鉴**」。
 
 - 如果解压到含中文的路径，安装脚本会自动把整个工具复制到
-  `%LOCALAPPDATA%\Programs\MinerU-Toolbox` 再安装（绕开中文路径下模型加载异常）
+  `%LOCALAPPDATA%\Programs\JuanJian` 再安装（绕开中文路径下模型加载异常）
 - 安装/运行全程**不需要联网、不需要 Python、不需要管理员权限**
 - 首次安装后，解压出来的那份压缩包可以删掉（安装到 `%LOCALAPPDATA%` 时）
 
 ### B. 在线安装（clone 仓库）
 
-> **路径请用纯 ASCII**（例如 `C:\mineru-toolbox`，别用 `MinerU工具箱` 这种中文目录）。
+> **路径请用纯 ASCII**（例如 `C:\juanjian`，别用 `卷鉴` 这种中文目录）。
 > DeTars 模型里的 SentencePiece 在中文路径下会加载失败（程序会做兜底：自动把模型
 > 复制到 `%LOCALAPPDATA%\mineru-detars-model`），但最省事的是直接装到 ASCII 目录。
 
@@ -68,8 +68,8 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 
 ```powershell
 # 前置：Git + Python 3.11（python.org 下载，安装时勾选 "Add python.exe to PATH"）
-git clone https://github.com/Benlogos/mineru-toolbox.git
-cd mineru-toolbox
+git clone https://github.com/Benlogos/juanjian.git
+cd juanjian
 powershell -ExecutionPolicy Bypass -File install.ps1
 ```
 
@@ -79,9 +79,9 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 
 ### 方式三：没有 Git，下载 Release 的源码 ZIP
 
-1. 去 [Releases 页面](https://github.com/Benlogos/mineru-toolbox/releases) 下载 Source ZIP（或页面上
+1. 去 [Releases 页面](https://github.com/Benlogos/juanjian/releases) 下载 Source ZIP（或页面上
    `Code → Download ZIP`）
-2. 解压到**纯 ASCII 路径**（`C:\mineru-toolbox`）
+2. 解压到**纯 ASCII 路径**（`C:\juanjian`）
 3. 进目录双击 `install.bat`（或 `powershell -ExecutionPolicy Bypass -File .\install.ps1`）
 
 ### 安装脚本会做什么
@@ -93,7 +93,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
    - HuggingFace 不可达时自动改用 `hf-mirror.com`（国内网络常见），并关掉 xet 直连
    - DeTars 逐文件重试 3 次；完成判定 = 10 个文件全在，不是看单个 marker
 5. 写 `home/config.yaml`
-6. 在桌面建「MinerU 工具箱」快捷方式
+6. 在桌面建「卷鉴」快捷方式
 7. 跑 `selfcheck.py` 自检，**21 项**全绿才算装好
 
 **可加参数**：
@@ -118,7 +118,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Source modelscope
 
 ## 用起来
 
-桌面双击 **「MinerU 工具箱」**（或双击项目根目录的 `MinerU工具箱.bat`）—— 没有黑框。
+桌面双击 **「卷鉴」**（或双击项目根目录的 `卷鉴.bat`）—— 没有黑框。
 
 界面左侧两个页签：
 
@@ -132,6 +132,8 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Source modelscope
 
 右上角是引擎状态和 **启动 / 停止 / 重启** 按钮。超时或卡住就点「重启」。
 
+最右上角是 **「菜单 ▾」**：引擎启停、打开输出/程序/日志目录、运行自检，以及「关于」（内含操作指南、环境依赖、开源许可和作者信息）。
+
 > 第一次在脱敏页点「模型辅助」会多等几秒（加载 954MB 模型），正常。
 
 ---
@@ -139,7 +141,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1 -Source modelscope
 ## 目录结构
 
 ```
-mineru/
+juanjian/
 ├── mineru_gui.py         主界面（Tkinter）
 ├── mineru_core.py        MinerU 引擎启停 / 解析 / 进度
 ├── desensitize_core.py   脱敏规则引擎（规则表 + 角色映射 + 导出）
@@ -148,8 +150,10 @@ mineru/
 ├── redact_pdf.py         PDF 打码（画黑块）
 ├── drop_target.py        拖拽支持（Win32 WM_DROPFILES）
 ├── launcher.py / stop_launcher.py / make_shortcut.py   快捷方式与启停包装
-├── mineru.ico
-├── install.ps1 / install.bat   一键安装
+├── juanjian.ico
+├── 卷鉴.bat              双击启动（等价桌面快捷方式）
+├── 安装.bat / tools/install_offline.py   离线安装入口
+├── install.ps1 / install.bat   在线安装
 ├── selfcheck.py          装完自检（21 项）
 ├── make_pii_model.py     下载 DeTars 模型（含镜像回退/重试/全量校验）
 ├── requirements-env.txt / requirements-pii.txt

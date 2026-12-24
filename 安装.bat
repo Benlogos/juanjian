@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
-title MinerU 工具箱 · 安装
+title 卷鉴 · 安装
 set "PY=%~dp0env\Scripts\python.exe"
 if not exist "%PY%" set "PY=%~dp0env\python.exe"
 if not exist "%PY%" (

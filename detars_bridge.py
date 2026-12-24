@@ -372,7 +372,7 @@ def _is_ascii(p):
 def ascii_safe_path(p, *, is_dir=False):
     """把含非 ASCII 字符的路径换成纯 ASCII 路径（Windows）。
 
-    【为什么需要】本项目装在中文目录（如 `D:\\工具\\MinerU工具箱`）时，
+    【为什么需要】本项目装在中文目录（如 `D:\\工具\\卷鉴`）时，
     模型里的 SentencePiece C++ 层打不开 `spm.identity.model`：
         RuntimeError: NOT_FOUND: "...\\spm.identity.model": No such file or directory
     同一文件复制到 ASCII 路径即可加载。这是 sentencepiece 的 C++ 文件打开

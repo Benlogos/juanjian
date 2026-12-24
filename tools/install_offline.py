@@ -5,10 +5,10 @@
 都带全了，所以「安装」只做三件不需要联网的事：
 
   1. 确定安装位置：当前目录是纯英文路径就原地用；含中文/非 ASCII 就自动
-     复制到 %LOCALAPPDATA%\\Programs\\MinerU-Toolbox（SentencePiece 那层
+     复制到 %LOCALAPPDATA%\\Programs\\JuanJian（SentencePiece 那层
      打不开中文路径下的模型文件，复制到英文目录最省心）
   2. 写 home/config.yaml（base_dir 指向安装后的位置）
-  3. 建桌面快捷方式「MinerU 工具箱」，然后启动界面
+  3. 建桌面快捷方式「卷鉴」，然后启动界面
 
 不需要管理员权限，不需要 Python（用的是包内自带的 env\\python.exe）。
 """
@@ -33,7 +33,7 @@ def is_ascii(s):
 
 def _local_programs():
     base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    return os.path.join(base, "Programs", "MinerU-Toolbox")
+    return os.path.join(base, "Programs", "JuanJian")
 
 
 def _find_py(root, name):
@@ -116,7 +116,7 @@ def _tighten_home_acl(dest):
 
 def main():
     say("=" * 56)
-    say("  MinerU 工具箱 v0.2 · 离线安装")
+    say("  卷鉴 v0.2 · 离线安装")
     say("=" * 56)
     say("")
     say("包所在目录: %s" % HERE)
@@ -132,7 +132,7 @@ def main():
         say("正在复制运行文件（约 4GB，首次需要几分钟）...")
         t0 = time.time()
         if not _copy_tree(HERE, dest):
-            say("[错误] 复制失败，请把整个文件夹改到纯英文路径（如 D:\\MinerU-Toolbox）")
+            say("[错误] 复制失败，请把整个文件夹改到纯英文路径（如 D:\\JuanJian）")
             say("       之后直接双击里面的「安装.bat」重试。")
             return 1
         say("复制完成（%.0f 秒）" % (time.time() - t0))
@@ -171,7 +171,7 @@ def main():
     say("")
     say("=" * 56)
     say("  安装完成：%s" % dest)
-    say("  以后双击桌面「MinerU 工具箱」即可打开。")
+    say("  以后双击桌面「卷鉴」即可打开。")
     say("=" * 56)
 
     if "--no-launch" not in sys.argv:
