@@ -19,6 +19,14 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OK, BAD = [], []
 
+# 输出被管道/重定向拿走时，Windows 上 Python 默认按 GBK 写，
+# 读的一方（GUI 弹窗 / 日志）按 UTF-8 解 → 满屏乱码。统一成 UTF-8。
+if not sys.stdout.isatty():
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 
 def check(name, good, detail=""):
     if good:

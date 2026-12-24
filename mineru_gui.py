@@ -81,8 +81,9 @@ FONT = "Microsoft YaHei UI"
 APP_NAME = "卷鉴"
 APP_NAME_EN = "JuanJian"
 APP_TAGLINE = "本地卷宗解析与脱敏"
-APP_VER = "v0.3.0"
+APP_VER = "v0.3.1"
 APP_REPO = "https://github.com/Benlogos/juanjian"
+APP_AUTHOR = "张清斌（Benlogos）"
 
 
 def _hms(sec):
@@ -1808,11 +1809,14 @@ class App:
 
         def worker():
             try:
+                env = dict(os.environ)
+                env["PYTHONIOENCODING"] = "utf-8"
                 r = subprocess.run(
                     [sys.executable, "-u",
                      os.path.join(core.MINERU_ROOT, "selfcheck.py")],
                     capture_output=True, text=True, encoding="utf-8",
-                    errors="replace", cwd=core.MINERU_ROOT, timeout=240)
+                    errors="replace", cwd=core.MINERU_ROOT, timeout=240,
+                    env=env)
                 q.put(((r.stdout or "") + (r.stderr or ""), r.returncode))
             except Exception as exc:
                 q.put(("自检没跑起来：%r" % (exc,), -1))
@@ -1923,7 +1927,7 @@ class App:
         para("许可证全文见安装目录 LICENSE 及各依赖包 dist-info。")
 
         sec("作者")
-        para("作者：Benlogos")
+        para("作者：" + APP_AUTHOR)
         link("项目主页  " + APP_REPO, APP_REPO)
         link("问题反馈  " + APP_REPO + "/issues", APP_REPO + "/issues")
         tk.Label(body, text="", bg=BG).pack(pady=(6, 0))
