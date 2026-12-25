@@ -9,6 +9,7 @@
 ## 环境要求（先检查）
 
 - Windows 10 / 11 x64，PowerShell 5.1+
+- **不要装进 agent 的沙箱/工作区目录**（如 xxx\default-workspace\...，这类目录默认给 Authenticated Users 写权限，MinerU 的凭据保护会拒绝启动）。建议克隆到 `C:\JuanJian` 或 `D:\JuanJian` 这类普通目录
 - Git（没有 Git 可让用户下 Release 的 Source ZIP 解压）
 - **Python 3.11 x64，必须有**（`mineru 4.4.4` 的元数据要求 `>=3.11,<3.15`，但本项目只在 3.11 上验证过）
   - 检查：`py -3.11 --version` 或 `python --version`
