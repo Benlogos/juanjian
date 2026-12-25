@@ -471,6 +471,16 @@ def _ensure_managed_mode(log=None):
         return False
 
 
+def _tail_lines(path, n=6):
+    """取日志文件最后 n 行（非空）。读不到返回空列表。"""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = [x.rstrip() for x in f if x.strip()]
+        return [x[:300] for x in lines[-n:]]
+    except Exception:
+        return []
+
+
 def start(log=print, wait=90):
     """启动引擎并等待就绪。返回是否成功（已就绪）。"""
     if not mineru_ready():
@@ -490,12 +500,32 @@ def start(log=print, wait=90):
             r = _run(_mineru_argv("server", "start"), timeout=180,
                      env=child_env())
             msg = ((r.stdout or "") + (r.stderr or "")).strip()
-            if msg:
-                log(msg.splitlines()[0])
+            lines = [x.strip() for x in (msg or "").splitlines() if x.strip()]
+            if lines:
+                # 失败时把全部输出都打出来 —— 真正的原因（权限/端口/缺模块）
+                # 往往在最后一行，只打第一行等于把线索藏起来。
+                for x in (lines if r.returncode != 0 else lines[:1]):
+                    log(x[:300])
             if r.returncode != 0:
                 # server start 内部只给 30 秒，冷启动常需 35-40 秒，
                 # 这里不放弃，交给下面的轮询判断真实结果。
                 log("启动命令未在 30 秒内确认完成，继续等待引擎加载 ...")
+                # 权限类错误（home 目录被别的账户可写）：当场收紧再重试一次，
+                # 别让用户干等 90 秒。
+                tail_txt = "\n".join(
+                    _tail_lines(os.path.join(LOG_DIR, "doclib.stderr.log"), 20))
+                if ("Credential configuration" in tail_txt
+                        or "must not be writable" in tail_txt):
+                    log("检测到 home 目录权限过宽，正在收紧并重试启动 ...")
+                    fix_acl(log)
+                    try:
+                        r2 = _run(_mineru_argv("server", "start"),
+                                  timeout=180, env=child_env())
+                        m2 = ((r2.stdout or "") + (r2.stderr or "")).strip()
+                        if m2:
+                            log(m2.splitlines()[-1][:300])
+                    except Exception:
+                        pass
         except subprocess.TimeoutExpired:
             log("启动命令超时，继续等待引擎加载 ...")
 
@@ -519,7 +549,11 @@ def start(log=print, wait=90):
         time.sleep(3)
         waited += 3
         log(f"已等待 {waited} 秒 ...")
-    log(f"[警告] 等待 {wait} 秒仍未就绪，请查看日志：" + LOG_DIR)
+    log(f"[警告] 等待 {wait} 秒仍未就绪，日志目录：" + LOG_DIR)
+    # 把引擎日志的最后几行直接贴到界面上，省得用户不知道该翻哪个文件
+    for _name in ("doclib.stderr.log", "doclib.log"):
+        for _ln in _tail_lines(os.path.join(LOG_DIR, _name), 6):
+            log("  [%s] %s" % (_name, _ln))
     return False
 
 

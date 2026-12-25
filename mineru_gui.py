@@ -81,7 +81,7 @@ FONT = "Microsoft YaHei UI"
 APP_NAME = "卷鉴"
 APP_NAME_EN = "JuanJian"
 APP_TAGLINE = "本地卷宗解析与脱敏"
-APP_VER = "v0.4.4"
+APP_VER = "v0.4.5"
 APP_REPO = "https://github.com/Benlogos/juanjian"
 APP_AUTHOR = "张清斌（Benlogos）"
 
