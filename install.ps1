@@ -135,6 +135,19 @@ $detarsModel = Join-Path $ROOT "models\detars-pii"
 New-Item -ItemType Directory -Force -Path $mineruModels | Out-Null
 New-Item -ItemType Directory -Force -Path $detarsModel | Out-Null
 
+# home 目录权限：MinerU 的凭据保护要求 home 只能「本人 / SYSTEM / Administrators」可写。
+# 装在工作区/共享目录（如某某\default-workspace\...）下时会继承 Authenticated Users 可写，
+# 结果 mineru server 一启动就 PermissionError（界面卡在「等待引擎加载模型」）。
+# 离线安装器 tools/install_offline.py 一直有这一步，这里补上（运行时启动前还会再兜底一次）。
+try {
+    $u = "$env:USERDOMAIN\$env:USERNAME"
+    & icacls $mineruHome /inheritance:r | Out-Null
+    & icacls $mineruHome /grant:r "${u}:(OI)(CI)F" "NT AUTHORITY\SYSTEM:(OI)(CI)F" "BUILTIN\Administrators:(OI)(CI)F" | Out-Null
+    Say "已收紧 home 目录权限（仅本人 / SYSTEM / 管理员可写）"
+} catch {
+    Say "收紧 home 权限失败（继续安装；点启动引擎时还会再自动修一次）"
+}
+
 # 缓存目录指到项目内（默认是 %USERPROFILE%\.cache —— 受限账号/沙箱里写不进去，
 # 模型下载会报 WinError 5，见测试报告 L2）。
 $cacheDir = Join-Path $ROOT "home\cache"
