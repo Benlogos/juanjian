@@ -69,7 +69,7 @@ foreach ($cand in $pyCands) {
     } catch { }
 }
 if (-not $pyExe) {
-    Die "没找到 Python 3.11。请安装 python.org 的 Python 3.11.x（勾选 Add to PATH），或用 uv python install 3.11 后把 3.11 的 python.exe 所在目录加进 PATH，再重跑本脚本。"
+    Die "没找到 Python 3.11。安装后再重跑本脚本：`n          - winget install -e --id Python.Python.3.11   （推荐）`n          - 或 python.org 下 3.11.x（勾 Add to PATH）`n          - 或 uv python install 3.11 后把该 python.exe 目录加进 PATH"
 }
 Say "使用 $pyExe $pyPre"
 

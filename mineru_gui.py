@@ -81,7 +81,7 @@ FONT = "Microsoft YaHei UI"
 APP_NAME = "卷鉴"
 APP_NAME_EN = "JuanJian"
 APP_TAGLINE = "本地卷宗解析与脱敏"
-APP_VER = "v0.4.0"
+APP_VER = "v0.4.1"
 APP_REPO = "https://github.com/Benlogos/juanjian"
 APP_AUTHOR = "张清斌（Benlogos）"
 
@@ -362,17 +362,23 @@ class _Card(tk.Canvas):
     """圆角卡片容器（v0.4）。
 
     背景用画布画圆角矩形，内容放内层 Frame（body）。body 四边内缩 pad，
-    且 pad >= radius —— 这样 body 的直角落在圆角之外，不会把圆角戳成方形。
+    且 pad >= radius —— body 的直角落在圆角之外，不会把圆角戳成方形。
+
+    stretch=False（默认）：高度由内容决定（状态卡/列表卡这类）。
+    stretch=True：跟着父容器伸缩（弹窗里铺满剩余空间的面板），此时 body
+    跟着画布尺寸走，内容自己 pack(fill="both", expand=True)。
     """
 
     def __init__(self, parent, *, pad=16, radius=16, fill=CARD,
-                 line=BORDER, pbg=None, **kw):
+                 line=BORDER, pbg=None, stretch=False, **kw):
         try:
             base_bg = pbg or parent.cget("bg")
         except Exception:
             base_bg = pbg or BG
-        super().__init__(parent, bg=base_bg, highlightthickness=0, bd=0,
-                         height=1, **kw)
+        self._stretch = stretch
+        if not stretch:
+            kw.setdefault("height", 1)
+        super().__init__(parent, bg=base_bg, highlightthickness=0, bd=0, **kw)
         self._pad = pad
         self._radius = radius
         self._fill = fill
@@ -381,11 +387,14 @@ class _Card(tk.Canvas):
         self._win = self.create_window(pad, pad, window=self.body, anchor="nw")
         self.body.bind("<Configure>", self._on_body)
         self.bind("<Configure>", self._on_canvas)
-        # 首帧引导：Canvas 初始高 1px，body 还没被摆出来，<Configure> 触发不了
-        # 鸡生蛋；idle 时主动按 body 的请求高度定一次高。
-        self.after_idle(self._sync_size)
+        if not stretch:
+            # 首帧引导：Canvas 初始高 1px，body 还没被摆出来，<Configure> 触发不了
+            # 鸡生蛋；idle 时主动按 body 的请求高度定一次高。
+            self.after_idle(self._sync_size)
 
     def _sync_size(self):
+        if self._stretch:
+            return
         try:
             h = self.body.winfo_reqheight() + 2 * self._pad
             if self.winfo_height() != h:
@@ -396,7 +405,8 @@ class _Card(tk.Canvas):
 
     def _on_body(self, _e=None):
         try:
-            self.configure(height=self.body.winfo_reqheight() + 2 * self._pad)
+            if not self._stretch:
+                self.configure(height=self.body.winfo_reqheight() + 2 * self._pad)
             self._paint()
         except Exception:
             pass
@@ -406,6 +416,10 @@ class _Card(tk.Canvas):
             w = self.winfo_width()
             if w > 4:
                 self.itemconfigure(self._win, width=w - 2 * self._pad)
+            if self._stretch:
+                h = self.winfo_height()
+                if h > 4:
+                    self.itemconfigure(self._win, height=h - 2 * self._pad)
             self._paint()
         except Exception:
             pass
@@ -425,7 +439,6 @@ class _Card(tk.Canvas):
     def set_line(self, color):
         self._line = color
         self._paint()
-
 
 class _Toggle(tk.Canvas):
     """拨动开关 + 标签（替代原生 Checkbutton）。
@@ -497,6 +510,10 @@ class _Toggle(tk.Canvas):
             self._draw()
 
     config = configure
+
+    def invoke(self):
+        """等价于点一下（测试 / 程序内模拟点击用）。"""
+        self._click()
 
     def _click(self, _e=None):
         if self._state == "disabled":
@@ -3035,16 +3052,18 @@ class App:
         win = tk.Toplevel(self.root)
         win.title("机构候选 —— 勾上的才脱")
         win.configure(bg=BG)
-        win.geometry("640x560")
+        win.geometry("640x580")
+        win.bind("<Escape>", lambda _e: win.destroy())
         tk.Label(win, text="模型认出的具体商业主体。默认全部不脱 ——"
                            "只有确实是本案当事人（或涉密）的，才勾。",
                  bg=BG, fg=MUTED, font=(FONT, 9), justify="left",
                  wraplength=600).pack(fill="x", padx=14, pady=(12, 6))
-        wrap = tk.Frame(win, bg=BG)
-        wrap.pack(fill="both", expand=True, padx=14)
-        cv = tk.Canvas(wrap, bg=BG, highlightthickness=0)
-        sb = tk.Scrollbar(wrap, orient="vertical", command=cv.yview)
-        inner = tk.Frame(cv, bg=BG)
+        _cand_card = _Card(win, pad=10, radius=14, stretch=True)
+        _cand_card.pack(fill="both", expand=True, padx=16)
+        wrap = _cand_card.body
+        cv = tk.Canvas(wrap, bg=CARD, highlightthickness=0)
+        sb = ttk.Scrollbar(wrap, orient="vertical", command=cv.yview)
+        inner = tk.Frame(cv, bg=CARD)
         inner.bind("<Configure>",
                    lambda e: (cv.winfo_exists()
                                and cv.configure(scrollregion=cv.bbox("all"))))
@@ -3061,12 +3080,9 @@ class App:
             v = tk.BooleanVar(
                 value=decided.get(raw, {}).get("action") == "mask")
             vars_[raw] = v
-            row = tk.Frame(inner, bg=BG)
-            row.pack(fill="x", pady=1)
-            tk.Checkbutton(row, text=raw, variable=v, bg=BG, fg=TEXT,
-                           font=(FONT, 10), bd=0, anchor="w",
-                           activebackground=BG, selectcolor=CARD,
-                           highlightthickness=0).pack(side="left")
+            row = tk.Frame(inner, bg=CARD)
+            row.pack(fill="x", pady=2)
+            _Toggle(row, text=raw, variable=v, fs=10, height=26).pack(side="left")
             tk.Label(row, text="x%d" % it.get("count", 0), bg=BG, fg=MUTED,
                      font=(FONT, 9)).pack(side="right")
 
@@ -3084,19 +3100,15 @@ class App:
             win.destroy()
 
         bf = tk.Frame(win, bg=BG)
-        bf.pack(fill="x", padx=14, pady=10)
+        bf.pack(fill="x", padx=16, pady=12)
         # 【颜色常量是 BLUE，不是 ACCENT】这个对话框是很早写的，当时脑子里
         # 有个 ACCENT，实际本文件的强调色叫 BLUE。NameError 在这里不会被
         # pythonw 显示出来 —— 表现是窗口弹出来了、但「确定」按钮没建出来，
         # 用户勾完发现没法保存，还是等于"点了没用"。
-        tk.Button(bf, text="确定", command=apply_and_close, bg=BLUE, fg="#fff",
-                  font=(FONT, 10), bd=0, relief="flat", padx=16, pady=5,
-                  activebackground=BLUE, cursor="hand2").pack(side="right")
-        tk.Button(bf, text="取消", command=win.destroy, bg=CARD, fg=TEXT,
-                  font=(FONT, 10), bd=0, relief="flat",
-                  highlightbackground=BORDER, highlightthickness=1,
-                  padx=16, pady=5, activebackground=BG,
-                  cursor="hand2").pack(side="right", padx=(0, 8))
+        _Pill(bf, "取消", win.destroy, style="ghost", fs=10,
+              height=32).pack(side="right", padx=(0, 8))
+        _Pill(bf, "确定", apply_and_close, style="accent", fs=10,
+              bold=True, height=32).pack(side="right")
 
     def on_d_keep(self):
         """把这份文件里抽到的实体列出来，逐条指定「这一条怎么处理」。
@@ -3236,12 +3248,9 @@ class App:
                          insertbackground=TEXT)
             e.grid(row=0, column=2, padx=(4, 4), ipady=2, sticky="e")
 
-            om = tk.OptionMenu(f, var_act, *[lbl for lbl, _ in self._ACT])
-            om.configure(bg=CARD, fg=TEXT, font=(FONT, 9), bd=0,
-                         highlightbackground=BORDER, highlightthickness=1,
-                         activebackground=BG, anchor="w", width=13)
-            om["menu"].configure(bg=CARD, fg=TEXT, font=(FONT, 9))
-            om.grid(row=0, column=3, sticky="e")
+            _Select(f, var_act, [lbl for lbl, _ in self._ACT],
+                    fs=9, height=28, width=132).grid(row=0, column=3,
+                                                     sticky="e", padx=(2, 0))
 
             def _sync(*_a):
                 # 只有「换成我写的字」才需要输入框，别的都灰掉。
@@ -3266,10 +3275,10 @@ class App:
                                   insertbackground=TEXT)
             ent_manual.pack(side="left", fill="x", expand=True, ipady=4)
 
-        # ---- 可滚动的列表
-        wrap = tk.Frame(win, bg=CARD, highlightbackground=BORDER,
-                        highlightthickness=1)
-        wrap.pack(fill="both", expand=True, padx=16, pady=(0, 8))
+        # ---- 可滚动的列表（圆角卡）
+        _list_card = _Card(win, pad=8, radius=14, stretch=True)
+        _list_card.pack(fill="both", expand=True, padx=16, pady=(0, 8))
+        wrap = _list_card.body
         cv = tk.Canvas(wrap, bg=CARD, highlightthickness=0)
         sb = ttk.Scrollbar(wrap, orient="vertical", command=cv.yview)
         sb.pack(side="right", fill="y")
@@ -3304,11 +3313,8 @@ class App:
                         st[3].set("自动编号脱敏")
                         return
                 _row(inner, t, 0, "custom", "mask", "")
-            tk.Button(mf, text="加一条", command=add_manual, bg=CARD, fg=TEXT,
-                      font=(FONT, 9), bd=0, relief="flat",
-                      highlightbackground=BORDER, highlightthickness=1,
-                      activebackground=BG, cursor="hand2",
-                      padx=10, pady=3).pack(side="left", padx=(6, 0))
+            _Pill(mf, "加一条", add_manual, style="ghost", fs=10,
+                  height=30).pack(side="left", padx=(6, 0))
 
         # 已有的决定先摆出来，顺序跟列表一致
         for raw, cnt, kind in rows:
@@ -3354,19 +3360,15 @@ class App:
         def _close():
             win.destroy()
 
+        win.bind("<Escape>", lambda _e: _close())
         for txt, cmd in (("全部自动", lambda: set_all("")),
                          ("全部保留", lambda: set_all("keep")),
                          ("全部隐去", lambda: set_all("hide")),
                          ("取消", _close)):
-            tk.Button(bar, text=txt, command=cmd, bg=CARD, fg=TEXT,
-                      font=(FONT, 10), bd=0, relief="flat",
-                      highlightbackground=BORDER, highlightthickness=1,
-                      activebackground=BG, cursor="hand2",
-                      padx=10, pady=5).pack(side="left", padx=(0, 6))
-        tk.Button(bar, text=ok_text, command=do_ok, bg=BLUE, fg="white",
-                  font=(FONT, 10), bd=0, relief="flat", activebackground=BLUE,
-                  activeforeground="white", cursor="hand2",
-                  padx=18, pady=5).pack(side="right")
+            _Pill(bar, txt, cmd, style="ghost", fs=10,
+                  height=30).pack(side="left", padx=(0, 6))
+        _Pill(bar, ok_text, do_ok, style="accent", fs=10, bold=True,
+              height=32).pack(side="right")
 
         # 模态：调用方拿到结果才继续。PDF 打码必须这样——它下一步就要
         # 用这份决定去渲染，不能等回调。
@@ -3694,6 +3696,7 @@ class App:
                   + os.path.basename(path))
         win.configure(bg=BG)
         win.geometry("1000x680")
+        win.bind("<Escape>", lambda _e: win.destroy())
 
         total = sum(res.stats.values())
         bar = tk.Frame(win, bg=BG)
@@ -3733,13 +3736,13 @@ class App:
         body.columnconfigure(0, weight=1)
         body.rowconfigure(0, weight=1)
 
-        lw = tk.Frame(body, bg=CARD, highlightbackground=BORDER,
-                      highlightthickness=1)
+        lw = _Card(body, pad=8, radius=14, stretch=True)
         lw.grid(row=0, column=0, sticky="nsew")
-        tv = tk.Text(lw, bg=CARD, fg=TEXT, font=("Consolas", 9), bd=0,
-                     padx=12, pady=10, wrap="word")
+        lb = lw.body
+        tv = tk.Text(lb, bg=CARD, fg=TEXT, font=("Consolas", 10), bd=0,
+                     padx=8, pady=6, wrap="word")
         tv.pack(side="left", fill="both", expand=True)
-        tsb = ttk.Scrollbar(lw, command=tv.yview)
+        tsb = ttk.Scrollbar(lb, command=tv.yview)
         tsb.pack(side="right", fill="y")
         tv.configure(yscrollcommand=tsb.set)
         tv.insert("1.0", res.text)
@@ -3749,21 +3752,21 @@ class App:
             tv.tag_add("code", f"1.0+{m.start()}c", f"1.0+{m.end()}c")
         tv.configure(state="disabled")
 
-        rw = tk.Frame(body, bg=CARD, highlightbackground=BORDER,
-                      highlightthickness=1)
+        rw = _Card(body, pad=8, radius=14, stretch=True, width=336)
         rw.grid(row=0, column=1, sticky="ns", padx=(10, 0))
+        rb = rw.body
         # 标注模式下右侧不能叫「代号 ← 原文」——标注稿里压根没有代号这回事，
         # 一个字都没换。这时候右侧该回答的是「都标了些什么、归哪类」，
         # 所以列成「类型 · 原文」，并且用出现次数去重，免得几十条同样的人名
         # 把列表刷满。
-        tk.Label(rw, text=("标出内容（类型 · 原文）" if is_mark
+        tk.Label(rb, text=("标出内容（类型 · 原文）" if is_mark
                            else "代号 ← 原文"),
                  bg=CARD, fg=MUTED,
-                 font=(FONT, 9)).pack(anchor="w", padx=10, pady=(8, 2))
-        lst = tk.Listbox(rw, bg=CARD, fg=TEXT, font=(FONT, 9), bd=0,
-                         highlightthickness=0, width=34,
+                 font=(FONT, 9)).pack(anchor="w", padx=2, pady=(2, 4))
+        lst = tk.Listbox(rb, bg=CARD, fg=TEXT, font=(FONT, 9), bd=0,
+                         highlightthickness=0, width=32,
                          activestyle="none")
-        lst.pack(fill="both", expand=True, padx=6, pady=(0, 8))
+        lst.pack(fill="both", expand=True)
         if is_mark:
             seen_m = {}
             for typ, raw in res.originals:
@@ -3779,19 +3782,18 @@ class App:
                     lst.itemconfigure("end", foreground=MUTED)
 
         if res.suspects:
-            sf = tk.Frame(win, bg=CARD, highlightbackground=BORDER,
-                          highlightthickness=1)
+            sf = _Card(win, pad=10, radius=14)
             sf.pack(fill="x", padx=16, pady=(0, 14))
-            tk.Label(sf, text=("疑似未标注（规则没覆盖，重点看这里）" if is_mark
-                               else "疑似未脱敏（规则没覆盖，需人工确认）"),
+            sfb = sf.body
+            tk.Label(sfb, text=("疑似未标注（规则没覆盖，重点看这里）" if is_mark
+                                else "疑似未脱敏（规则没覆盖，需人工确认）"),
                      bg=CARD,
-                     fg=AMBER, font=(FONT, 9)).pack(anchor="w", padx=10,
-                                                    pady=(6, 2))
+                     fg=AMBER, font=(FONT, 9)).pack(anchor="w", pady=(0, 4))
             for s in res.suspects[:6]:
-                tk.Label(sf, text=f"· {s['text']}（{s['count']} 次）— {s['why']}",
+                tk.Label(sfb, text=f"· {s['text']}（{s['count']} 次）— {s['why']}",
                          bg=CARD, fg=MUTED, font=(FONT, 9),
                          anchor="w", justify="left",
-                         wraplength=940).pack(fill="x", padx=14)
+                         wraplength=920).pack(fill="x")
 
         self.write_log(("预览：标出 %d 处，实体 %d 个" if is_mark
                         else "预览：%d 处替换，实体 %d 个")

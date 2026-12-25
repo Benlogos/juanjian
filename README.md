@@ -38,14 +38,21 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 
 ## 安装
 
-两种方式：
+三种方式：
 
 - **A. 离线安装包（推荐给同事）**——自带运行时和模型，不用装 Python，不用联网
 - **B. 在线安装**——clone 仓库后联网装（开发者用；需要 Python 3.11 + Git + 网络）
+- **C. 让 AI Agent 安装**——把仓库地址丢给 AI 助手，它读 [AGENTS.md](AGENTS.md) 自己装
+
+> 本仓库**只放代码**（模型约 3GB 不进 git）；pip 依赖与模型由 `install.ps1` 联网补全。
+> 所以「让 agent 读文档安装」是可行的：仓库里已经带了完整安装脚本，外加一份
+> 面向 agent 的说明 [AGENTS.md](AGENTS.md)（环境检查 / 步骤 / 验证 / 失败排查）。
+> 例：对 Claude Code / Codex / WorkBuddy 说
+> 「帮我从 https://github.com/Benlogos/juanjian 读文档并安装这个项目」。
 
 ### A. 离线安装包（推荐）
 
-拿到 `卷鉴-v0.2-离线安装包.7z`（约 3GB，内含模型）：
+拿到 `卷鉴-v0.4.1-离线安装包.7z`（约 3GB，内含模型）：
 
 1. 解压到任意文件夹（**建议纯英文路径**，如 `D:\JuanJian`）
 2. 双击里面的 **`安装.bat`**
