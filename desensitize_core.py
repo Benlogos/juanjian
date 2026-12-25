@@ -53,6 +53,10 @@ def output_tag(opts):
         return "标注"
     if mode == "entity":
         return "仅主体"
+    if (opts or {}).get("custom"):
+        # 自定义模式（开关全由用户勾）虽然走 redact 管道，但产物必须
+        # 和「最严」分开命名 —— 不然同一份源文件跑两种会被覆盖。
+        return "自定义"
     if mode == "manual":
         # 必须和别的档位区分开：自定义模式常常只改了三五处，产物跟标准档
         # 差了十万八千里。混在同一个「标准」名底下，事后根本认不出哪份

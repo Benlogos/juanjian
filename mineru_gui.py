@@ -81,7 +81,7 @@ FONT = "Microsoft YaHei UI"
 APP_NAME = "卷鉴"
 APP_NAME_EN = "JuanJian"
 APP_TAGLINE = "本地卷宗解析与脱敏"
-APP_VER = "v0.4.1"
+APP_VER = "v0.4.2"
 APP_REPO = "https://github.com/Benlogos/juanjian"
 APP_AUTHOR = "张清斌（Benlogos）"
 
@@ -1338,7 +1338,7 @@ class App:
                   ("hard", "轻度", "只脱号码类的硬指标"),
                   ("soft", "标准", "号码 + 姓名/单位/地址，日常用这档"),
                   ("keep", "最严", "在标准基础上再脱邮编等弱特征"),
-                  ("manual", "自定义", "只按下面这张清单来脱，别的都不动"))
+                  ("manual", "自定义", "开关全由你勾：规则 / 机构 / 模型辅助，勾上的才脱"))
         for i, (val, txt, tip) in enumerate(_modes):
             if i % 3 == 0:
                 row = tk.Frame(lv, bg=BG)
@@ -1413,9 +1413,8 @@ class App:
         self._refresh_keep()
 
         tk.Label(L, text="一张表管两件事：哪些词保留不动、哪些词要脱成什么。"
-                           "两种用法——"
-                           "①正常模式下，它是在自动结果上做增删；"
-                           "②选「自定义」模式，就只按这张表脱，别的一概不动",
+                           "各模式都生效：在自动结果上做增删；"
+                           "「自定义」模式下只有你勾的开关和这张表里的词会动",
                  bg=BG, fg=MUTED, font=(FONT, 9), justify="left",
                  anchor="w", wraplength=600).pack(fill="x", pady=(2, 0))
 
@@ -1553,13 +1552,10 @@ class App:
                    "适合拿去外部做案情分析。")
         elif lv == "manual":
             n = len(self._manual_mask()) + len(self.d_terms or [])
-            if n == 0:
-                txt = ("自定义：只按你给的词脱敏，而现在一个词都没有 —— "
-                       "上面输入框加几个，或点「逐条点名…」把要脱的词勾出来，"
-                       "否则跑完一个字都不会变。")
-            else:
-                txt = (f"自定义：只按你给的那 {n} 条词脱敏，"
-                       "不抽人名、不扫号码、不认机构。清单里标「保留」的可以忽略。")
+            txt = ("自定义：上面的规则开关、机构开关、模型辅助全由你勾 —— "
+                   "勾上的才脱。默认全勾（等同最严），不想要的关掉即可。")
+            if n:
+                txt += f"手工清单里的 {n} 条词照常叠加。"
         else:
             txt = ("姓名/单位/地址始终脱敏，此档只决定号码类规则开几条。")
         try:
@@ -2475,7 +2471,7 @@ class App:
             ok_text="按这个打码",
             ok_note="⚠️ 这一步会真的生成打码件，不可撤销。"
                     "清单里选「自动处理」的条目仍按当前模式处理 —— "
-                    "如果只想动清单里点名的，先把上面的模式切到「自定义」。")
+                    "「自定义」模式里开关由你自己勾，勾上的才生效。")
 
         if out is None:
             self.write_log("  已取消，没有生成打码件", "dim")
@@ -2606,58 +2602,55 @@ class App:
             self._refresh_model_label()
 
     def _sync_rules(self):
-        """模式变了就把勾选框同步成该模式的默认值，并决定要不要灰掉。
+        """模式变了就把规则开关同步成该模式的默认值，并决定要不要灰掉。
 
-        「仅标注」和「仅主体」这两个模式下，号码规则一条都不会执行——
-        灰掉而不是留着可勾，是因为留着可勾会让人以为勾上就生效，
-        跑完发现号码没动，会以为是工具坏了。
+        各模式语义：
+          · 仅标注 / 仅主体：号码规则一条都不跑 → 全灰（灰而不是"点了没生效"，
+            免得用户以为勾上就生效）
+          · 轻度 / 标准 / 最严：按档位给一组默认勾法；档位管不到的（如标准档下
+            keep 级邮编）灰掉
+          · 自定义：**全部放开、默认全勾**，规则由用户自己勾（勾上的才跑），
+            机构开关也放开。旧版把自定义做成"只按清单脱"、把开关全灰掉，
+            用户点了自定义却什么都勾不了 —— 这次按字面意思改正。
         """
         lv = self.d_level.get()
-        # 「自定义」模式不跑号码规则、也不跑机构扫描，所以这两类灰掉。
-        # 灰掉比"留可用但忽略"强：留着能点，用户会以为点上了就生效，
-        # 跑完发现没动，只会以为是 bug。
-        manual_only = lv == "manual"
-        numeric_off = lv in ("mark", "entity") or manual_only
+        custom = lv == "manual"
+        numeric_off = lv in ("mark", "entity")
         for r in self.d_rules.values():
-            # keep 档规则（邮编）只在「最严」时才有意义，别的档位一律灰掉。
             keep_only_off = (r["level"] == "keep" and lv != "keep")
-            off = numeric_off or keep_only_off
-            if numeric_off:
+            if custom:
+                r["var"].set(True)
+                off = False
+            elif numeric_off:
                 r["var"].set(False)
+                off = True
             elif keep_only_off:
                 r["var"].set(False)
+                off = True
             elif lv == "hard":
                 r["var"].set(r["level"] == "hard")
+                off = False
             elif lv == "soft":
                 r["var"].set(r["level"] in ("hard", "soft"))
-            else:
+                off = False
+            else:                      # keep（最严）
                 r["var"].set(True)
+                off = False
             try:
                 r["w"].configure(state="disabled" if off else "normal",
                                  fg=MUTED if off else TEXT)
             except Exception:
                 pass
+            # 旧版在这里对 manual 强制清关（灰掉）；现在放开，别回头再清
         # 标注模式没有"代号"，映射表无从谈起
         try:
             if lv == "mark":
                 self.d_map.set(False)
         except Exception:
             pass
-        # 自定义词输入框**不灰**：这个模式的字面意思就是"只按我给的词脱"，
-        # 而输入框正是最直接的给词入口。把它灰掉，用户点了「自定义」
-        # 却发现想加个词都没处加 —— 那是把最该用的通道关上了。
-        # 灰掉的只有规则开关和机构开关：这两类本模式根本不跑。
-        for name in ("d_judicial", "d_gov"):
-            var = getattr(self, name, None)
-            if var is not None and manual_only:
-                try:
-                    var.set(False)
-                except Exception:
-                    pass
         for cb in getattr(self, "_org_cbs", []):
             try:
-                cb.configure(state="disabled" if manual_only else "normal",
-                             fg=MUTED if manual_only else TEXT)
+                cb.configure(state="normal", fg=TEXT)
             except Exception:
                 pass
         self._d_hint()
@@ -3392,12 +3385,16 @@ class App:
     def _d_opts(self, source=""):
         """把界面状态翻成 desensitize_core 的 opts。
 
-        「模式」这一个单选要拆成两个字段：mark/entity/manual 是 mode，
-        其余三个是 redact 下的 level（决定号码规则开几条）。
+        「模式」这一个单选要拆成几个字段：mark/entity 是 mode；hard/soft/keep
+        是 redact 下的 level；「自定义」不是独立的引擎 mode，而是
+        redact + level="keep"（把各层级都放行，真正由 enable 开关逐条决定）。
         """
         lv = self.d_level.get()
-        if lv in ("mark", "entity", "manual"):
+        custom = lv == "manual"
+        if lv in ("mark", "entity"):
             mode, level = lv, "soft"
+        elif custom:
+            mode, level = "redact", "keep"
         else:
             mode, level = "redact", lv
         enable = {rid: r["var"].get() for rid, r in self.d_rules.items()}
@@ -3416,6 +3413,7 @@ class App:
             "enable": enable,
             "mode": mode,
             "level": level,
+            "custom": custom,
             "manual": manual,
             "mask_judicial": bool(self.d_judicial.get()),
             "mask_gov": bool(self.d_gov.get()),
@@ -3624,18 +3622,18 @@ class App:
                     self.write_log(f"  明细 {parts}", "dim")
                     self.write_log("  产出 .标注.md —— 原文一字未改，切勿外发",
                                    "dim")
-                elif mode == "manual":
-                    # 自定义模式最容易出现的困惑是"我跑了但文件没变化"。
-                    # 把原因直接摊在日志里，别让人去猜是实现坏了还是清单空的。
+                elif tag == "自定义":
+                    # 自定义模式的开关全是用户自己勾的：最容易困惑的是
+                    # "跑了没变化"或"怎么这个没脱"。把原因直接摊在日志里。
                     if out["total"] == 0:
                         self.write_log(f"{name}：0 处替换（自定义）", "warn")
-                        self.write_log("  清单里没有一条能在这份文件里找到 —— "
-                                       "是不是忘了逐条点名，或者词写岔了？", "dim")
+                        self.write_log("  你的开关一条都没命中 —— 看看规则开关"
+                                       "是不是关着、清单里的词是否写岔了", "dim")
                     else:
                         self.write_log(f"{name}：{out['total']} 处替换（自定义）",
                                        "ok")
                         self.write_log(f"  明细 {parts}", "dim")
-                        self.write_log("  没点名的内容一律没动，这是自定义模式的预期",
+                        self.write_log("  只按你勾的开关和清单来（没勾的不动）",
                                        "dim")
                 else:
                     self.write_log(f"{name}：{out['total']} 处替换（{tag}）", "ok")
