@@ -81,7 +81,7 @@ FONT = "Microsoft YaHei UI"
 APP_NAME = "卷鉴"
 APP_NAME_EN = "JuanJian"
 APP_TAGLINE = "本地卷宗解析与脱敏"
-APP_VER = "v0.4.2"
+APP_VER = "v0.4.3"
 APP_REPO = "https://github.com/Benlogos/juanjian"
 APP_AUTHOR = "张清斌（Benlogos）"
 
@@ -692,6 +692,127 @@ class _Select(tk.Canvas):
                              joinstyle="round")
         except Exception:
             pass
+
+
+class _TermChip(tk.Canvas):
+    """自定义词胶囊：词 + 右上角 ×（点 × 删词）。
+
+    整颗胶囊是浅靛蓝底（跟模式胶囊的选中态同族），×× 悬停变红。
+    """
+
+    def __init__(self, parent, text, on_remove, fs=9, height=26):
+        try:
+            pbg = parent.cget("bg")
+        except Exception:
+            pbg = BG
+        super().__init__(parent, height=height, bg=pbg,
+                         highlightthickness=0, bd=0, cursor="hand2")
+        self._text = text
+        self._on_remove = on_remove
+        self._fs = fs
+        self._x_hover = False
+        try:
+            f = tkfont.Font(root=self, font=(FONT, fs))
+            self._cw = f.measure(text) + 38
+        except Exception:
+            self._cw = 80
+        super().configure(width=self._cw)
+        self.bind("<Configure>", lambda _e: self._draw())
+        self.bind("<Motion>", self._motion)
+        self.bind("<Leave>", lambda _e: self._set_x(False))
+        self.bind("<Button-1>", self._click)
+
+    def _in_x(self, x):
+        return x >= self._cw - 22
+
+    def _motion(self, e):
+        self._set_x(self._in_x(e.x))
+
+    def _set_x(self, on):
+        if on != self._x_hover:
+            self._x_hover = on
+            self._draw()
+
+    def _click(self, e):
+        if self._in_x(e.x):
+            try:
+                self.after_idle(lambda: self._on_remove(self._text))
+            except Exception:
+                pass
+
+    def _draw(self):
+        try:
+            w, h = self.winfo_width(), self.winfo_height()
+            if w <= 2 or h <= 2:
+                return
+            self.delete("all")
+            _round_rect(self, 1, 1, w - 1, h - 1, (h - 2) / 2.0,
+                        fill=ACCENT_SOFT, outline=BORDER)
+            self.create_text(10, h / 2.0, text=self._text, anchor="w",
+                             fill=TEXT, font=(FONT, self._fs))
+            cx, cy = w - 12, h / 2.0
+            col = RED if self._x_hover else MUTED
+            self.create_line(cx - 3, cy - 3, cx + 3, cy + 3, fill=col,
+                             width=1.5, capstyle="round")
+            self.create_line(cx - 3, cy + 3, cx + 3, cy - 3, fill=col,
+                             width=1.5, capstyle="round")
+        except Exception:
+            pass
+
+
+class _TermChips(tk.Frame):
+    """「已加的自定义词」—— 流式词贴容器（宽了自动换行，删一个重排）。"""
+
+    def __init__(self, parent, on_remove):
+        try:
+            pbg = parent.cget("bg")
+        except Exception:
+            pbg = BG
+        super().__init__(parent, bg=pbg)
+        self._terms = []
+        self._on_remove = on_remove
+        self._job = None
+        self.bind("<Configure>", self._on_conf)
+
+    def set_terms(self, terms):
+        self._terms = list(terms or [])
+        self._render()
+
+    def _on_conf(self, _e=None):
+        if self._job:
+            try:
+                self.after_cancel(self._job)
+            except Exception:
+                pass
+        self._job = self.after(120, self._render)
+
+    def _render(self):
+        self._job = None
+        try:
+            if not self.winfo_exists():
+                return
+        except Exception:
+            return
+        for c in self.winfo_children():
+            c.destroy()
+        if not self._terms:
+            return
+        avail = max(160, self.winfo_width() - 2)
+        try:
+            font = tkfont.Font(root=self, font=(FONT, 9))
+        except Exception:
+            font = None
+        row = None
+        x = 0
+        for t in self._terms:
+            wid = (font.measure(t) if font else 60) + 38
+            if row is None or (x > 0 and x + wid > avail):
+                row = tk.Frame(self, bg=self.cget("bg"))
+                row.pack(anchor="w")
+                x = 0
+            _TermChip(row, t, self._on_remove).pack(side="left",
+                                                    padx=(0, 6), pady=(0, 4))
+            x += wid + 6
 
 
 class _Tooltip:
@@ -1432,9 +1553,8 @@ class App:
                                 fs=10, height=28)
         self.d_term_btn.pack(side="left", padx=(6, 0))
         self.d_terms = []
-        self.lb_d_terms = tk.Label(L, text="", bg=BG, fg=MUTED,
-                                   font=(FONT, 9), anchor="w")
-        self.lb_d_terms.pack(fill="x", pady=(4, 0))
+        self.terms_box = _TermChips(L, self._remove_term)
+        self.terms_box.pack(fill="x", pady=(6, 0))
 
         # ---- 本地模型辅助（DeTars-PII）
         # 【为什么是"辅助"而不是"接管"】模型在数字类上 43% 是噪音
@@ -3378,9 +3498,22 @@ class App:
             return
         self.d_terms.append(t)
         self.d_term.delete(0, "end")
-        show = "、".join(self.d_terms[-6:])
-        more = "" if len(self.d_terms) <= 6 else f" 等 {len(self.d_terms)} 条"
-        self.lb_d_terms.configure(text=f"已加：{show}{more}")
+        self._render_terms()
+
+    def _render_terms(self):
+        """把 d_terms 重画成词贴，并刷新底部提示里的计数。"""
+        try:
+            self.terms_box.set_terms(self.d_terms)
+        except Exception:
+            pass
+        self._d_hint()
+
+    def _remove_term(self, term):
+        """点词贴上的 ×：从 d_terms 里删掉这个词。"""
+        if term in (self.d_terms or []):
+            self.d_terms = [t for t in self.d_terms if t != term]
+            self.write_log(f"已移除自定义词：「{term}」", "dim")
+        self._render_terms()
 
     def _d_opts(self, source=""):
         """把界面状态翻成 desensitize_core 的 opts。
