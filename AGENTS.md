@@ -46,7 +46,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 | 现象 | 处理 |
 |---|---|
 | `没找到 Python 3.11` | 装 3.11 后重跑；确认 `python --version` 是 3.11.x |
-| pip 很慢 / 超时 | 先设镜像再重跑：`$env:PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"` |
+| pip 很慢 / 超时 | 先设镜像再重跑：`$env:PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"`（install.ps1 已会自动按 默认源→清华→阿里云 重试） |
+| `Failed to build installable wheels ... jieba` | 不是本机路径问题。jieba 只发源码包，pip 要现构建 wheel（还会临时下 setuptools）；多为默认源/构建依赖下载超时。重跑 `install.ps1` 即可（自动换源；已装的会跳过），或先设上面镜像再跑 |
 | HuggingFace 不可达 | 不用管，脚本自动回退 `hf-mirror.com`/ModelScope；或加 `-Source modelscope` |
 | DeTars 下载 502 / 缺文件 | 重跑 `install.ps1`（`make_pii_model.py` 逐文件重试 3 次、齐全才算完） |
 | `selfcheck.py` 有 `[!!]` 项 | 按提示修完重跑；常见是移动过目录后重跑 `install.ps1` 修 `home/config.yaml` |

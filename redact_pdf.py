@@ -511,11 +511,14 @@ def build_note(src, out_pdf, res, pages, ok, msg):
 
 if __name__ == "__main__":
     import sys
-    s = sys.argv[1] if len(sys.argv) > 1 else r"C:\Users\qbinq\Desktop\文字文稿4.pdf"
+    if len(sys.argv) < 2:
+        print("用法: python redact_pdf.py <pdf 路径>")
+        raise SystemExit(2)
+    s = sys.argv[1]
     out = redact_pdf(s, opts={"mode": "redact", "level": "hard"})
     print("写出：", out["pdf"])
     print("说明：", out["note"])
-    print("自检：", "✅" if out["safe"] else "❌", out["msg"])
+    print("自检：", "通过" if out["safe"] else "未通过", out["msg"])
     for p in out["pages"]:
         print("第 %d 页：%d 个块，%d 条备注"
               % (p["index"] + 1, len(p["rects"]), len(p["notes"])))

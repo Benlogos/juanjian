@@ -93,13 +93,40 @@ Say "升级 pip ..."
 & $envPy -m pip install --upgrade pip -q
 & $piiPy -m pip install --upgrade pip -q
 
+# pip 装依赖是整个安装里最看网络的一段：
+#   · 默认源（pypi.org）在国内常常慢到超时；
+#   · jieba 这类只有源码包（sdist）的依赖还要现场构建 wheel，构建隔离会再临时
+#     去下 setuptools —— 网络一抖就报 "Failed to build installable wheels ... jieba"。
+# 所以：同一份清单按「默认源 → 清华镜像 → 阿里云镜像」依次重试；
+# 已装好的包 pip 会自动跳过（幂等），重跑不会白下。
+$PipSources = @(
+    @{ name = "默认源";   args = @() },
+    @{ name = "清华镜像"; args = @("-i", "https://pypi.tuna.tsinghua.edu.cn/simple") },
+    @{ name = "阿里云镜像"; args = @("-i", "https://mirrors.aliyun.com/pypi/simple/") }
+)
+
+function Install-Reqs($py, $reqFile, $label) {
+    $n = 0
+    foreach ($src in $PipSources) {
+        $n += 1
+        $extra = @("--timeout", "60", "--retries", "3", "--prefer-binary") + $src.args
+        Say "[$label] 安装依赖 第 $n/$($PipSources.Count) 次（$($src.name)）..."
+        & $py -m pip install -r $reqFile @extra | Out-Host
+        if ($LASTEXITCODE -eq 0) { return $true }
+        Say "[$label] $($src.name) 失败（退出码 $LASTEXITCODE），换源重试 ..."
+    }
+    return $false
+}
+
 Say "安装 env 依赖（约 5-10 分钟，含 mineru）..."
-& $envPy -m pip install -r (Join-Path $ROOT "requirements-env.txt")
-if ($LASTEXITCODE -ne 0) { Die "env 依赖安装失败" }
+if (-not (Install-Reqs $envPy (Join-Path $ROOT "requirements-env.txt") "env")) {
+    Die "env 依赖安装失败（已换 3 个源各试一次）。多半是网络问题：直接重跑本脚本即可（已装的会跳过）。仍失败时可先设 `$env:PIP_INDEX_URL='https://pypi.tuna.tsinghua.edu.cn/simple' 再重跑。"
+}
 
 Say "安装 pii-env 依赖（约 2 分钟）..."
-& $piiPy -m pip install -r (Join-Path $ROOT "requirements-pii.txt")
-if ($LASTEXITCODE -ne 0) { Die "pii-env 依赖安装失败" }
+if (-not (Install-Reqs $piiPy (Join-Path $ROOT "requirements-pii.txt") "pii-env")) {
+    Die "pii-env 依赖安装失败（已换 3 个源各试一次）。直接重跑本脚本即可。"
+}
 
 # ---------------------------------------------------------------- 4. 模型
 $mineruHome = Join-Path $ROOT "home"
