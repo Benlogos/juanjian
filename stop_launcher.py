@@ -30,7 +30,7 @@ def say(msg, indent="      "):
 
 def main():
     print(LINE)
-    print("        MinerU 4.4.4   停止解析引擎")
+    print("        MinerU 4.5.3   停止解析引擎")
     print(LINE)
     print()
 

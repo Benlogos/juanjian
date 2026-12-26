@@ -31,7 +31,7 @@ def say(msg, indent="      "):
 
 def main():
     print(LINE)
-    print("        MinerU 4.4.4   本地解析引擎")
+    print("        MinerU 4.5.3   本地解析引擎")
     print(LINE)
     print()
 

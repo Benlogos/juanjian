@@ -356,7 +356,7 @@ def auto_only(cand):
 
 #: 模型运行时专用的独立虚拟环境。GUI 跑在 `env/`（MinerU 的主环境），
 #: 那里面**没有** detars_pii，也不该往里装 —— MinerU 4.x 自己要用
-#: onnxruntime-directml，两边对 provider 的要求不一样，混装迟早打架。
+#: onnxruntime（WindowsML/DirectML），两边对 provider 的要求不一样，混装迟早打架。
 #: 所以模型永远通过 subprocess 调用这个环境的解释器。
 #:
 #: 【2026-12 便携化】不写死 O:/mineru，从本文件位置推导（同 mineru_core）。

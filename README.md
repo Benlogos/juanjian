@@ -16,7 +16,7 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 
 | 模块 | 干什么 | 引擎 |
 |---|---|---|
-| 文档解析 | PDF / 扫描件 / 图片 → Markdown（保留版式、表格） | MinerU 4.4.4（ONNX + DirectML，独显加速） |
+| 文档解析 | PDF / 扫描件 / 图片 → Markdown（保留版式、表格） | MinerU 4.5.3（ONNX Runtime + Windows ML，独显加速） |
 | 信息脱敏 | 文档里的姓名、身份证、案号、电话、地址等 → 替换成虚构值；还可导出 PDF 打码版 | 规则引擎 + DeTars-PII 模型辅助（可选） |
 
 **两个引擎、两个独立 Python 环境**：`env/` 跑 MinerU 主程序，`pii-env/` 跑 DeTars 模型。
@@ -29,9 +29,9 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 - Windows 10 / 11（x64）
 - 64 位 **Python 3.11**（安装脚本会检查；没有会提示去下）
 - **Git**（用来 clone 仓库；没有 Git 也可以下 ZIP，见下）
-- **安装期间需要联网**下载依赖和模型（~5GB）；装完运行完全离线
+- **安装期间需要联网**下载依赖和模型（~4GB）；装完运行完全离线
 - **建议** NVIDIA 独显（RTX 20 系及以上）—— 解析速度差 5 倍左右，没有也能跑（退 CPU）
-- 磁盘：代码本身 < 1MB，但依赖 ~3GB、模型 ~3GB，首次安装共需预留 **约 10GB**
+- 磁盘：代码本身 < 1MB，依赖 ~1GB、模型 ~2.6GB（MinerU 4.5 约 1.6GB + DeTars 0.95GB），首次安装共需预留 **约 6GB**
 - 内存：8GB 起
 
 ---
@@ -44,7 +44,7 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 - **B. 在线安装**——clone 仓库后联网装（开发者用；需要 Python 3.11 + Git + 网络）
 - **C. 让 AI Agent 安装**——把仓库地址丢给 AI 助手，它读 [AGENTS.md](AGENTS.md) 自己装
 
-> 本仓库**只放代码**（模型约 3GB 不进 git）；pip 依赖与模型由 `install.ps1` 联网补全。
+> 本仓库**只放代码**（模型约 2.6GB 不进 git）；pip 依赖与模型由 `install.ps1` 联网补全。
 > 所以「让 agent 读文档安装」是可行的：仓库里已经带了完整安装脚本，外加一份
 > 面向 agent 的说明 [AGENTS.md](AGENTS.md)（环境检查 / 步骤 / 验证 / 失败排查）。
 > 例：对 Claude Code / Codex / WorkBuddy 说
@@ -52,7 +52,7 @@ Windows 本地桌面工具，把「PDF / 扫描件 → 可检索 Markdown」和�
 
 ### A. 离线安装包（推荐）
 
-拿到 `卷鉴-v0.4.1-离线安装包.7z`（约 3GB，内含模型）：
+拿到 `卷鉴-v0.4.6-离线安装包.7z`（内含模型）：
 
 1. 解压到任意文件夹（**建议纯英文路径**，如 `D:\JuanJian`）
 2. 双击里面的 **`安装.bat`**
@@ -96,7 +96,7 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 1. 检查 Python 3.11（找不到就报错退出，不会瞎装）
 2. 建两个虚拟环境：`env/`、`pii-env/`
 3. `pip install -r requirements-env.txt` / `requirements-pii.txt`（约 5-10 分钟）
-4. 下载模型：MinerU（~2GB）、DeTars-PII（~954MB）
+4. 下载模型：MinerU 4.5（basic 小模型 ~414MB；standard 另加 GGUF ~1.2GB）、DeTars-PII（~954MB）
    - HuggingFace 不可达时自动改用 `hf-mirror.com`（国内网络常见），并关掉 xet 直连
    - DeTars 逐文件重试 3 次；完成判定 = 10 个文件全在，不是看单个 marker
 5. 写 `home/config.yaml`
@@ -181,7 +181,7 @@ juanjian/
 
 | 模型 | 来源 | 许可 |
 |---|---|---|
-| MinerU 4.x 模型系列 | 由 `mineru-models-download` 从 HuggingFace / ModelScope 下载 | 见模型卡片 |
+| MinerU 4.5 模型系列（basic ONNX ~414MB / standard 加 GGUF ~1.2GB） | 由 `mineru-models-download` 从 HuggingFace / ModelScope 下载 | 见模型卡片 |
 | DeTars-PII（`DeTars/DeTars-PII`，revision `26496c8f…`） | HuggingFace snapshot，固定 revision 保证可复现 | Apache-2.0（底座 `fastino/gliner2-privacy-filter-PII-multi`，见 `models/detars-pii/manifest.json`） |
 
 `make_pii_model.py` 里 revision 是写死的，不会悄悄漂到新版本。

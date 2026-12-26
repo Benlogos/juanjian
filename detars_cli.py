@@ -4,7 +4,7 @@
 【为什么是独立进程，而不是 GUI 里直接 import】
 `detars_pii` 和它依赖的 onnxruntime / sentencepiece 只装在 pii-env 里，
 而 GUI 跑在 `env/`。往主环境装一遍会拖进几百 MB，
-且和 MinerU 的 onnxruntime-directml 版本打架（MinerU 4.x 也吃 ORT，
+且和 MinerU 的 onnxruntime（WindowsML/DirectML）版本打架（MinerU 4.x 也吃 ORT，
 两边对 provider 的要求不一样）。
 
 独立进程还有三个白送的好处：

@@ -1,8 +1,8 @@
 # AGENTS.md —— 给 AI 编码代理的安装说明
 
-本仓库是 Windows 桌面工具 **卷鉴（JuanJian）**：本地卷宗解析（MinerU 4.4.4）+ 信息脱敏
-（规则引擎 + DeTars-PII 模型）+ PDF 打码。仓库里**只有代码**；pip 依赖（~3GB）和模型
-（MinerU ~2GB + DeTars ~954MB）由安装脚本联网下载，不需要把模型放进仓库。
+本仓库是 Windows 桌面工具 **卷鉴（JuanJian）**：本地卷宗解析（MinerU 4.5.3）+ 信息脱敏
+（规则引擎 + DeTars-PII 模型）+ PDF 打码。仓库里**只有代码**；pip 依赖（~1GB）和模型
+（MinerU 4.5 ~1.6GB + DeTars ~954MB）由安装脚本联网下载，不需要把模型放进仓库。
 
 用户说「帮我从 https://github.com/Benlogos/juanjian 读文档并安装这个项目」时，按下面执行。
 
@@ -11,7 +11,7 @@
 - Windows 10 / 11 x64，PowerShell 5.1+
 - **不要装进 agent 的沙箱/工作区目录**（如 xxx\default-workspace\...，这类目录默认给 Authenticated Users 写权限，MinerU 的凭据保护会拒绝启动）。建议克隆到 `C:\JuanJian` 或 `D:\JuanJian` 这类普通目录
 - Git（没有 Git 可让用户下 Release 的 Source ZIP 解压）
-- **Python 3.11 x64，必须有**（`mineru 4.4.4` 的元数据要求 `>=3.11,<3.15`，但本项目只在 3.11 上验证过）
+- **Python 3.11 x64，必须有**（`mineru 4.5.3` 的元数据要求 `>=3.11,<3.15`，但本项目只在 3.11 上验证过）
   - 检查：`py -3.11 --version` 或 `python --version`
   - 没有就装（任选其一，需要能提权 / 用户级安装权限）：
     - `winget install -e --id Python.Python.3.11`

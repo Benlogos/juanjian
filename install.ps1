@@ -157,15 +157,15 @@ $env:HF_HOME = $cacheDir
 $env:HF_HUB_CACHE = (Join-Path $cacheDir "hub")
 
 # 4a. MinerU 模型（约 2GB）
-if ($SkipModels -or (Test-Path (Join-Path $mineruModels "MinerU-4_models_onnx\.mineru_files.json"))) {
+if ($SkipModels -or (Test-Path (Join-Path $mineruModels "MinerU-4.5_models_onnx\Layout\PP-DocLayoutV4\inference.onnx"))) {
     Say "MinerU 模型已存在，跳过下载"
 } else {
     Say "下载 MinerU 模型（约 2GB，首次较久）..."
     $dl = Join-Path $ROOT "env\Scripts\mineru-models-download.exe"
     $env:MINERU_HOME = $mineruHome
-    & $dl --tier basic --source $Source
+    & $dl --tier standard --source $Source
     if ($LASTEXITCODE -ne 0) {
-        Die "MinerU 模型下载失败。可重试，或手动运行：`"$dl --tier basic --source huggingface`""
+        Die "MinerU 模型下载失败。可重试，或手动运行：`"$dl --tier standard --source huggingface`""
     }
 }
 

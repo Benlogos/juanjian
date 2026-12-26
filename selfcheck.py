@@ -52,12 +52,66 @@ def probe_py(py, code, timeout=90):
         return False, repr(exc)
 
 
+#: MinerU 4.5 basic 小模型必备文件（相对 home/models/MinerU-4.5_models_onnx）
+_M45_BASIC = (
+    "Layout/PP-DocLayoutV4/inference.onnx",
+    "Layout/PP-DocLayoutV4/inference.yml",
+    "MFR/pp_formulanet_plus_m_lite/graphs.zip",
+    "MFR/pp_formulanet_plus_m_lite/weights.data",
+    "OCR/paddleocr/ch_PP-OCRv6_small_det_infer.onnx",
+    "OCR/paddleocr/ch_PP-OCRv6_small_det_inference.yml",
+    "OCR/paddleocr/ch_PP-OCRv6_small_rec_infer.onnx",
+    "OCR/paddleocr/ch_PP-OCRv6_small_rec_inference.yml",
+    "OCR/paddleocr/ch_PP-OCRv6_tiny_det_infer.onnx",
+    "OCR/paddleocr/ch_PP-OCRv6_tiny_det_inference.yml",
+    "OCR/paddleocr/seal_PP-OCRv4_det_infer.onnx",
+    "OCR/paddleocr/seal_PP-OCRv4_det_inference.yml",
+    "Table/LynxTSR/eyes_splitter.onnx",
+    "Table/LynxTSR/head.onnx",
+    "Table/unet.onnx",
+)
+#: 标准（精细）档 VLM：GGUF 主模型 + 多模态投影（可选，缺了 basic 仍可用）
+_M45_GGUF = (
+    "MinerU2.5-Pro-2605-1.2B-Q8_0.gguf",
+    "mmproj-MinerU2.5-Pro-2605-1.2B-Q8_0.gguf",
+)
+
+
 def _mineru_model_ok():
-    """用 .mineru_files.json 的 size 清单逐个校验（不只看 marker 存在）。"""
-    base = os.path.join(HERE, "home", "models", "MinerU-4_models_onnx")
+    """MinerU 模型校验。
+
+    4.5 起模型布局变了：
+      · basic 小模型在 home/models/MinerU-4.5_models_onnx（15 个必备文件，
+        下载方式是 required_paths，没有 4.4 那种 .mineru_files.json 清单）
+      · standard 另用 GGUF（home/models/MinerU2.5-Pro-2605-1.2B-GGUF 两个大文件，可选）
+    也兼容旧 4.4 布局（MinerU-4_models_onnx/.mineru_files.json 逐文件对大小）。
+    """
+    mdir = os.path.join(HERE, "home", "models")
+    b45 = os.path.join(mdir, "MinerU-4.5_models_onnx")
+    if os.path.isdir(b45):
+        bad = []
+        for rel in _M45_BASIC:
+            p = os.path.join(b45, *rel.split("/"))
+            if not os.path.isfile(p):
+                bad.append(rel + "(缺失)")
+            elif rel.endswith((".onnx", ".zip", ".data")) and os.path.getsize(p) < 1024:
+                bad.append(rel + "(大小异常)")
+        if bad:
+            return False, "4.5 basic 不完整：" + ", ".join(bad[:3])
+        gd = os.path.join(mdir, "MinerU2.5-Pro-2605-1.2B-GGUF")
+        gmiss = [f for f in _M45_GGUF
+                 if not os.path.isfile(os.path.join(gd, f))
+                 or os.path.getsize(os.path.join(gd, f)) < 100 * 1024 * 1024]
+        if gmiss:
+            return True, "4.5 basic %d 文件（标准档 GGUF 未全：%s）" % (
+                len(_M45_BASIC), gmiss[0])
+        return True, "4.5 basic %d 文件 + GGUF %d 文件" % (
+            len(_M45_BASIC), len(_M45_GGUF))
+    # ---- 兼容旧 4.4 布局 ----
+    base = os.path.join(mdir, "MinerU-4_models_onnx")
     manifest = os.path.join(base, ".mineru_files.json")
     if not os.path.isfile(manifest):
-        return False, "缺 .mineru_files.json"
+        return False, "缺 MinerU-4.5_models_onnx（也没找到旧的 4.4 模型）"
     try:
         d = json.load(io.open(manifest, encoding="utf-8"))
         files = d.get("files", {})
@@ -70,7 +124,7 @@ def _mineru_model_ok():
                 bad.append(rel + "(大小不符)")
         if bad:
             return False, "不完整：" + ", ".join(bad[:3])
-        return True, "%d 个文件" % len(files)
+        return True, "4.4 旧布局 %d 个文件" % len(files)
     except Exception as exc:
         return False, "清单读不动：%r" % (exc,)
 

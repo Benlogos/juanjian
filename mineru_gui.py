@@ -81,7 +81,7 @@ FONT = "Microsoft YaHei UI"
 APP_NAME = "卷鉴"
 APP_NAME_EN = "JuanJian"
 APP_TAGLINE = "本地卷宗解析与脱敏"
-APP_VER = "v0.4.5"
+APP_VER = "v0.4.6"
 APP_REPO = "https://github.com/Benlogos/juanjian"
 APP_AUTHOR = "张清斌（Benlogos）"
 
@@ -1019,7 +1019,7 @@ class App:
         # 副标题不再写死显卡型号：探测到真实显卡后由 _sync_subtitle 更新。
         # 写死 "RTX 3080 Ti" 是开发时本机的卡，换机后界面会骗人。
         self.lb_sub = tk.Label(htext,
-                               text="MinerU 4.4.4 · DeTars-PII 3.1.1 · 规则脱敏",
+                               text="MinerU 4.5.3 · DeTars-PII 3.1.1 · 规则脱敏",
                                bg=BG, fg=MUTED, font=(FONT, 10))
         self.lb_sub.pack(anchor="w", pady=(2, 0))
 
@@ -1568,7 +1568,7 @@ class App:
         # 「本院认为」一涂整段就废了。所以机构候选只出建议清单，人勾了才脱。
         #
         # 【为什么走独立进程】detars_pii 只装在 pii-env，GUI 跑在 env/。
-        # 往主环境装会和 MinerU 的 onnxruntime-directml 打架。
+        # 往主环境装会和 MinerU 的 onnxruntime（WindowsML / DirectML）打架。
         # 走 subprocess 还顺带拿到了进度、终止、续跑三件事。
         self.mbox = tk.Frame(R, bg=BG)
         mbox = self.mbox
@@ -1854,7 +1854,7 @@ class App:
         """副标题：一眼看出这工具靠什么本地模型跑。
 
         v0.3.2 起把用到的本地模型都摆上来（而不只是 MinerU）：
-          MinerU 4.4.4（文档解析）· DeTars-PII 3.1.1（模型辅助）· 规则脱敏
+          MinerU 4.5.3（文档解析）· DeTars-PII 3.1.1（模型辅助）· 规则脱敏
         探测到显卡后再追加「显卡型号 · DirectML 加速」。
         显卡名用短名（去掉 NVIDIA GeForce 前缀），否则 648px 宽的默认
         窗口里这行会被裁掉；完整型号在状态卡的「加速设备」里。
@@ -1862,7 +1862,7 @@ class App:
         try:
             if not hasattr(self, "lb_sub"):
                 return
-            parts = ["MinerU 4.4.4", "DeTars-PII 3.1.1", "规则脱敏"]
+            parts = ["MinerU 4.5.3", "DeTars-PII 3.1.1", "规则脱敏"]
             if self._gpu_name:
                 parts.append(_short_gpu(self._gpu_name))
             if self._gpu_ready:
@@ -2436,11 +2436,11 @@ class App:
         sec("环境与依赖")
         para("· 系统：Windows 10 / 11（64 位）；建议 NVIDIA 独显（无独显可跑 CPU，较慢）")
         para("· 运行时：Python 3.11（离线安装包自带便携版，不依赖系统 Python）")
-        para("· 文档解析：MinerU 4.4.4（ONNX Runtime + DirectML 加速）")
+        para("· 文档解析：MinerU 4.5.3（ONNX Runtime + Windows ML 加速）")
         para("· 信息脱敏：内置规则引擎 desensitize_core + DeTars-PII 3.1.1"
              "（onnxruntime + sentencepiece）")
         para("· PDF 打码：pypdfium2 + Pillow")
-        para("· 模型：MinerU 模型（约 2.0GB）+ DeTars-PII（约 954MB），随离线包提供；"
+        para("· 模型：MinerU 4.5 模型（约 1.6GB：basic 414MB + 标准档 GGUF 1.2GB）+ DeTars-PII（约 954MB），随离线包提供；"
              "解析与脱敏全程在本机离线完成，不上传任何内容")
 
         sec("开源与致谢")
