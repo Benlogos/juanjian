@@ -24,7 +24,7 @@ import pypdfium2 as pdfium
 
 import desensitize_core as D
 
-#: 成品统一落在程序目录的 output 下，和文档解析的输出放一起。
+#: 兜底输出目录（正常走 output_dir_for：原文件旁 output\ 或用户设置的固定目录）
 _OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
 
 #: 每行字符框合并时允许的垂直容差（相对字高）。中文行内字符高低不齐，
@@ -384,11 +384,17 @@ def redact_pdf(src, out_pdf=None, opts=None, scale=2.0, style="black",
     `safe` 是那道文字层自检的结论，成品能不能外发看它。
     """
     if out_pdf is None:
-        # 不写回源文件旁边。卷宗常常躺在桌面或只读的素材盘里，
-        # 往那儿落盘既可能没权限，也会在用户毫无预期的地方多出个文件。
+        # 默认落 <PDF 所在目录>\output\（或用户设置的固定输出目录），
+        # 和文档解析的产物放一起；不直接写回源文件同一层。
         stem = os.path.splitext(os.path.basename(src))[0]
         suffix = "_标注.pdf" if style == "box" else "_打码.pdf"
-        out_pdf = os.path.join(_OUT_DIR, stem + suffix)
+        try:
+            import mineru_core as _core
+            base_dir = _core.output_dir_for(src)
+        except Exception:
+            base_dir = _OUT_DIR
+            os.makedirs(base_dir, exist_ok=True)
+        out_pdf = os.path.join(base_dir, stem + suffix)
     # 同名文件已经存在就加序号，绝不覆盖 —— 这可能是已经交付出去的成品的
     # 唯一副本，覆盖掉就没得找回来了。
     out_pdf = _unique_path(out_pdf)

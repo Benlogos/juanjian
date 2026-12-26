@@ -81,8 +81,11 @@ FONT = "Microsoft YaHei UI"
 APP_NAME = "卷鉴"
 APP_NAME_EN = "JuanJian"
 APP_TAGLINE = "本地卷宗解析与脱敏"
-APP_VER = "v0.4.6"
+APP_VER = "v0.5.0"
 APP_REPO = "https://github.com/Benlogos/juanjian"
+
+#: 预览对话框「编辑规则…」按钮的哨兵返回值（区别于 None=取消 / list=结果）
+_EDIT_RULES = object()
 APP_AUTHOR = "张清斌（Benlogos）"
 
 
@@ -1642,6 +1645,13 @@ class App:
         self.d_map = tk.BooleanVar(value=False)
         _Toggle(mf, text="同时生成映射表（含原文，切勿外发）",
                 variable=self.d_map, fs=10, height=24, fg=AMBER).pack(side="left")
+        # 「打开映射表」：有映射表时可用（跑过带映射表的脱敏后点亮）；
+        # 没有的话点它会去输出目录找最新的映射表，找不到给出提示
+        self._last_map_path = ""
+        self.btn_d_mapopen = _Pill(mf, "打开映射表", self.on_open_map,
+                                   style="ghost", fs=9, height=26)
+        self.btn_d_mapopen.configure(state="disabled")
+        self.btn_d_mapopen.pack(side="left", padx=(8, 0))
 
         # ---- 执行
         ab = tk.Frame(R, bg=BG)
@@ -1954,7 +1964,7 @@ class App:
             txt = "双击「完成」的条目可直接打开识别结果"
         else:
             # 空列表时框内已经有引导语了，这里不再复读 "拖进来"，改说结果去哪
-            txt = "支持 PDF / 扫描件 / 图片；解析结果写入 output/<原文件名>.md"
+            txt = "支持 PDF / 扫描件 / 图片；解析结果写入原文件旁 output/<原文件名>.md（或你设置的输出目录）"
         try:
             self.lb_hint.configure(text=txt)
         except Exception:
@@ -2238,7 +2248,16 @@ class App:
                     self.write_log(f"全部完成：{ok_n} 个文件", "ok")
                 else:
                     self.write_log(f"解析结束：成功 {ok_n} / 共 {total}", "err")
-                self.write_log(f"结果目录：{core.OUTPUT_DIR}", "dim")
+                _outs = []
+                for _f in self.files:
+                    if _f.get("out"):
+                        _d = os.path.dirname(_f["out"])
+                        if _d not in _outs:
+                            _outs.append(_d)
+                if not _outs:
+                    _outs = [core.last_output_dir()]
+                for _d in _outs:
+                    self.write_log(f"结果目录：{_d}", "dim")
                 self.write_log("")
                 self._set_progress(0, "", idle=True)
 
@@ -2250,9 +2269,97 @@ class App:
         if f["out"] and os.path.exists(f["out"]):
             core.open_path(f["out"])
         elif f["status"].startswith("完成"):
-            core.open_path(core.OUTPUT_DIR)
+            _d = os.path.dirname(f["out"]) if f.get("out") else core.last_output_dir()
+            core.open_path(_d)
         else:
             self.write_log("该文件还没解析完成", "dim")
+
+    def on_output_dir_setting(self):
+        """设置输出目录：默认（原文件所在目录的 output\\）或固定目录。"""
+        cur = core.custom_output_dir()
+        win = tk.Toplevel(self.root)
+        win.title("输出目录设置")
+        win.configure(bg=BG)
+        win.geometry("620x330")
+        win.transient(self.root)
+        win.bind("<Escape>", lambda _e: win.destroy())
+
+        tk.Label(win, text="输出目录", bg=BG, fg=TEXT,
+                 font=(FONT, 12, "bold"), anchor="w").pack(fill="x", padx=18,
+                                                           pady=(14, 4))
+        tk.Label(win, text="不设置（默认）：每个文件的产物写到「原文件所在目录\\output\\」；\n"
+                           "设成固定目录：解析 / 脱敏 / 打码的产物统一写到那个目录。",
+                 bg=BG, fg=MUTED, font=(FONT, 9), justify="left", anchor="w",
+                 wraplength=570).pack(fill="x", padx=18)
+
+        mode = tk.StringVar(value="custom" if cur else "auto")
+        ch = tk.Frame(win, bg=BG)
+        ch.pack(fill="x", padx=18, pady=(10, 4))
+        _Choice(ch, "跟随原文件（默认）", mode, "auto", fs=9,
+                height=28).pack(side="left", padx=(0, 8))
+        _Choice(ch, "固定目录", mode, "custom", fs=9,
+                height=28).pack(side="left")
+
+        ef = tk.Frame(win, bg=BG)
+        ef.pack(fill="x", padx=18, pady=(4, 4))
+        ent = tk.Entry(ef, bg=CARD, fg=TEXT, font=(FONT, 10), bd=0,
+                       highlightbackground=BORDER, highlightthickness=1,
+                       insertbackground=TEXT)
+        ent.pack(side="left", fill="x", expand=True, ipady=4)
+        if cur:
+            ent.insert(0, cur)
+
+        def _pick():
+            try:
+                d = filedialog.askdirectory(
+                    title="选择输出目录", initialdir=ent.get() or None)
+            except Exception:
+                d = ""
+            if d:
+                ent.delete(0, "end")
+                ent.insert(0, d)
+                mode.set("custom")
+
+        _Pill(ef, "浏览…", _pick, style="ghost", fs=10,
+              height=30).pack(side="left", padx=(6, 0))
+
+        msg = tk.Label(win, text="", bg=BG, fg=AMBER, font=(FONT, 9),
+                       anchor="w")
+        msg.pack(fill="x", padx=18, pady=(2, 0))
+
+        def _sync(*_a):
+            try:
+                on = mode.get() == "custom"
+                ent.configure(state="normal" if on else "disabled",
+                              fg=TEXT if on else MUTED)
+            except Exception:
+                pass
+
+        mode.trace_add("write", lambda *_a: _sync())
+        _sync()
+
+        def _save():
+            if mode.get() == "custom":
+                p = ent.get().strip()
+                if not p:
+                    msg.configure(text="固定目录不能为空：填一个路径，或选回「跟随原文件」。",
+                                  fg=RED)
+                    return
+            else:
+                p = ""
+            if not core.set_custom_output_dir(p):
+                msg.configure(text="写入设置失败，请检查目录权限后重试。", fg=RED)
+                return
+            win.destroy()
+            self.write_log("输出目录：" + (p if p else
+                            "跟随原文件（原文件所在目录下的 output\\）"), "dim")
+
+        bf = tk.Frame(win, bg=BG)
+        bf.pack(fill="x", padx=18, pady=(10, 14))
+        _Pill(bf, "取消", win.destroy, style="ghost", fs=10,
+              height=30).pack(side="right", padx=(8, 0))
+        _Pill(bf, "保存", _save, style="accent", fs=10, bold=True,
+              height=32).pack(side="right")
 
     def on_open_outdir(self):
         d = core.ensure_output_dir()
@@ -2276,6 +2383,7 @@ class App:
         m.add_cascade(label="引擎", menu=eng)
         m.add_separator()
         m.add_command(label="打开输出目录", command=self.on_open_outdir)
+        m.add_command(label="输出目录设置…", command=self.on_output_dir_setting)
         m.add_command(label="打开程序目录", command=self.on_open_progdir)
         m.add_command(label="打开日志目录", command=self.on_open_logdir)
         m.add_separator()
@@ -2422,9 +2530,12 @@ class App:
         sec("操作指南")
         para("1. 文档解析：把 PDF / 扫描件 / 图片拖进列表（或点「＋ 添加文件」）→ "
              "选档位（基础=快，精细=版面复杂时用）→ 点「开始解析」。"
-             "结果写入 output/<原文件名>.md。")
+             "结果写入原文件所在目录下的 output/<原文件名>.md"
+             "（菜单「输出目录设置…」可改成固定目录）。")
         para("2. 信息脱敏：切到顶部「信息脱敏」页签 → 在列表里选要处理的 md（可多选）"
-             "→ 选模式 → 需要时勾「模型辅助」→ 点「开始脱敏」。产物在 output/。")
+             "→ 选模式 → 需要时勾「模型辅助」→ 点「开始脱敏」。"
+             "产物默认写在 md 同目录；设了固定输出目录则写那里。"
+             "「同时生成映射表」旁的「打开映射表」可直接查看。")
         para("3. 机构名默认不脱：法院 / 检察院 / 银行 / 公安等一律保留（裁判文书里"
              "「本院认为」被涂掉整段就废了）。确实要脱，到「机构」里勾开关，"
              "或用「机构候选…」逐条确认。")
@@ -2465,29 +2576,51 @@ class App:
     _D_SKIP_RE = re.compile(r"\.(脱敏说明|脱敏|标注说明|标注|映射表)(-[^.]*)?\.md$")
 
     def on_d_scan(self, silent=False):
-        """把输出目录里"还没脱敏过"的 md 扫进来。
+        """把「还没脱敏过」的 md 扫进来。
 
-        已经生成的 .脱敏-*/.标注*/.映射表* 要跳过，
-        否则再点一次扫描，列表里全是上次的产物，选都没法选。
+        扫描范围（去重）：固定输出目录（如果设了）+ 已解析文件各自旁边的
+        output\\ + 最近用过的目录 + 旧的全局 output\\。
+        已经生成的 .脱敏-*/.标注*/.映射表* 跳过，否则再点一次全是产物。
         """
         if desens is None:
             return
-        d = core.ensure_output_dir()
+        dirs = []
+
+        def _add(d):
+            try:
+                if d and os.path.isdir(d) and d not in dirs:
+                    dirs.append(d)
+            except Exception:
+                pass
+
+        _add(core.custom_output_dir())
+        for f in (getattr(self, "files", None) or []):
+            try:
+                _add(os.path.join(os.path.dirname(os.path.abspath(f["path"])),
+                                  "output"))
+            except Exception:
+                continue
         try:
-            names = sorted(os.listdir(d))
+            _add(core.last_output_dir())
         except Exception:
-            names = []
+            pass
+        _add(core.OUTPUT_DIR)
         picked = 0
-        for n in names:
-            if not n.lower().endswith(".md"):
+        for d in dirs:
+            try:
+                names = sorted(os.listdir(d))
+            except Exception:
                 continue
-            if self._D_SKIP_RE.search(n):
-                continue
-            p = os.path.join(d, n)
-            if any(f["path"] == p for f in self.d_files):
-                continue
-            self.d_files.append({"path": p, "status": "待脱敏"})
-            picked += 1
+            for n in names:
+                if not n.lower().endswith(".md"):
+                    continue
+                if self._D_SKIP_RE.search(n):
+                    continue
+                p = os.path.join(d, n)
+                if any(f["path"] == p for f in self.d_files):
+                    continue
+                self.d_files.append({"path": p, "status": "待脱敏"})
+                picked += 1
         self._render_d_files()
         if picked and not silent:
             self.write_log(f"扫描到 {picked} 个 md 文件", "dim")
@@ -2541,7 +2674,7 @@ class App:
             self.write_log("正在脱敏，请等这一批跑完", "warn")
             return
 
-        opts = self._d_opts()
+        opts = self._d_opts(path)
         self.desensing = True
         self.btn_d_pdf.configure(state="disabled")
         self.write_log("=== 影像打码 ===", "ok")
@@ -2591,8 +2724,15 @@ class App:
             ok_text="按这个打码",
             ok_note="⚠️ 这一步会真的生成打码件，不可撤销。"
                     "清单里选「自动处理」的条目仍按当前模式处理 —— "
-                    "「自定义」模式里开关由你自己勾，勾上的才生效。")
+                    "「自定义」模式里开关由你自己勾，勾上的才生效。",
+            extra=("编辑规则…", _EDIT_RULES))
 
+        if out is _EDIT_RULES:
+            # 在这里直接改规则：改完按新规则重算这份清单（不退出打码流程）
+            self.write_log("  先改规则，改完按新规则重算清单 ...", "dim")
+            self._rule_editor_dialog()
+            self._pdf_rescan(path)
+            return
         if out is None:
             self.write_log("  已取消，没有生成打码件", "dim")
             self._pdf_reset()
@@ -2630,6 +2770,151 @@ class App:
         self.desensing = False
         try:
             self.btn_d_pdf.configure(state="normal")
+        except Exception:
+            pass
+
+    def _pdf_rescan(self, path):
+        """改完规则后重算这份 PDF 的打码候选（回到「打码前挑一遍」）。"""
+        opts = self._d_opts(path)
+        self.write_log("  按新规则重新计算会被打码的内容 ...", "dim")
+
+        def scan():
+            try:
+                cands = redact_pdf.candidates(path, opts)
+                self.desens_q.put(("pdf_cands", (path, cands, opts)))
+            except Exception as e:
+                self.desens_q.put(("pdf_fail", (path, e)))
+
+        threading.Thread(target=scan, daemon=True).start()
+
+    def _rule_editor_dialog(self):
+        """在预览里直接改规则（模式 / 规则开关 / 机构 / 模型 / 自定义词）。
+
+        改的是主界面同一批变量（d_level / d_rules[...]["var"] / d_judicial /
+        d_gov / d_model / d_terms），关掉后回主界面看到的也是同一份状态。
+        """
+        if desens is None:
+            return
+        win = tk.Toplevel(self.root)
+        win.title("编辑规则")
+        win.configure(bg=BG)
+        win.geometry("680x640")
+        win.transient(self.root)
+        win.bind("<Escape>", lambda _e: win.destroy())
+
+        tk.Label(win, text="编辑规则", bg=BG, fg=TEXT, font=(FONT, 12, "bold"),
+                 anchor="w").pack(fill="x", padx=18, pady=(14, 2))
+        tk.Label(win, text="改完关掉这个窗，会按新规则重新算一遍预览清单。",
+                 bg=BG, fg=MUTED, font=(FONT, 9), anchor="w",
+                 justify="left").pack(fill="x", padx=18)
+
+        # ---- 模式
+        tk.Label(win, text="模式", bg=BG, fg=MUTED, font=(FONT, 9),
+                 anchor="w").pack(fill="x", padx=18, pady=(10, 2))
+        lv = tk.Frame(win, bg=BG)
+        lv.pack(fill="x", padx=18)
+        ed_rules = []
+
+        def _sync_ed_states():
+            for rid, tgl in ed_rules:
+                try:
+                    w = self.d_rules[rid]["w"]
+                    tgl.configure(state=w.cget("state"), fg=w.cget("fg"))
+                except Exception:
+                    pass
+
+        def _on_mode():
+            self._sync_rules()
+            _sync_ed_states()
+
+        modes = (("mark", "仅标注"), ("entity", "仅主体"), ("hard", "轻度"),
+                 ("soft", "标准"), ("keep", "最严"), ("manual", "自定义"))
+        row = None
+        for i, (val, txt) in enumerate(modes):
+            if i % 3 == 0:
+                row = tk.Frame(lv, bg=BG)
+                row.pack(fill="x", pady=(2, 0))
+            _Choice(row, txt, self.d_level, val, command=_on_mode,
+                    fs=9, height=30).pack(side="left", padx=(0, 8))
+
+        # ---- 规则开关
+        tk.Label(win, text="规则开关", bg=BG, fg=MUTED, font=(FONT, 9),
+                 anchor="w").pack(fill="x", padx=18, pady=(10, 2))
+        rf = tk.Frame(win, bg=BG)
+        rf.pack(fill="x", padx=18)
+        rule_names = {r["id"]: r["name"] for r in desens.RULES}
+        for i, (rid, rr) in enumerate(self.d_rules.items()):
+            tgl = _Toggle(rf, text=rule_names.get(rid, rid),
+                          variable=rr["var"], fs=9, height=24)
+            tgl.grid(row=i // 3, column=i % 3, sticky="w",
+                     padx=(0, 14), pady=(0, 4))
+            ed_rules.append((rid, tgl))
+        _sync_ed_states()
+
+        # ---- 机构 / 模型
+        tk.Label(win, text="机构与模型", bg=BG, fg=MUTED, font=(FONT, 9),
+                 anchor="w").pack(fill="x", padx=18, pady=(8, 2))
+        of = tk.Frame(win, bg=BG)
+        of.pack(fill="x", padx=18)
+        for var, txt in ((self.d_judicial, "裁判机构/调解组织"),
+                         (self.d_gov, "其他国家机关")):
+            _Toggle(of, text=txt, variable=var, fs=9,
+                    height=24).pack(side="left", padx=(0, 12))
+        _Toggle(of, text="补人名/地址（模型辅助）", variable=self.d_model,
+                fs=9, height=24,
+                command=self._refresh_model_label).pack(side="left")
+
+        # ---- 自定义词（与主界面共用 d_terms；删词也同步）
+        tk.Label(win, text="自定义词", bg=BG, fg=MUTED, font=(FONT, 9),
+                 anchor="w").pack(fill="x", padx=18, pady=(10, 2))
+        tf = tk.Frame(win, bg=BG)
+        tf.pack(fill="x", padx=18)
+        ent = tk.Entry(tf, bg=CARD, fg=TEXT, font=(FONT, 10), bd=0,
+                       highlightbackground=BORDER, highlightthickness=1,
+                       insertbackground=TEXT)
+        ent.pack(side="left", fill="x", expand=True, ipady=4)
+
+        def _ed_remove(term):
+            self._remove_term(term)
+            try:
+                edchips.set_terms(self.d_terms)
+            except Exception:
+                pass
+
+        edchips = _TermChips(win, _ed_remove)
+        edchips.pack(fill="x", padx=18, pady=(6, 0))
+        edchips.set_terms(self.d_terms or [])
+
+        def _ed_add():
+            t = ent.get().strip()
+            if not t:
+                return
+            ent.delete(0, "end")
+            if t in (self.d_terms or []):
+                return
+            self.d_terms.append(t)
+            self._render_terms()
+            edchips.set_terms(self.d_terms)
+
+        ent.bind("<Return>", lambda _e: _ed_add())
+        _Pill(tf, "添加", _ed_add, style="ghost", fs=10,
+              height=28).pack(side="left", padx=(6, 0))
+
+        # ---- 底部
+        bf = tk.Frame(win, bg=BG)
+        bf.pack(fill="x", padx=18, pady=(12, 14))
+
+        def _apply():
+            win.destroy()
+
+        _Pill(bf, "取消", win.destroy, style="ghost", fs=10,
+              height=30).pack(side="right", padx=(8, 0))
+        _Pill(bf, "应用", _apply, style="accent", fs=10, bold=True,
+              height=32).pack(side="right")
+        win.wait_window()
+        try:
+            self._d_hint()
+            self._refresh_model_label()
         except Exception:
             pass
 
@@ -3302,7 +3587,8 @@ class App:
                 "number": "号码"}
 
     def _manual_dialog(self, title, subtitle, rows, preset=None,
-                       note="", with_add=False, ok_text="保存", ok_note=""):
+                       note="", with_add=False, ok_text="保存", ok_note="",
+                       extra=None):
         """弹出「逐条指定怎么处理」对话框，模态等用户决定。
 
         rows     [(raw, cnt, kind)]，cnt 是这处会被处理几次（0 = 文里没有）
@@ -3482,6 +3768,15 @@ class App:
                   height=30).pack(side="left", padx=(0, 6))
         _Pill(bar, ok_text, do_ok, style="accent", fs=10, bold=True,
               height=32).pack(side="right")
+        if extra is not None:
+            _elbl, _eval = extra
+
+            def _do_extra():
+                result[0] = _eval
+                _close()
+
+            _Pill(bar, _elbl, _do_extra, style="ghost", fs=10,
+                  height=30).pack(side="left", padx=(0, 6))
 
         # 模态：调用方拿到结果才继续。PDF 打码必须这样——它下一步就要
         # 用这份决定去渲染，不能等回调。
@@ -3577,6 +3872,48 @@ class App:
             return []
         return [self.d_files[i] for i in sel]
 
+    def on_open_map(self):
+        """打开映射表：优先最近生成的那份；没有就找输出目录里最新的。"""
+        p = getattr(self, "_last_map_path", "")
+        if p and os.path.isfile(p):
+            core.open_path(p)
+            self.write_log("已打开映射表：" + p, "dim")
+            return
+        dirs = []
+        c = core.custom_output_dir()
+        if c:
+            dirs.append(c)
+        try:
+            dirs.append(core.last_output_dir())
+        except Exception:
+            pass
+        dirs.append(core.OUTPUT_DIR)
+        for f in (getattr(self, "d_files", None) or []):
+            d = os.path.dirname(f.get("path", "") or "")
+            if d:
+                dirs.append(d)
+        best, best_m = "", 0.0
+        for d in dict.fromkeys(dirs):
+            try:
+                for n in os.listdir(d):
+                    if "映射表" in n and n.lower().endswith(".md"):
+                        fp = os.path.join(d, n)
+                        mt = os.path.getmtime(fp)
+                        if mt > best_m:
+                            best, best_m = fp, mt
+            except Exception:
+                continue
+        if best and core.open_path(best):
+            self._last_map_path = best
+            try:
+                self.btn_d_mapopen.configure(state="normal")
+            except Exception:
+                pass
+            self.write_log("已打开映射表：" + best, "dim")
+        else:
+            self.write_log("还没有映射表：先勾上「同时生成映射表」跑一次脱敏",
+                           "dim")
+
     def on_d_preview(self):
         if desens is None or self.desensing:
             return
@@ -3635,7 +3972,9 @@ class App:
                     # 实测就是这个 BUG：`opts = self._d_opts()` 放在循环外，
                     # source 是 ""，model_candidates 永远是空列表。
                     opts = self._d_opts(path)
-                    out = desens.run_file(path, opts=opts)
+                    _outdir = core.custom_output_dir() or None
+                    out = desens.run_file(path, opts=opts, outdir=_outdir)
+                    core.remember_output_dir(_outdir or os.path.dirname(path))
                     ok_n += 1
                     self.desens_q.put(("status", path, "完成"))
                     self.desens_q.put(("stat", os.path.basename(path), out))
@@ -3793,6 +4132,14 @@ class App:
                 out_name = os.path.basename(out.get("main") or "")
                 if out_name and out_name != name:
                     self.write_log(f"  → 产物已按脱敏名保存：{out_name}", "dim")
+                _mp = out.get("map") or ""
+                if _mp and os.path.isfile(_mp):
+                    self._last_map_path = _mp
+                    try:
+                        self.btn_d_mapopen.configure(state="normal")
+                    except Exception:
+                        pass
+                    self.write_log(f"  映射表：{_mp}", "dim")
 
             elif kind == "preview":
                 _, res, path = item
@@ -3861,6 +4208,15 @@ class App:
         tk.Label(bar, text=("左边是加粗后的样子，右边不写文件" if is_mark
                             else "右边是代号对照，只在本窗口显示，不写文件"),
                  bg=BG, fg=MUTED, font=(FONT, 9)).pack(side="right")
+
+        def _pv_edit_rules():
+            # 直接在预览里改规则：关掉预览 → 打开规则编辑 → 用新规则重算再弹预览
+            win.destroy()
+            self._rule_editor_dialog()
+            self.on_d_preview()
+
+        _Pill(bar, "编辑规则…", _pv_edit_rules, style="ghost", fs=9,
+              height=28).pack(side="right", padx=(0, 8))
 
         body = tk.Frame(win, bg=BG)
         body.pack(fill="both", expand=True, padx=16, pady=(0, 14))

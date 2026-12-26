@@ -116,7 +116,7 @@ def _tighten_home_acl(dest):
 
 def main():
     say("=" * 56)
-    say("  卷鉴 v0.4.6 · 离线安装")
+    say("  卷鉴 v0.5.0 · 离线安装")
     say("=" * 56)
     say("")
     say("包所在目录: %s" % HERE)

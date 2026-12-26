@@ -647,22 +647,93 @@ def restart(log=print):
 # 实测：引擎停着直接 parse 会报「本地 mineru 服务未运行」。所以解析前必须先确保
 # 引擎就绪，这一步由 parse_batch() 统一处理。
 
-OUTPUT_DIR = os.path.join(MINERU_ROOT, "output")
+OUTPUT_DIR = os.path.join(MINERU_ROOT, "output")   # 旧的全局输出目录（兜底/兼容）
+#: 用户指定的固定输出目录（一行文本；空 = 没设置，跟随原文件）
+_OUT_FILE = os.path.join(MINERU_HOME, "output_dir.txt")
+_LAST_OUT_DIR = ""      # 本次会话最近一次实际用到的输出目录（「打开输出目录」用）
 
 # 常见的可 OCR 输入
 SUPPORTED_EXT = (".pdf", ".png", ".jpg", ".jpeg", ".bmp",
                  ".tif", ".tiff", ".webp")
 
 
-def ensure_output_dir():
+def custom_output_dir():
+    """用户设置的固定输出目录；没设置返回 ""。"""
+    try:
+        with open(_OUT_FILE, encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+def set_custom_output_dir(path):
+    """设置/清除固定输出目录（空字符串 = 恢复默认：原文件旁的 output\\）。"""
+    try:
+        os.makedirs(MINERU_HOME, exist_ok=True)
+        p = (path or "").strip()
+        if p:
+            p = os.path.abspath(p)
+            os.makedirs(p, exist_ok=True)
+        with open(_OUT_FILE, "w", encoding="utf-8") as f:
+            f.write(p)
+        return True
+    except Exception:
+        return False
+
+
+def output_dir_for(src):
+    """给某个源文件算输出目录：
+      · 设了固定输出目录 → 用它（解析/脱敏/打码统一）
+      · 没设 → 源文件所在目录下新建的 output\\
+    顺手记住本次用到的目录（供「打开输出目录」用）。
+    """
+    global _LAST_OUT_DIR
+    c = custom_output_dir()
+    if c:
+        try:
+            os.makedirs(c, exist_ok=True)
+        except OSError:
+            pass
+        _LAST_OUT_DIR = c
+        return c
+    d = os.path.join(os.path.dirname(os.path.abspath(src)), "output")
+    try:
+        os.makedirs(d, exist_ok=True)
+    except OSError:
+        pass
+    _LAST_OUT_DIR = d
+    return d
+
+
+def remember_output_dir(d):
+    """记录最近一次输出目录（调用方自己算好目录时用）。"""
+    global _LAST_OUT_DIR
+    if d:
+        _LAST_OUT_DIR = d
+
+
+def last_output_dir():
+    """当前该打开的输出目录：最近用到的 → 固定目录 → 旧的全局 output。"""
+    if _LAST_OUT_DIR and os.path.isdir(_LAST_OUT_DIR):
+        return _LAST_OUT_DIR
+    c = custom_output_dir()
+    if c:
+        return c
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     return OUTPUT_DIR
 
 
+def ensure_output_dir():
+    """兼容老调用：返回当前应该用的输出目录（会建目录）。"""
+    d = last_output_dir()
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
 def default_out_path(src):
-    """默认输出：output\\<原文件名>.md（平铺，方便找）"""
+    """默认输出：<源文件目录>\\output\\<原文件名>.md（设了固定目录则在其下）。"""
     stem = os.path.splitext(os.path.basename(src))[0]
-    return os.path.join(ensure_output_dir(), stem + ".md")
+    return os.path.join(output_dir_for(src), stem + ".md")
 
 
 def open_path(path):
