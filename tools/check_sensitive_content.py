@@ -239,9 +239,10 @@ _ALLOW_ID = {
 }
 _ALLOW_PHONE = {
     "13800138000", "13800001234", "13900139000", "13912345678", "13900005678",
-    "19900101123",
+    "19900101123", "13800000000",  # 最后一个是 Batch 22 detars_bridge 单测占位号
 }
-_ALLOW_EMAIL = {"t@example.com", "test@example.com", "zhangsan@example.com", "chenzm@example.com"}
+_ALLOW_EMAIL = {"t@example.com", "test@example.com", "zhangsan@example.com", "chenzm@example.com",
+                "a@example.com"}  # 最后一个是 Batch 22 detars_bridge 单测占位邮箱
 #: 合成银行卡 / 执业证号样例（16–19 位；故意假号）
 _ALLOW_CARD = {
     "14401202110999999", "14604202511999999",
