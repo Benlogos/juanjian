@@ -37,7 +37,7 @@
 | `ruff check .`（0.17.8，E/W/B/F） | All checks passed |
 | `tools/static_checks.py` | **144 个 `.py` / 0** |
 | `tools/debt_report.py` | 生产 **85 文件 37,981 行**（+1 文件 / +50 行 净）；tests 58 文件 16,500 行（533 测试函数）；最大文件：`ui_qt/quickfind.py` 3,544 → `desensitize_core.py` **3,481** → `ui_qt/main_window.py` 3,243；≥200 行函数 0、≥100 行 21 不变；`except Exception` 441 不变 |
-| 覆盖率 | 见 CI（`test_runner.py --coverage` + `coverage_gate.py`）；待补 |
+| CI（master run `53100651158`，`d30a9aa`） | success（static + test）：static 144 py / 0；隐私门禁 253 文件 / 0；CI 侧 533 tests（681.2s）；`coverage_gate` 通过：整体 **80.68%** ≥ 80、4 模块达标 |
 
 ## 4. 后续（P2 ② 继续）
 
