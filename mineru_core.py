@@ -913,7 +913,8 @@ class ProgressTail(threading.Thread):
         self.on_progress = on_progress
         self.path = path or PARSE_LOG
         self.interval = interval
-        self._stop = threading.Event()
+        # 注意别叫 _stop：会遮住 threading.Thread._stop()，join() 时炸 TypeError
+        self._stop_evt = threading.Event()
 
         self.total = 0          # 总页数
         self.done = 0           # 已处理页
@@ -929,7 +930,7 @@ class ProgressTail(threading.Thread):
 
     # ---- 对外
     def stop(self):
-        self._stop.set()
+        self._stop_evt.set()
 
     def snapshot(self):
         return {
@@ -1034,7 +1035,7 @@ class ProgressTail(threading.Thread):
             self._offset = 0
 
         last_emit = 0.0
-        while not self._stop.is_set():
+        while not self._stop_evt.is_set():
             self._feed(self._read_new())
 
             now = time.time()
@@ -1044,7 +1045,7 @@ class ProgressTail(threading.Thread):
                     self.on_progress(self.snapshot())
                 except Exception:
                     pass
-            self._stop.wait(0.1)
+            self._stop_evt.wait(0.1)
 
 
 TIER_LABELS = {"basic": "基础（快）", "standard": "精细（慢）"}

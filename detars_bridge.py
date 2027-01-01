@@ -289,7 +289,8 @@ def run_model(md_path, *, model_dir=None, threads=8, chunk_chars=None, log=print
     from detars_pii import Detector
     model_dir = model_dir or MODEL_DIR
     real_model_dir = ascii_safe_path(model_dir, is_dir=True)
-    text = io.open(md_path, encoding="utf-8", errors="replace").read()
+    with io.open(md_path, encoding="utf-8", errors="replace") as fh:
+        text = fh.read()
     t0 = time.time()
     det = Detector.from_pretrained(real_model_dir, threads=threads)
     log("模型加载 %.1fs" % (time.time() - t0))

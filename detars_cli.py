@@ -213,7 +213,8 @@ def main():
         emit({"t": "err", "msg": "找不到文件：%s" % md})
         return 2
 
-    text = io.open(md, encoding="utf-8", errors="replace").read()
+    with io.open(md, encoding="utf-8", errors="replace") as fh:
+        text = fh.read()
     chunks = split_chunks(text, args.chunk)
     total = len(chunks)
     total_chars = len(text)
