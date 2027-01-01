@@ -33,6 +33,8 @@
 
 拆后同一测试**逐字相等通过**（夹具零改动）。
 
+> CI 兼容修正：首次 CI 跑出 `minW` 185 vs 186（`sizes` 来自 `setFixedWidth` / 字体度量，跨机器差 1px）→ 序列化器去掉 `sizes`（minW/maxW/minH/maxH），只锁结构 / 文案 / 属性 / 对齐 / 布局；夹具重生成（≈88 KB），本地两连跑一致。
+
 ## 2. 测试改动
 
 - 新增 `tests/test_qt_main_window_modules.py`（3 项，缺 PySide6 跳过）：
@@ -53,7 +55,7 @@
 | 全量 `tools/test_runner.py --coverage` | **554 tests OK**，ResourceWarning 0（936.2s；本轮机器较慢） |
 | 覆盖率 | 整体 **80.88%** ≥ 80、4 模块达标（`coverage_gate.py` 通过）；`main_window.py` 88%、`main_window_desens.py` 77%、`main_window_shell.py` 75%、`main_window_tools.py` 66% |
 | `ruff check .`（0.17.8，E/W/B/F） | All checks passed |
-| `tools/static_checks.py` | **161 个 `.py` / 0** |
+| `tools/static_checks.py` | **162 个 `.py` / 0** |
 | `tools/debt_report.py` | 生产 **95 文件 38,387 行**；tests 66 文件 17,555 行（554 测试函数）；最大文件：`ui_qt/quickfind.py` **2,477** → `desens_extract.py` 2,462 → `quickfind.py` 1,957 → `ui_qt/ocr_review.py` 1,875 → … → `main_window_desens.py` 1,054 → `main_window_shell.py` 1,051（`ui_qt/main_window.py` 290 已跌出 Top 10）；≥200 行函数 0、≥100 行 21；`except Exception` 441 不变 |
 | CI | 待填 |
 

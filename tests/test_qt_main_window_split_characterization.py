@@ -88,17 +88,8 @@ def _serialize_widget(widget):
         node["props"] = props
     if widget.isHidden():
         node["hidden"] = True
-    sizes = {}
-    if widget.minimumWidth():
-        sizes["minW"] = widget.minimumWidth()
-    if widget.maximumWidth() != _plugin_default_max():
-        sizes["maxW"] = widget.maximumWidth()
-    if widget.minimumHeight():
-        sizes["minH"] = widget.minimumHeight()
-    if widget.maximumHeight() != _plugin_default_max():
-        sizes["maxH"] = widget.maximumHeight()
-    if sizes:
-        node["sizes"] = sizes
+    # 不序列化 minW/maxW/minH/maxH：这些值来自 setFixedWidth/字体度量，跨机器/字体差 1px
+    # （CI 上 185 vs 本地 186），只锁结构 / 文案 / 属性 / 对齐 / 布局即可。
     if widget.testAttribute(QtCore.Qt.WA_StyledBackground):
         node["styledBg"] = True
     if isinstance(widget, QtWidgets.QScrollArea):

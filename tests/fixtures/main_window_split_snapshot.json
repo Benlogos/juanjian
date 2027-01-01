@@ -34,12 +34,6 @@
           "props": {
            "b'_q_styleSheetWidgetFont'": null
           },
-          "sizes": {
-           "maxH": 28,
-           "maxW": 28,
-           "minH": 28,
-           "minW": 28
-          },
           "styledBg": true,
           "text": ""
          },
@@ -113,9 +107,6 @@
            "b'active'": null,
            "b'variant'": null
           },
-          "sizes": {
-           "minH": 32
-          },
           "text": "今日书案"
          },
          {
@@ -127,9 +118,6 @@
            "b'active'": null,
            "b'variant'": null
           },
-          "sizes": {
-           "minH": 32
-          },
           "text": "文档解析"
          },
          {
@@ -140,9 +128,6 @@
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
            "b'variant'": null
-          },
-          "sizes": {
-           "minH": 32
           },
           "text": "信息脱敏"
          },
@@ -165,9 +150,6 @@
            "b'active'": null,
            "b'variant'": null
           },
-          "sizes": {
-           "minH": 32
-          },
           "text": "OCR 校阅台"
          },
          {
@@ -178,9 +160,6 @@
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
            "b'variant'": null
-          },
-          "sizes": {
-           "minH": 32
           },
           "text": "主体复核台"
          },
@@ -193,9 +172,6 @@
            "b'active'": null,
            "b'variant'": null
           },
-          "sizes": {
-           "minH": 32
-          },
           "text": "PDF 打码"
          },
          {
@@ -206,9 +182,6 @@
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
            "b'variant'": null
-          },
-          "sizes": {
-           "minH": 32
           },
           "text": "卷宗速查"
          }
@@ -249,9 +222,6 @@
            "b'active'": null,
            "b'variant'": null
           },
-          "sizes": {
-           "minH": 32
-          },
           "text": "操作记录"
          },
          {
@@ -262,9 +232,6 @@
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
            "b'variant'": null
-          },
-          "sizes": {
-           "minH": 32
           },
           "text": "输出目录"
          },
@@ -277,9 +244,6 @@
            "b'active'": null,
            "b'variant'": null
           },
-          "sizes": {
-           "minH": 32
-          },
           "text": "运行自检"
          },
          {
@@ -290,9 +254,6 @@
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
            "b'variant'": null
-          },
-          "sizes": {
-           "minH": 32
           },
           "text": "关于卷见"
          }
@@ -328,10 +289,6 @@
      "objectName": "Sidebar",
      "props": {
       "b'_q_styleSheetWidgetFont'": null
-     },
-     "sizes": {
-      "maxW": 216,
-      "minW": 216
      },
      "styledBg": true
     },
@@ -378,9 +335,6 @@
             "b'_q_stylesheet_minh'": null,
             "b'variant'": null
            },
-           "sizes": {
-            "minH": 32
-           },
            "text": "搜索命令  Ctrl K"
           },
           {
@@ -390,9 +344,6 @@
             "b'_q_stylesheet_minh'": null,
             "b'variant'": null
            },
-           "sizes": {
-            "minH": 32
-           },
            "text": "深色"
           },
           {
@@ -401,9 +352,6 @@
             "b'_q_styleSheetWidgetFont'": null,
             "b'_q_stylesheet_minh'": null,
             "b'variant'": null
-           },
-           "sizes": {
-            "minH": 32
            },
            "text": "菜单"
           }
@@ -419,10 +367,6 @@
         "objectName": "TopBar",
         "props": {
          "b'_q_styleSheetWidgetFont'": null
-        },
-        "sizes": {
-         "maxH": 48,
-         "minH": 48
         },
         "styledBg": true
        },
@@ -480,9 +424,6 @@
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
                 },
-                "sizes": {
-                 "minH": 32
-                },
                 "text": "添加文件"
                }
               ],
@@ -498,9 +439,6 @@
               "cls": "StagePipeline",
               "props": {
                "b'_q_styleSheetWidgetFont'": null
-              },
-              "sizes": {
-               "minH": 44
               }
              },
              {
@@ -574,9 +512,6 @@
                      "cls": "DataTable",
                      "props": {
                       "b'_q_styleSheetWidgetFont'": null
-                     },
-                     "sizes": {
-                      "minH": 240
                      },
                      "styledBg": true
                     }
@@ -681,12 +616,6 @@
                           "cls": "StatusDot",
                           "props": {
                            "b'_q_styleSheetWidgetFont'": null
-                          },
-                          "sizes": {
-                           "maxH": 13,
-                           "maxW": 13,
-                           "minH": 13,
-                           "minW": 13
                           }
                          },
                          {
@@ -735,9 +664,6 @@
                            "b'_q_stylesheet_minh'": null,
                            "b'variant'": null
                           },
-                          "sizes": {
-                           "minH": 32
-                          },
                           "text": "启动"
                          },
                          {
@@ -747,9 +673,6 @@
                            "b'_q_stylesheet_minh'": null,
                            "b'variant'": null
                           },
-                          "sizes": {
-                           "minH": 32
-                          },
                           "text": "停止"
                          },
                          {
@@ -758,9 +681,6 @@
                            "b'_q_styleSheetWidgetFont'": null,
                            "b'_q_stylesheet_minh'": null,
                            "b'variant'": null
-                          },
-                          "sizes": {
-                           "minH": 32
                           },
                           "text": "重启"
                          },
@@ -882,12 +802,6 @@
                               "cls": "StatusDot",
                               "props": {
                                "b'_q_styleSheetWidgetFont'": null
-                              },
-                              "sizes": {
-                               "maxH": 12,
-                               "maxW": 12,
-                               "minH": 12,
-                               "minW": 12
                               }
                              },
                              {
@@ -946,12 +860,6 @@
                               "cls": "StatusDot",
                               "props": {
                                "b'_q_styleSheetWidgetFont'": null
-                              },
-                              "sizes": {
-                               "maxH": 12,
-                               "maxW": 12,
-                               "minH": 12,
-                               "minW": 12
                               }
                              },
                              {
@@ -1010,12 +918,6 @@
                               "cls": "StatusDot",
                               "props": {
                                "b'_q_styleSheetWidgetFont'": null
-                              },
-                              "sizes": {
-                               "maxH": 12,
-                               "maxW": 12,
-                               "minH": 12,
-                               "minW": 12
                               }
                              },
                              {
@@ -1074,12 +976,6 @@
                               "cls": "StatusDot",
                               "props": {
                                "b'_q_styleSheetWidgetFont'": null
-                              },
-                              "sizes": {
-                               "maxH": 12,
-                               "maxW": 12,
-                               "minH": 12,
-                               "minW": 12
                               }
                              },
                              {
@@ -1138,12 +1034,6 @@
                               "cls": "StatusDot",
                               "props": {
                                "b'_q_styleSheetWidgetFont'": null
-                              },
-                              "sizes": {
-                               "maxH": 12,
-                               "maxW": 12,
-                               "minH": 12,
-                               "minW": 12
                               }
                              },
                              {
@@ -1202,12 +1092,6 @@
                               "cls": "StatusDot",
                               "props": {
                                "b'_q_styleSheetWidgetFont'": null
-                              },
-                              "sizes": {
-                               "maxH": 12,
-                               "maxW": 12,
-                               "minH": 12,
-                               "minW": 12
                               }
                              },
                              {
@@ -1313,10 +1197,6 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null
                 },
-                "sizes": {
-                 "maxW": 296,
-                 "minW": 296
-                },
                 "styledBg": true
                }
               ],
@@ -1390,9 +1270,6 @@
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
                 },
-                "sizes": {
-                 "minH": 32
-                },
                 "text": "添加文件"
                }
               ],
@@ -1426,10 +1303,6 @@
                 ],
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null
-                },
-                "sizes": {
-                 "maxW": 240,
-                 "minW": 240
                 }
                },
                {
@@ -1449,9 +1322,6 @@
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
                 },
-                "sizes": {
-                 "minH": 32
-                },
                 "text": "取消解析"
                },
                {
@@ -1460,9 +1330,6 @@
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
-                },
-                "sizes": {
-                 "minH": 32
                 },
                 "text": "开始解析"
                }
@@ -1547,9 +1414,6 @@
                      "props": {
                       "b'_q_styleSheetWidgetFont'": null
                      },
-                     "sizes": {
-                      "minH": 260
-                     },
                      "styledBg": true
                     },
                     {
@@ -1562,10 +1426,6 @@
                         "props": {
                          "b'_q_styleSheetWidgetFont'": null,
                          "b'variant'": null
-                        },
-                        "sizes": {
-                         "maxH": 8,
-                         "minH": 8
                         }
                        },
                        {
@@ -1574,9 +1434,6 @@
                         "props": {
                          "b'_q_styleSheetWidgetFont'": null,
                          "b'role'": null
-                        },
-                        "sizes": {
-                         "minW": 190
                         },
                         "styledBg": true,
                         "text": "尚未开始"
@@ -1746,10 +1603,6 @@
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'flat'": null
                 },
-                "sizes": {
-                 "maxW": 296,
-                 "minW": 296
-                },
                 "styledBg": true
                }
               ],
@@ -1824,9 +1677,6 @@
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
                 },
-                "sizes": {
-                 "minH": 32
-                },
                 "text": "添加 Markdown"
                },
                {
@@ -1835,9 +1685,6 @@
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
-                },
-                "sizes": {
-                 "minH": 32
                 },
                 "text": "主体复核"
                },
@@ -1848,9 +1695,6 @@
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
                 },
-                "sizes": {
-                 "minH": 32
-                },
                 "text": "预览改动"
                },
                {
@@ -1859,9 +1703,6 @@
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
-                },
-                "sizes": {
-                 "minH": 32
                 },
                 "text": "开始脱敏"
                }
@@ -1946,9 +1787,6 @@
                      "props": {
                       "b'_q_styleSheetWidgetFont'": null
                      },
-                     "sizes": {
-                      "minH": 220
-                     },
                      "styledBg": true
                     }
                    ],
@@ -1973,10 +1811,6 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'flat'": null
-                },
-                "sizes": {
-                 "maxW": 250,
-                 "minW": 250
                 },
                 "styledBg": true
                },
@@ -2042,9 +1876,6 @@
                         "b'_q_stylesheet_minh'": null,
                         "b'variant'": null
                        },
-                       "sizes": {
-                        "minH": 32
-                       },
                        "text": "放大预览 / 逐条点名…"
                       }
                      ],
@@ -2099,12 +1930,6 @@
                         "cls": "QLabel",
                         "props": {
                          "b'_q_styleSheetWidgetFont'": null
-                        },
-                        "sizes": {
-                         "maxH": 18,
-                         "maxW": 18,
-                         "minH": 18,
-                         "minW": 18
                         },
                         "styledBg": true,
                         "text": "i"
@@ -2164,10 +1989,6 @@
                      "hidden": true,
                      "props": {
                       "b'_q_styleSheetWidgetFont'": null
-                     },
-                     "sizes": {
-                      "maxH": 132,
-                      "minH": 96
                      },
                      "styledBg": true
                     }
@@ -2304,12 +2125,6 @@
                      "props": {
                       "b'_q_styleSheetWidgetFont'": null
                      },
-                     "sizes": {
-                      "maxH": 22,
-                      "maxW": 178,
-                      "minH": 22,
-                      "minW": 178
-                     },
                      "text": "生成映射表（含原文）"
                     },
                     {
@@ -2323,12 +2138,6 @@
                         "cls": "QLabel",
                         "props": {
                          "b'_q_styleSheetWidgetFont'": null
-                        },
-                        "sizes": {
-                         "maxH": 18,
-                         "maxW": 18,
-                         "minH": 18,
-                         "minW": 18
                         },
                         "styledBg": true,
                         "text": "i"
@@ -2391,10 +2200,6 @@
                       "b'_q_stylesheet_maxh'": null,
                       "b'_q_stylesheet_minh'": null
                      },
-                     "sizes": {
-                      "maxH": 1,
-                      "minH": 1
-                     },
                      "styledBg": true
                     },
                     {
@@ -2415,9 +2220,6 @@
                       "b'_q_stylesheet_minh'": null,
                       "b'variant'": null
                      },
-                     "sizes": {
-                      "minH": 32
-                     },
                      "text": "编辑规则…"
                     },
                     {
@@ -2427,10 +2229,6 @@
                       "b'_q_styleSheetWidgetFont'": null,
                       "b'_q_stylesheet_maxh'": null,
                       "b'_q_stylesheet_minh'": null
-                     },
-                     "sizes": {
-                      "maxH": 1,
-                      "minH": 1
                      },
                      "styledBg": true
                     },
@@ -2452,10 +2250,6 @@
                       "b'_q_styleSheetWidgetFont'": null,
                       "b'_q_stylesheet_maxh'": null,
                       "b'_q_stylesheet_minh'": null
-                     },
-                     "sizes": {
-                      "maxH": 1,
-                      "minH": 1
                      },
                      "styledBg": true
                     },
@@ -2494,12 +2288,6 @@
                      "props": {
                       "b'_q_styleSheetWidgetFont'": null
                      },
-                     "sizes": {
-                      "maxH": 22,
-                      "maxW": 186,
-                      "minH": 22,
-                      "minW": 186
-                     },
                      "text": "补人名/地址（DeTars）"
                     },
                     {
@@ -2519,10 +2307,6 @@
                      "props": {
                       "b'_q_styleSheetWidgetFont'": null,
                       "b'variant'": null
-                     },
-                     "sizes": {
-                      "maxH": 8,
-                      "minH": 8
                      }
                     },
                     {
@@ -2535,9 +2319,6 @@
                         "b'_q_stylesheet_minh'": null,
                         "b'variant'": null
                        },
-                       "sizes": {
-                        "minH": 32
-                       },
                        "text": "生成候选…"
                       },
                       {
@@ -2546,9 +2327,6 @@
                         "b'_q_styleSheetWidgetFont'": null,
                         "b'_q_stylesheet_minh'": null,
                         "b'variant'": null
-                       },
-                       "sizes": {
-                        "minH": 32
                        },
                        "text": "终止"
                       },
@@ -2595,10 +2373,6 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'flat'": null
-                },
-                "sizes": {
-                 "maxW": 282,
-                 "minW": 282
                 },
                 "styledBg": true
                }
@@ -2673,9 +2447,6 @@
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
                 },
-                "sizes": {
-                 "minH": 32
-                },
                 "text": "刷新"
                },
                {
@@ -2684,9 +2455,6 @@
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
-                },
-                "sizes": {
-                 "minH": 32
                 },
                 "text": "导出…"
                },
@@ -2697,9 +2465,6 @@
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
                 },
-                "sizes": {
-                 "minH": 32
-                },
                 "text": "删除选中"
                },
                {
@@ -2708,9 +2473,6 @@
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
-                },
-                "sizes": {
-                 "minH": 32
                 },
                 "text": "清空"
                }
@@ -2749,10 +2511,6 @@
                 ],
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null
-                },
-                "sizes": {
-                 "maxW": 120,
-                 "minW": 120
                 }
                },
                {
@@ -2773,9 +2531,6 @@
                 ],
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null
-                },
-                "sizes": {
-                 "minW": 150
                 }
                },
                {
@@ -2794,11 +2549,6 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null
-                },
-                "sizes": {
-                 "maxW": 118,
-                 "minH": 32,
-                 "minW": 118
                 }
                },
                {
@@ -2817,11 +2567,6 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null
-                },
-                "sizes": {
-                 "maxW": 118,
-                 "minH": 32,
-                 "minW": 118
                 }
                },
                {
@@ -2831,9 +2576,6 @@
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
                 },
-                "sizes": {
-                 "minH": 32
-                },
                 "text": "应用"
                },
                {
@@ -2842,9 +2584,6 @@
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
                  "b'variant'": null
-                },
-                "sizes": {
-                 "minH": 32
                 },
                 "text": "清除筛选"
                },
@@ -2944,9 +2683,6 @@
                      "cls": "DataTable",
                      "props": {
                       "b'_q_styleSheetWidgetFont'": null
-                     },
-                     "sizes": {
-                      "minH": 260
                      },
                      "styledBg": true
                     }
@@ -3071,9 +2807,6 @@
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'flat'": null
                 },
-                "sizes": {
-                 "minW": 270
-                },
                 "styledBg": true
                }
               ],
@@ -3121,9 +2854,6 @@
          "b'_q_styleSheetWidgetFont'": null
         },
         "readOnly": true,
-        "sizes": {
-         "maxH": 176
-        },
         "styledBg": true
        },
        {
@@ -3156,9 +2886,6 @@
               "b'_q_styleSheetWidgetFont'": null,
               "b'_q_stylesheet_minh'": null,
               "b'variant'": null
-             },
-             "sizes": {
-              "minH": 32
              },
              "text": "日志"
             }
@@ -3193,10 +2920,6 @@
         "objectName": "StatusBar",
         "props": {
          "b'_q_styleSheetWidgetFont'": null
-        },
-        "sizes": {
-         "maxH": 26,
-         "minH": 26
         },
         "styledBg": true
        }

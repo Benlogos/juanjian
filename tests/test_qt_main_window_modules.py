@@ -69,7 +69,7 @@ class MainWindowModulesTests(unittest.TestCase):
     def test_mixins_methods_all_on_mainwindow(self):
         import ui_qt.main_window as mw
         MainWindow = mw.MainWindow
-        self.assertIs(getattr(mw, "MainWindowShellMixin"), mw.MainWindowShellMixin)
+        self.assertEqual(mw.MainWindowShellMixin.__name__, "MainWindowShellMixin")
         for fname, cls_name, expected in _MIXINS:
             tree = _parse(fname)
             methods = _class_methods(tree, cls_name)
