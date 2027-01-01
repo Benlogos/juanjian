@@ -1,0 +1,2420 @@
+{
+ "bad_level_saved_enables": {
+  "attrs": {
+   "add_term_btn": [
+    27,
+    "AppButton"
+   ],
+   "apply_btn": [
+    42,
+    "AppButton"
+   ],
+   "cancel_btn": [
+    41,
+    "AppButton"
+   ],
+   "gov_cb": [
+    19,
+    "CheckBox"
+   ],
+   "judicial_cb": [
+    18,
+    "CheckBox"
+   ],
+   "level_hint": [
+    7,
+    "QLabel"
+   ],
+   "level_select": [
+    6,
+    "Select"
+   ],
+   "manual_action_select": [
+    33,
+    "Select"
+   ],
+   "manual_add_btn": [
+    35,
+    "AppButton"
+   ],
+   "manual_list": [
+    38,
+    "QListWidget"
+   ],
+   "manual_remove_btn": [
+    36,
+    "AppButton"
+   ],
+   "manual_repl_input": [
+    34,
+    "Input"
+   ],
+   "manual_term_input": [
+    32,
+    "Input"
+   ],
+   "model_cb": [
+    22,
+    "CheckBox"
+   ],
+   "remove_term_btn": [
+    29,
+    "AppButton"
+   ],
+   "rule_checks": {
+    "caseno": [
+     14,
+     "CheckBox"
+    ],
+    "email": [
+     15,
+     "CheckBox"
+    ],
+    "idcard": [
+     12,
+     "CheckBox"
+    ],
+    "phone": [
+     13,
+     "CheckBox"
+    ],
+    "postcode": [
+     16,
+     "CheckBox"
+    ]
+   },
+   "term_input": [
+    26,
+    "Input"
+   ],
+   "term_list": [
+    28,
+    "QListWidget"
+   ]
+  },
+  "state": {
+   "collect_state": {
+    "enable": {
+     "caseno": true,
+     "email": true,
+     "idcard": false,
+     "phone": true,
+     "postcode": false
+    },
+    "gov": false,
+    "judicial": true,
+    "keep": [],
+    "level": "soft",
+    "model": false,
+    "terms": []
+   },
+   "gov": [
+    false,
+    true
+   ],
+   "judicial": [
+    true,
+    true
+   ],
+   "level_hint": "号码 + 姓名/单位/地址，日常用这档。",
+   "level_index": 3,
+   "level_items": [
+    "仅标注（不改原文，只标出）",
+    "仅主体（只换姓名/单位/地址，号码保留）",
+    "轻度（只脱号码类的硬指标）",
+    "标准（推荐）",
+    "最严（标准 + 邮编等弱特征）",
+    "自定义（规则与机构开关由你勾）"
+   ],
+   "level_text": "标准（推荐）",
+   "manual_action_index": 0,
+   "manual_action_items": [
+    "自动处理",
+    "自动编号脱敏",
+    "保留不动",
+    "换成我写的字",
+    "隐去（██）"
+   ],
+   "manual_data": [],
+   "manual_items": [],
+   "manual_repl_enabled": false,
+   "manual_repl_placeholder": "替换词（仅「换成我写的字」）",
+   "manual_term_placeholder": "对象（人名 / 单位 / 地址 / 号码）",
+   "min_size": [
+    580,
+    520
+   ],
+   "modal": true,
+   "model": [
+    false,
+    true
+   ],
+   "result_state": null,
+   "rules": {
+    "caseno": {
+     "checked": true,
+     "enabled": true,
+     "text": "案号"
+    },
+    "email": {
+     "checked": true,
+     "enabled": true,
+     "text": "邮箱"
+    },
+    "idcard": {
+     "checked": false,
+     "enabled": true,
+     "text": "身份证号"
+    },
+    "phone": {
+     "checked": true,
+     "enabled": true,
+     "text": "手机号"
+    },
+    "postcode": {
+     "checked": false,
+     "enabled": false,
+     "text": "邮编"
+    }
+   },
+   "size": [
+    680,
+    700
+   ],
+   "term_input_placeholder": "输入自定义词条，回车或点「添加」",
+   "term_input_text": "",
+   "terms": [],
+   "title": "编辑规则"
+  },
+  "tree": {
+   "cls": "RuleEditorDialog",
+   "hidden": true,
+   "layout": {
+    "align": 0,
+    "cls": "QVBoxLayout",
+    "items": [
+     {
+      "cls": "QScrollArea",
+      "content": {
+       "cls": "QWidget",
+       "layout": {
+        "align": 0,
+        "cls": "QVBoxLayout",
+        "items": [
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "编辑规则"
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "改完点「应用」后会按新规则重算预览清单；手工清单另存到 user_keep.txt（旧 Tk 同样读取）。",
+          "wordWrap": true
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "模式"
+           },
+           {
+            "cls": "Select",
+            "items": [
+             "仅标注（不改原文，只标出）",
+             "仅主体（只换姓名/单位/地址，号码保留）",
+             "轻度（只脱号码类的硬指标）",
+             "标准（推荐）",
+             "最严（标准 + 邮编等弱特征）",
+             "自定义（规则与机构开关由你勾）"
+            ]
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 8
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "号码 + 姓名/单位/地址，日常用这档。",
+          "wordWrap": true
+         },
+         {
+          "cls": "Divider",
+          "objectName": "Divider",
+          "sizes": {
+           "maxH": 1,
+           "minH": 1
+          }
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "规则开关"
+           },
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "灰显 = 当前模式不生效；自定义模式下全部可勾"
+           },
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 8
+         },
+         {
+          "cls": "QWidget",
+          "layout": {
+           "align": 0,
+           "cls": "QGridLayout",
+           "grid": {
+            "hSpacing": 12,
+            "positions": [
+             [
+              0,
+              0
+             ],
+             [
+              0,
+              1
+             ],
+             [
+              0,
+              2
+             ],
+             [
+              1,
+              0
+             ],
+             [
+              1,
+              1
+             ]
+            ],
+            "vSpacing": 4
+           },
+           "items": [
+            {
+             "checkable": true,
+             "checked": false,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "身份证号"
+            },
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "手机号"
+            },
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "案号"
+            },
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "邮箱"
+            },
+            {
+             "checkable": true,
+             "checked": false,
+             "cls": "CheckBox",
+             "disabled": true,
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "邮编"
+            }
+           ],
+           "margins": [
+            0,
+            2,
+            0,
+            2
+           ],
+           "spacing": -1
+          },
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "机构"
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "checkable": true,
+            "checked": true,
+            "cls": "CheckBox",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null
+            },
+            "text": "裁判机构/调解组织"
+           },
+           {
+            "checkable": true,
+            "checked": false,
+            "cls": "CheckBox",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null
+            },
+            "text": "其他国家机关"
+           },
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 12
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "默认保留法院/国家机关名称（裁判文书公开要求）；确有需要再勾选。",
+          "wordWrap": true
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "模型辅助"
+         },
+         {
+          "checkable": true,
+          "checked": false,
+          "cls": "CheckBox",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null
+          },
+          "text": "补人名/地址（模型辅助）"
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "用本地 DeTars 模型补规则抓不到的人名/地址（机构不自动脱）；候选需先在「信息脱敏」右栏点「生成候选…」。",
+          "wordWrap": true
+         },
+         {
+          "cls": "Divider",
+          "objectName": "Divider",
+          "sizes": {
+           "maxH": 1,
+           "minH": 1
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "自定义词（按自定义词条强制脱敏）"
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "cls": "Input",
+            "placeholder": "输入自定义词条，回车或点「添加」",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null
+            },
+            "sizes": {
+             "minH": 32
+            }
+           },
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "添加"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 6
+         },
+         {
+          "cls": "QListWidget",
+          "count": 0,
+          "maxHeight": 92,
+          "sizes": {
+           "maxH": 92
+          }
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           },
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "移除选中词"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 8
+         },
+         {
+          "cls": "Divider",
+          "objectName": "Divider",
+          "sizes": {
+           "maxH": 1,
+           "minH": 1
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "手工清单（逐条点名：对所有文件生效）"
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "cls": "Input",
+            "placeholder": "对象（人名 / 单位 / 地址 / 号码）",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null
+            },
+            "sizes": {
+             "minH": 32
+            }
+           },
+           {
+            "cls": "Select",
+            "items": [
+             "自动处理",
+             "自动编号脱敏",
+             "保留不动",
+             "换成我写的字",
+             "隐去（██）"
+            ]
+           },
+           {
+            "cls": "Input",
+            "disabled": true,
+            "placeholder": "替换词（仅「换成我写的字」）",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null
+            },
+            "sizes": {
+             "minH": 32
+            }
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 6
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "加入清单"
+           },
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "移除选中"
+           },
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           },
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "「自动处理」= 从清单移除；其余动作弹窗确认后立即重算预览。"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 6
+         },
+         {
+          "cls": "QListWidget",
+          "count": 0,
+          "maxHeight": 110,
+          "sizes": {
+           "maxH": 110
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "提示：在预览窗/预览区右键疑似条或对照行，也能直接设为保留/隐去/自定义代号。",
+          "wordWrap": true
+         },
+         {
+          "spacer": [
+           0,
+           0
+          ]
+         }
+        ],
+        "margins": [
+         18,
+         14,
+         18,
+         12
+        ],
+        "spacing": 8
+       },
+       "props": {
+        "b'_q_styleSheetWidgetFont'": null
+       }
+      },
+      "frameShape": "NoFrame",
+      "widgetResizable": true
+     },
+     {
+      "cls": "QWidget",
+      "layout": {
+       "align": 0,
+       "cls": "QVBoxLayout",
+       "items": [
+        {
+         "align": 0,
+         "cls": "QHBoxLayout",
+         "items": [
+          {
+           "spacer": [
+            0,
+            0
+           ]
+          },
+          {
+           "cls": "AppButton",
+           "props": {
+            "b'variant'": null
+           },
+           "text": "取消"
+          },
+          {
+           "cls": "AppButton",
+           "props": {
+            "b'variant'": null
+           },
+           "text": "应用"
+          }
+         ],
+         "margins": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "spacing": 8
+        }
+       ],
+       "margins": [
+        18,
+        8,
+        18,
+        12
+       ],
+       "spacing": 6
+      }
+     }
+    ],
+    "margins": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spacing": 0
+   },
+   "objectName": "ModalDialog",
+   "sizes": {
+    "minH": 520,
+    "minW": 580
+   }
+  }
+ },
+ "defaults_rules_none_soft": {
+  "attrs": {
+   "add_term_btn": [
+    27,
+    "AppButton"
+   ],
+   "apply_btn": [
+    42,
+    "AppButton"
+   ],
+   "cancel_btn": [
+    41,
+    "AppButton"
+   ],
+   "gov_cb": [
+    19,
+    "CheckBox"
+   ],
+   "judicial_cb": [
+    18,
+    "CheckBox"
+   ],
+   "level_hint": [
+    7,
+    "QLabel"
+   ],
+   "level_select": [
+    6,
+    "Select"
+   ],
+   "manual_action_select": [
+    33,
+    "Select"
+   ],
+   "manual_add_btn": [
+    35,
+    "AppButton"
+   ],
+   "manual_list": [
+    38,
+    "QListWidget"
+   ],
+   "manual_remove_btn": [
+    36,
+    "AppButton"
+   ],
+   "manual_repl_input": [
+    34,
+    "Input"
+   ],
+   "manual_term_input": [
+    32,
+    "Input"
+   ],
+   "model_cb": [
+    22,
+    "CheckBox"
+   ],
+   "remove_term_btn": [
+    29,
+    "AppButton"
+   ],
+   "rule_checks": {
+    "caseno": [
+     14,
+     "CheckBox"
+    ],
+    "email": [
+     15,
+     "CheckBox"
+    ],
+    "idcard": [
+     12,
+     "CheckBox"
+    ],
+    "phone": [
+     13,
+     "CheckBox"
+    ],
+    "postcode": [
+     16,
+     "CheckBox"
+    ]
+   },
+   "term_input": [
+    26,
+    "Input"
+   ],
+   "term_list": [
+    28,
+    "QListWidget"
+   ]
+  },
+  "state": {
+   "collect_state": {
+    "enable": {
+     "caseno": true,
+     "email": true,
+     "idcard": true,
+     "phone": true,
+     "postcode": false
+    },
+    "gov": false,
+    "judicial": false,
+    "keep": [],
+    "level": "soft",
+    "model": false,
+    "terms": []
+   },
+   "gov": [
+    false,
+    true
+   ],
+   "judicial": [
+    false,
+    true
+   ],
+   "level_hint": "号码 + 姓名/单位/地址，日常用这档。",
+   "level_index": 3,
+   "level_items": [
+    "仅标注（不改原文，只标出）",
+    "仅主体（只换姓名/单位/地址，号码保留）",
+    "轻度（只脱号码类的硬指标）",
+    "标准（推荐）",
+    "最严（标准 + 邮编等弱特征）",
+    "自定义（规则与机构开关由你勾）"
+   ],
+   "level_text": "标准（推荐）",
+   "manual_action_index": 0,
+   "manual_action_items": [
+    "自动处理",
+    "自动编号脱敏",
+    "保留不动",
+    "换成我写的字",
+    "隐去（██）"
+   ],
+   "manual_data": [],
+   "manual_items": [],
+   "manual_repl_enabled": false,
+   "manual_repl_placeholder": "替换词（仅「换成我写的字」）",
+   "manual_term_placeholder": "对象（人名 / 单位 / 地址 / 号码）",
+   "min_size": [
+    580,
+    520
+   ],
+   "modal": true,
+   "model": [
+    false,
+    true
+   ],
+   "result_state": null,
+   "rules": {
+    "caseno": {
+     "checked": true,
+     "enabled": true,
+     "text": "案号"
+    },
+    "email": {
+     "checked": true,
+     "enabled": true,
+     "text": "邮箱"
+    },
+    "idcard": {
+     "checked": true,
+     "enabled": true,
+     "text": "身份证号"
+    },
+    "phone": {
+     "checked": true,
+     "enabled": true,
+     "text": "手机号"
+    },
+    "postcode": {
+     "checked": false,
+     "enabled": false,
+     "text": "邮编"
+    }
+   },
+   "size": [
+    680,
+    700
+   ],
+   "term_input_placeholder": "输入自定义词条，回车或点「添加」",
+   "term_input_text": "",
+   "terms": [],
+   "title": "编辑规则"
+  },
+  "tree": {
+   "cls": "RuleEditorDialog",
+   "hidden": true,
+   "layout": {
+    "align": 0,
+    "cls": "QVBoxLayout",
+    "items": [
+     {
+      "cls": "QScrollArea",
+      "content": {
+       "cls": "QWidget",
+       "layout": {
+        "align": 0,
+        "cls": "QVBoxLayout",
+        "items": [
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "编辑规则"
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "改完点「应用」后会按新规则重算预览清单；手工清单另存到 user_keep.txt（旧 Tk 同样读取）。",
+          "wordWrap": true
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "模式"
+           },
+           {
+            "cls": "Select",
+            "items": [
+             "仅标注（不改原文，只标出）",
+             "仅主体（只换姓名/单位/地址，号码保留）",
+             "轻度（只脱号码类的硬指标）",
+             "标准（推荐）",
+             "最严（标准 + 邮编等弱特征）",
+             "自定义（规则与机构开关由你勾）"
+            ]
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 8
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "号码 + 姓名/单位/地址，日常用这档。",
+          "wordWrap": true
+         },
+         {
+          "cls": "Divider",
+          "objectName": "Divider",
+          "sizes": {
+           "maxH": 1,
+           "minH": 1
+          }
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "规则开关"
+           },
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "灰显 = 当前模式不生效；自定义模式下全部可勾"
+           },
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 8
+         },
+         {
+          "cls": "QWidget",
+          "layout": {
+           "align": 0,
+           "cls": "QGridLayout",
+           "grid": {
+            "hSpacing": 12,
+            "positions": [
+             [
+              0,
+              0
+             ],
+             [
+              0,
+              1
+             ],
+             [
+              0,
+              2
+             ],
+             [
+              1,
+              0
+             ],
+             [
+              1,
+              1
+             ]
+            ],
+            "vSpacing": 4
+           },
+           "items": [
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "身份证号"
+            },
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "手机号"
+            },
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "案号"
+            },
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "邮箱"
+            },
+            {
+             "checkable": true,
+             "checked": false,
+             "cls": "CheckBox",
+             "disabled": true,
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "邮编"
+            }
+           ],
+           "margins": [
+            0,
+            2,
+            0,
+            2
+           ],
+           "spacing": -1
+          },
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "机构"
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "checkable": true,
+            "checked": false,
+            "cls": "CheckBox",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null
+            },
+            "text": "裁判机构/调解组织"
+           },
+           {
+            "checkable": true,
+            "checked": false,
+            "cls": "CheckBox",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null
+            },
+            "text": "其他国家机关"
+           },
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 12
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "默认保留法院/国家机关名称（裁判文书公开要求）；确有需要再勾选。",
+          "wordWrap": true
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "模型辅助"
+         },
+         {
+          "checkable": true,
+          "checked": false,
+          "cls": "CheckBox",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null
+          },
+          "text": "补人名/地址（模型辅助）"
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "用本地 DeTars 模型补规则抓不到的人名/地址（机构不自动脱）；候选需先在「信息脱敏」右栏点「生成候选…」。",
+          "wordWrap": true
+         },
+         {
+          "cls": "Divider",
+          "objectName": "Divider",
+          "sizes": {
+           "maxH": 1,
+           "minH": 1
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "自定义词（按自定义词条强制脱敏）"
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "cls": "Input",
+            "placeholder": "输入自定义词条，回车或点「添加」",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null
+            },
+            "sizes": {
+             "minH": 32
+            }
+           },
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "添加"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 6
+         },
+         {
+          "cls": "QListWidget",
+          "count": 0,
+          "maxHeight": 92,
+          "sizes": {
+           "maxH": 92
+          }
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           },
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "移除选中词"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 8
+         },
+         {
+          "cls": "Divider",
+          "objectName": "Divider",
+          "sizes": {
+           "maxH": 1,
+           "minH": 1
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "手工清单（逐条点名：对所有文件生效）"
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "cls": "Input",
+            "placeholder": "对象（人名 / 单位 / 地址 / 号码）",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null
+            },
+            "sizes": {
+             "minH": 32
+            }
+           },
+           {
+            "cls": "Select",
+            "items": [
+             "自动处理",
+             "自动编号脱敏",
+             "保留不动",
+             "换成我写的字",
+             "隐去（██）"
+            ]
+           },
+           {
+            "cls": "Input",
+            "disabled": true,
+            "placeholder": "替换词（仅「换成我写的字」）",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null
+            },
+            "sizes": {
+             "minH": 32
+            }
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 6
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "加入清单"
+           },
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "移除选中"
+           },
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           },
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "「自动处理」= 从清单移除；其余动作弹窗确认后立即重算预览。"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 6
+         },
+         {
+          "cls": "QListWidget",
+          "count": 0,
+          "maxHeight": 110,
+          "sizes": {
+           "maxH": 110
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "提示：在预览窗/预览区右键疑似条或对照行，也能直接设为保留/隐去/自定义代号。",
+          "wordWrap": true
+         },
+         {
+          "spacer": [
+           0,
+           0
+          ]
+         }
+        ],
+        "margins": [
+         18,
+         14,
+         18,
+         12
+        ],
+        "spacing": 8
+       },
+       "props": {
+        "b'_q_styleSheetWidgetFont'": null
+       }
+      },
+      "frameShape": "NoFrame",
+      "widgetResizable": true
+     },
+     {
+      "cls": "QWidget",
+      "layout": {
+       "align": 0,
+       "cls": "QVBoxLayout",
+       "items": [
+        {
+         "align": 0,
+         "cls": "QHBoxLayout",
+         "items": [
+          {
+           "spacer": [
+            0,
+            0
+           ]
+          },
+          {
+           "cls": "AppButton",
+           "props": {
+            "b'variant'": null
+           },
+           "text": "取消"
+          },
+          {
+           "cls": "AppButton",
+           "props": {
+            "b'variant'": null
+           },
+           "text": "应用"
+          }
+         ],
+         "margins": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "spacing": 8
+        }
+       ],
+       "margins": [
+        18,
+        8,
+        18,
+        12
+       ],
+       "spacing": 6
+      }
+     }
+    ],
+    "margins": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spacing": 0
+   },
+   "objectName": "ModalDialog",
+   "sizes": {
+    "minH": 520,
+    "minW": 580
+   }
+  }
+ },
+ "manual_state_explicit_rules": {
+  "attrs": {
+   "add_term_btn": [
+    27,
+    "AppButton"
+   ],
+   "apply_btn": [
+    42,
+    "AppButton"
+   ],
+   "cancel_btn": [
+    41,
+    "AppButton"
+   ],
+   "gov_cb": [
+    19,
+    "CheckBox"
+   ],
+   "judicial_cb": [
+    18,
+    "CheckBox"
+   ],
+   "level_hint": [
+    7,
+    "QLabel"
+   ],
+   "level_select": [
+    6,
+    "Select"
+   ],
+   "manual_action_select": [
+    33,
+    "Select"
+   ],
+   "manual_add_btn": [
+    35,
+    "AppButton"
+   ],
+   "manual_list": [
+    38,
+    "QListWidget"
+   ],
+   "manual_remove_btn": [
+    36,
+    "AppButton"
+   ],
+   "manual_repl_input": [
+    34,
+    "Input"
+   ],
+   "manual_term_input": [
+    32,
+    "Input"
+   ],
+   "model_cb": [
+    22,
+    "CheckBox"
+   ],
+   "remove_term_btn": [
+    29,
+    "AppButton"
+   ],
+   "rule_checks": {
+    "caseno": [
+     14,
+     "CheckBox"
+    ],
+    "email": [
+     15,
+     "CheckBox"
+    ],
+    "idcard": [
+     12,
+     "CheckBox"
+    ],
+    "phone": [
+     13,
+     "CheckBox"
+    ],
+    "postcode": [
+     16,
+     "CheckBox"
+    ]
+   },
+   "term_input": [
+    26,
+    "Input"
+   ],
+   "term_list": [
+    28,
+    "QListWidget"
+   ]
+  },
+  "state": {
+   "collect_state": {
+    "enable": {
+     "caseno": false,
+     "email": true,
+     "idcard": false,
+     "phone": true,
+     "postcode": true
+    },
+    "gov": false,
+    "judicial": true,
+    "keep": [
+     {
+      "action": "keep",
+      "repl": "",
+      "term": "某某银行"
+     },
+     {
+      "action": "as",
+      "repl": "某号码",
+      "term": "某某号码"
+     }
+    ],
+    "level": "manual",
+    "model": true,
+    "terms": [
+     "某某公司",
+     "某某项目"
+    ]
+   },
+   "gov": [
+    false,
+    true
+   ],
+   "judicial": [
+    true,
+    true
+   ],
+   "level_hint": "规则开关全部放开，勾上的才生效；可另行编辑规则集。",
+   "level_index": 5,
+   "level_items": [
+    "仅标注（不改原文，只标出）",
+    "仅主体（只换姓名/单位/地址，号码保留）",
+    "轻度（只脱号码类的硬指标）",
+    "标准（推荐）",
+    "最严（标准 + 邮编等弱特征）",
+    "自定义（规则与机构开关由你勾）"
+   ],
+   "level_text": "自定义（规则与机构开关由你勾）",
+   "manual_action_index": 0,
+   "manual_action_items": [
+    "自动处理",
+    "自动编号脱敏",
+    "保留不动",
+    "换成我写的字",
+    "隐去（██）"
+   ],
+   "manual_data": [
+    {
+     "action": "keep",
+     "repl": "",
+     "term": "某某银行"
+    },
+    {
+     "action": "as",
+     "repl": "某号码",
+     "term": "某某号码"
+    }
+   ],
+   "manual_items": [
+    "某某银行 → 保留不动",
+    "某某号码 → 换成我写的字「某号码」"
+   ],
+   "manual_repl_enabled": false,
+   "manual_repl_placeholder": "替换词（仅「换成我写的字」）",
+   "manual_term_placeholder": "对象（人名 / 单位 / 地址 / 号码）",
+   "min_size": [
+    580,
+    520
+   ],
+   "modal": true,
+   "model": [
+    true,
+    true
+   ],
+   "result_state": null,
+   "rules": {
+    "caseno": {
+     "checked": false,
+     "enabled": true,
+     "text": "案号"
+    },
+    "email": {
+     "checked": true,
+     "enabled": true,
+     "text": "邮箱"
+    },
+    "idcard": {
+     "checked": false,
+     "enabled": true,
+     "text": "身份证号"
+    },
+    "phone": {
+     "checked": true,
+     "enabled": true,
+     "text": "手机号"
+    },
+    "postcode": {
+     "checked": true,
+     "enabled": true,
+     "text": "邮编"
+    }
+   },
+   "size": [
+    680,
+    700
+   ],
+   "term_input_placeholder": "输入自定义词条，回车或点「添加」",
+   "term_input_text": "",
+   "terms": [
+    "某某公司",
+    "某某项目"
+   ],
+   "title": "编辑规则"
+  },
+  "tree": {
+   "cls": "RuleEditorDialog",
+   "hidden": true,
+   "layout": {
+    "align": 0,
+    "cls": "QVBoxLayout",
+    "items": [
+     {
+      "cls": "QScrollArea",
+      "content": {
+       "cls": "QWidget",
+       "layout": {
+        "align": 0,
+        "cls": "QVBoxLayout",
+        "items": [
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "编辑规则"
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "改完点「应用」后会按新规则重算预览清单；手工清单另存到 user_keep.txt（旧 Tk 同样读取）。",
+          "wordWrap": true
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "模式"
+           },
+           {
+            "cls": "Select",
+            "items": [
+             "仅标注（不改原文，只标出）",
+             "仅主体（只换姓名/单位/地址，号码保留）",
+             "轻度（只脱号码类的硬指标）",
+             "标准（推荐）",
+             "最严（标准 + 邮编等弱特征）",
+             "自定义（规则与机构开关由你勾）"
+            ]
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 8
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "规则开关全部放开，勾上的才生效；可另行编辑规则集。",
+          "wordWrap": true
+         },
+         {
+          "cls": "Divider",
+          "objectName": "Divider",
+          "sizes": {
+           "maxH": 1,
+           "minH": 1
+          }
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "规则开关"
+           },
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "灰显 = 当前模式不生效；自定义模式下全部可勾"
+           },
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 8
+         },
+         {
+          "cls": "QWidget",
+          "layout": {
+           "align": 0,
+           "cls": "QGridLayout",
+           "grid": {
+            "hSpacing": 12,
+            "positions": [
+             [
+              0,
+              0
+             ],
+             [
+              0,
+              1
+             ],
+             [
+              0,
+              2
+             ],
+             [
+              1,
+              0
+             ],
+             [
+              1,
+              1
+             ]
+            ],
+            "vSpacing": 4
+           },
+           "items": [
+            {
+             "checkable": true,
+             "checked": false,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "身份证号"
+            },
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "手机号"
+            },
+            {
+             "checkable": true,
+             "checked": false,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "案号"
+            },
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "邮箱"
+            },
+            {
+             "checkable": true,
+             "checked": true,
+             "cls": "CheckBox",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null
+             },
+             "text": "邮编"
+            }
+           ],
+           "margins": [
+            0,
+            2,
+            0,
+            2
+           ],
+           "spacing": -1
+          },
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "机构"
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "checkable": true,
+            "checked": true,
+            "cls": "CheckBox",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null
+            },
+            "text": "裁判机构/调解组织"
+           },
+           {
+            "checkable": true,
+            "checked": false,
+            "cls": "CheckBox",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null
+            },
+            "text": "其他国家机关"
+           },
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 12
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "默认保留法院/国家机关名称（裁判文书公开要求）；确有需要再勾选。",
+          "wordWrap": true
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "模型辅助"
+         },
+         {
+          "checkable": true,
+          "checked": true,
+          "cls": "CheckBox",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null
+          },
+          "text": "补人名/地址（模型辅助）"
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "用本地 DeTars 模型补规则抓不到的人名/地址（机构不自动脱）；候选需先在「信息脱敏」右栏点「生成候选…」。",
+          "wordWrap": true
+         },
+         {
+          "cls": "Divider",
+          "objectName": "Divider",
+          "sizes": {
+           "maxH": 1,
+           "minH": 1
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "自定义词（按自定义词条强制脱敏）"
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "cls": "Input",
+            "placeholder": "输入自定义词条，回车或点「添加」",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null
+            },
+            "sizes": {
+             "minH": 32
+            }
+           },
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "添加"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 6
+         },
+         {
+          "cls": "QListWidget",
+          "count": 2,
+          "maxHeight": 92,
+          "sizes": {
+           "maxH": 92
+          }
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           },
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "移除选中词"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 8
+         },
+         {
+          "cls": "Divider",
+          "objectName": "Divider",
+          "sizes": {
+           "maxH": 1,
+           "minH": 1
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "手工清单（逐条点名：对所有文件生效）"
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "cls": "Input",
+            "placeholder": "对象（人名 / 单位 / 地址 / 号码）",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null
+            },
+            "sizes": {
+             "minH": 32
+            }
+           },
+           {
+            "cls": "Select",
+            "items": [
+             "自动处理",
+             "自动编号脱敏",
+             "保留不动",
+             "换成我写的字",
+             "隐去（██）"
+            ]
+           },
+           {
+            "cls": "Input",
+            "disabled": true,
+            "placeholder": "替换词（仅「换成我写的字」）",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null
+            },
+            "sizes": {
+             "minH": 32
+            }
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 6
+         },
+         {
+          "align": 0,
+          "cls": "QHBoxLayout",
+          "items": [
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "加入清单"
+           },
+           {
+            "cls": "AppButton",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'_q_stylesheet_minh'": null,
+             "b'variant'": null
+            },
+            "sizes": {
+             "minH": 32
+            },
+            "text": "移除选中"
+           },
+           {
+            "spacer": [
+             0,
+             0
+            ]
+           },
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "text": "「自动处理」= 从清单移除；其余动作弹窗确认后立即重算预览。"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 6
+         },
+         {
+          "cls": "QListWidget",
+          "count": 2,
+          "maxHeight": 110,
+          "sizes": {
+           "maxH": 110
+          }
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "text": "提示：在预览窗/预览区右键疑似条或对照行，也能直接设为保留/隐去/自定义代号。",
+          "wordWrap": true
+         },
+         {
+          "spacer": [
+           0,
+           0
+          ]
+         }
+        ],
+        "margins": [
+         18,
+         14,
+         18,
+         12
+        ],
+        "spacing": 8
+       },
+       "props": {
+        "b'_q_styleSheetWidgetFont'": null
+       }
+      },
+      "frameShape": "NoFrame",
+      "widgetResizable": true
+     },
+     {
+      "cls": "QWidget",
+      "layout": {
+       "align": 0,
+       "cls": "QVBoxLayout",
+       "items": [
+        {
+         "align": 0,
+         "cls": "QHBoxLayout",
+         "items": [
+          {
+           "spacer": [
+            0,
+            0
+           ]
+          },
+          {
+           "cls": "AppButton",
+           "props": {
+            "b'variant'": null
+           },
+           "text": "取消"
+          },
+          {
+           "cls": "AppButton",
+           "props": {
+            "b'variant'": null
+           },
+           "text": "应用"
+          }
+         ],
+         "margins": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "spacing": 8
+        }
+       ],
+       "margins": [
+        18,
+        8,
+        18,
+        12
+       ],
+       "spacing": 6
+      }
+     }
+    ],
+    "margins": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spacing": 0
+   },
+   "objectName": "ModalDialog",
+   "sizes": {
+    "minH": 520,
+    "minW": 580
+   }
+  }
+ }
+}

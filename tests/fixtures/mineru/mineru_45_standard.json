@@ -1,0 +1,108 @@
+{
+  "metadata": {
+    "file_suffix": "pdf",
+    "producer": {"name": "mineru", "version": "4.5.3"},
+    "document": {
+      "created_at": "2026-01-01T00:00:00+00:00",
+      "creator_application": "",
+      "producer_application": "",
+      "page_count": 2,
+      "page_count_kind": "exact"
+    }
+  },
+  "extensions": {
+    "mineru": {"tier": "standard", "parse_mode": "ocr"},
+    "docvortex_layout": {
+      "version": 1,
+      "pages": [
+        {"page_idx": 0, "width_pt": 595, "height_pt": 842},
+        {"page_idx": 1, "width_pt": 595, "height_pt": 842}
+      ]
+    }
+  },
+  "pages": [
+    {
+      "page_idx": 0,
+      "blocks": [
+        {
+          "type": "header",
+          "index": 0,
+          "bbox": [0.1, 0.03, 0.9, 0.07],
+          "content": [{"type": "text", "content": "某某公司往来函件（节选）"}]
+        },
+        {
+          "type": "paragraph_title",
+          "index": 1,
+          "level": 2,
+          "bbox": [0.1, 0.1, 0.9, 0.16],
+          "content": [{"type": "text", "content": "一、对账明细"}]
+        },
+        {
+          "type": "text",
+          "index": 2,
+          "bbox": [0.1, 0.18, 0.9, 0.26],
+          "content": [
+            {"type": "text", "content": "截至本期，乙方尚欠款项合计 "},
+            {"type": "hyperlink", "content": "详见附表"},
+            {"type": "equation_inline", "content": "x=120000"}
+          ]
+        },
+        {
+          "type": "table",
+          "index": 3,
+          "continues_prev": true,
+          "bbox": [0.1, 0.3, 0.9, 0.58],
+          "content": [
+            {"type": "table_caption", "content": "表 1 往来对账表（续）"},
+            {"type": "table_body", "content": "<table><tr><td>项目</td><td>金额</td></tr><tr><td>货款</td><td>120000</td></tr><tr><td>违约金</td><td>35000</td></tr></table>"},
+            {"type": "table_footnote", "content": "注：金额单位为元。"}
+          ]
+        },
+        {
+          "type": "page_footnote",
+          "index": 4,
+          "bbox": [0.1, 0.62, 0.9, 0.66],
+          "content": [{"type": "text", "content": "本页核对人：周某甲，电话 13900005678。"}]
+        },
+        {
+          "type": "page_number",
+          "index": 5,
+          "bbox": [0.48, 0.94, 0.52, 0.97],
+          "content": [{"type": "text", "content": "1"}]
+        },
+        {
+          "type": "footer",
+          "index": 6,
+          "bbox": [0.1, 0.97, 0.9, 0.99],
+          "content": [{"type": "text", "content": "内部资料"}]
+        }
+      ]
+    },
+    {
+      "page_idx": 1,
+      "blocks": [
+        {
+          "type": "chart",
+          "index": 0,
+          "bbox": [0.1, 0.1, 0.6, 0.4],
+          "content": [{"type": "chart_body", "content": "<chart alt=\"回款趋势\"></chart>"}]
+        },
+        {
+          "type": "aside_text",
+          "index": 1,
+          "bbox": [0.65, 0.1, 0.9, 0.3],
+          "content": [{"type": "text", "content": "旁注：周某甲负责本表复核。"}]
+        },
+        {
+          "type": "text",
+          "index": 2,
+          "bbox": [0.1, 0.45, 0.9, 0.55],
+          "content": [{"type": "text", "content": "附：双方确认无其他争议。"}]
+        }
+      ]
+    }
+  ],
+  "is_full_document": true,
+  "schema": "docvortex.middle",
+  "schema_version": "2.0"
+}

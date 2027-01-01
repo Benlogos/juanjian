@@ -1,0 +1,16 @@
+{
+  "repo": "DeTars/DeTars-PII",
+  "revision": "26496c8f4547bf168d0b37d8ce23503168092f99",
+  "files": {
+    "config.json": "ed42506516ef0e4f53be8bbc848396a939320c65c0eebc7d547c1e0239de6e56",
+    "manifest.json": "f6e0287087765bf87c61ebf465a55cbd7269d49fe754db1a93d22e68019cbd82",
+    "encoder.onnx": "b375b72eb596101e15e96eee7bc686d89e5efbdebd6b8e06a019295b8783de88",
+    "encoder.onnx.data": "57d6d18a9ea7f9ec1ce07215407c7610ffbd85f7ee856a51f6baf1549ac62afe",
+    "heads.npz": "61fc8366b437ffb9a63a2b06b6d3ffe1c1126627fdbb93b4078eaf9f84ac36ba",
+    "spm.identity.model": "f1da0253a36b57a8706698973e4b67c63e1ace308adb7f1d10914474ef02dbae",
+    "prompt.json": "9699ba66705386842141e2c02c45cea911de480162af39eaf39ad9616f60ece5",
+    "prompt.multilingual.json": "5cabb00f0a38afb0d83d4522d9f5002dd5740cae30436b360d7f0f9dd79d2fb5",
+    "LICENSE.md": "bdaca7929644efd1850b7be7753a511454ae497c050bf5f02934c840cc12ff14",
+    "build-receipt.json": "ec2a8c9da01176e4dc67260eb7de51ea88d2cb2d3d3b9d2b270754526a41fc40"
+  }
+}

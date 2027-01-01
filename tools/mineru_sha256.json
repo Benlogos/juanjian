@@ -1,0 +1,43 @@
+{
+  "component": "MinerU",
+  "version": "4.5.3",
+  "root": "home/models",
+  "files": {
+    "MinerU-4.5_models_onnx/Layout/PP-DocLayoutV4/inference.onnx": "47e158c877ba082674a00463e01a52aa84917f3ba5a2c77731688c85eb4b6e75",
+    "MinerU-4.5_models_onnx/Layout/PP-DocLayoutV4/inference.yml": "12073ce49d0f7c96fc5ad5ebda2098267913b6b4a21fe453a9085765034ee408",
+    "MinerU-4.5_models_onnx/MFR/pp_formulanet_plus_m_lite/graphs.zip": "531ad1c92aaa1fa84f7f0f30f5344bed5b085e021354a3fd73241b350162857d",
+    "MinerU-4.5_models_onnx/MFR/pp_formulanet_plus_m_lite/weights.data": "1a06e1d27c810ffece90908b51af070c5ee066280cc970939d62a7c00a3893dd",
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_det_infer.onnx": "d73e0058b7a8086bbd57f3d10b8bcd4ff95363f67e06e2762b5e814fe9c9410e",
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_det_inference.yml": "ec3a7a04155cfe4393d1cdac866da47cbfafc7f2ee202d684d04d281f80427c6",
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_rec_infer.onnx": "5435fd747c9e0efe15a96d0b378d5bd157e9492ed8fd80edf08f30d02fa24634",
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_rec_inference.yml": "c0541b06832948d7d3052e9ac6b572c6063d79ecd800493f4ec14d1b901c16d7",
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_tiny_det_infer.onnx": "193bab7a04fca699a6c82e6abb5b81bdb28177f0abd4062552b04908dafb19f8",
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_tiny_det_inference.yml": "a1fa68ab31e29252936328e728633180908f997023d9eacb81f175e326676554",
+    "MinerU-4.5_models_onnx/OCR/paddleocr/seal_PP-OCRv4_det_infer.onnx": "3e190df84542c2756975febe8f73603b587a23c7f7badfdd3fc8a986540d5bc0",
+    "MinerU-4.5_models_onnx/OCR/paddleocr/seal_PP-OCRv4_det_inference.yml": "e5b8dd5a727602bdd526d9db152cc767bc761198c453460df7c8f7ae59d2ea3c",
+    "MinerU-4.5_models_onnx/Table/unet.onnx": "0ea48d3a17e35ef5c2e498a5e799566073234d39b1079ca21d9f4fafe73c6d20",
+    "MinerU-4.5_models_onnx/Table/LynxTSR/eyes_splitter.onnx": "49fce9ac7aed286352c6590e5e3fd954039b309ada764f92d6a0c49566402198",
+    "MinerU-4.5_models_onnx/Table/LynxTSR/head.onnx": "f1e88cd6255c7083ce0a49fbd0210949686a0be921984e21e5507d9b114103bb",
+    "MinerU2.5-Pro-2605-1.2B-GGUF/MinerU2.5-Pro-2605-1.2B-Q8_0.gguf": "3f3523429c880d675c0330cb3de78240452bc40a961d037e24f91ab8488f03e7",
+    "MinerU2.5-Pro-2605-1.2B-GGUF/mmproj-MinerU2.5-Pro-2605-1.2B-Q8_0.gguf": "b6c08ab50352677f7396af45ee60682f353f55488e26911d8154bfc37514d3f8"
+  },
+  "sizes": {
+    "MinerU-4.5_models_onnx/Layout/PP-DocLayoutV4/inference.onnx": 136832715,
+    "MinerU-4.5_models_onnx/Layout/PP-DocLayoutV4/inference.yml": 1482,
+    "MinerU-4.5_models_onnx/MFR/pp_formulanet_plus_m_lite/graphs.zip": 20678475,
+    "MinerU-4.5_models_onnx/MFR/pp_formulanet_plus_m_lite/weights.data": 181646464,
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_det_infer.onnx": 9880512,
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_det_inference.yml": 1070,
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_rec_infer.onnx": 21159378,
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_small_rec_inference.yml": 150752,
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_tiny_det_infer.onnx": 1780590,
+    "MinerU-4.5_models_onnx/OCR/paddleocr/ch_PP-OCRv6_tiny_det_inference.yml": 1068,
+    "MinerU-4.5_models_onnx/OCR/paddleocr/seal_PP-OCRv4_det_infer.onnx": 4769171,
+    "MinerU-4.5_models_onnx/OCR/paddleocr/seal_PP-OCRv4_det_inference.yml": 711,
+    "MinerU-4.5_models_onnx/Table/unet.onnx": 8335007,
+    "MinerU-4.5_models_onnx/Table/LynxTSR/eyes_splitter.onnx": 43789130,
+    "MinerU-4.5_models_onnx/Table/LynxTSR/head.onnx": 4194299,
+    "MinerU2.5-Pro-2605-1.2B-GGUF/MinerU2.5-Pro-2605-1.2B-Q8_0.gguf": 531066496,
+    "MinerU2.5-Pro-2605-1.2B-GGUF/mmproj-MinerU2.5-Pro-2605-1.2B-Q8_0.gguf": 709409600
+  }
+}

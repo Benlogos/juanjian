@@ -1,0 +1,79 @@
+{
+  "metadata": {
+    "file_suffix": "pdf",
+    "producer": {"name": "mineru", "version": "4.5.3"},
+    "document": {
+      "created_at": "2026-01-01T00:00:00+00:00",
+      "creator_application": "",
+      "producer_application": "",
+      "page_count": 2,
+      "page_count_kind": "exact"
+    }
+  },
+  "extensions": {
+    "mineru": {"tier": "basic", "parse_mode": "ocr"},
+    "docvortex_layout": {
+      "version": 1,
+      "pages": [
+        {"page_idx": 0, "width_pt": 595, "height_pt": 842},
+        {"page_idx": 1, "width_pt": 842, "height_pt": 595}
+      ]
+    }
+  },
+  "pages": [
+    {
+      "page_idx": 0,
+      "blocks": [
+        {
+          "type": "doc_title",
+          "index": 0,
+          "level": 1,
+          "bbox": [0.1, 0.08, 0.9, 0.14],
+          "content": [{"type": "text", "content": "合同履行情况说明"}]
+        },
+        {
+          "type": "text",
+          "index": 1,
+          "bbox": [0.1, 0.18, 0.9, 0.28],
+          "content": [{"type": "text", "content": "甲方联系人：林某甲，身份证号 110101199001011234，联系电话 13800001234。"}]
+        },
+        {
+          "type": "table",
+          "index": 2,
+          "bbox": [0.1, 0.32, 0.9, 0.56],
+          "content": [
+            {"type": "table_body", "content": "<table><tr><td>序号</td><td>姓名</td><td>金额</td></tr><tr><td>1</td><td>林某甲</td><td>120000</td></tr><tr><td>2</td><td>周某甲</td><td>35000</td></tr></table>"}
+          ]
+        },
+        {
+          "type": "image",
+          "index": 3,
+          "bbox": [0.1, 0.6, 0.5, 0.8],
+          "content": [
+            {"type": "image_body", "index": 0, "bbox": [0.1, 0.6, 0.5, 0.8], "image_path": "images/fake-a.jpg", "content": ""}
+          ]
+        }
+      ]
+    },
+    {
+      "page_idx": 1,
+      "blocks": [
+        {
+          "type": "text",
+          "index": 0,
+          "bbox": [0.05, 0.1, 0.95, 0.22],
+          "content": [{"type": "text", "content": "问：付款期限如何约定？答：自验收之日起三十日内付清全款，逾期按日万分之五计息。"}]
+        },
+        {
+          "type": "text",
+          "index": 1,
+          "bbox": [0.95, 0.3, 0.2, 0.4],
+          "content": [{"type": "text", "content": "（本块 bbox 反转，应被坐标层丢弃，但文本仍参与脱敏/定位）"}]
+        }
+      ]
+    }
+  ],
+  "is_full_document": true,
+  "schema": "docvortex.middle",
+  "schema_version": "2.0"
+}

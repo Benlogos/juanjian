@@ -1,0 +1,188 @@
+# AGENTS.md —— 给 AI 编码代理的安装说明
+
+本仓库是 Windows 桌面工具 **卷见（JuanJian）**：本地卷宗解析（MinerU 4.5.3）+ 信息脱敏
+（规则引擎 + DeTars-PII 模型）+ PDF 打码。仓库里**只有代码**；pip 依赖（~1.3GB，含 Qt 6.12.1 运行库约 220MB）和模型
+（MinerU 4.5 ~1.6GB + DeTars ~954MB）由安装脚本联网下载，不需要把模型放进仓库。
+
+用户说「帮我从 https://github.com/Benlogos/juanjian 读文档并安装这个项目」时，按下面执行。
+
+## 环境要求（先检查）
+
+- Windows 10 / 11 x64，PowerShell 5.1+
+- **不要装进 agent 的沙箱/工作区目录**（如 xxx\default-workspace\...，这类目录默认给 Authenticated Users 写权限，MinerU 的凭据保护会拒绝启动）。建议克隆到 `C:\JuanJian` 或 `D:\JuanJian` 这类普通目录
+- Git（没有 Git 可让用户下 Release 的 Source ZIP 解压）
+- **Python 3.11 x64，必须有**（`mineru 4.5.3` 的元数据要求 `>=3.11,<3.15`，但本项目只在 3.11 上验证过）
+  - 检查：`py -3.11 --version` 或 `python --version`
+  - 没有就装（任选其一，需要能提权 / 用户级安装权限）：
+    - `winget install -e --id Python.Python.3.11`
+    - 或 `uv python install 3.11`，再把那份 `python.exe` 所在目录加进 PATH
+  - 注意：只装了 3.12 不算，install.ps1 会直接退出（这是有意的前置检查）
+- 磁盘 ≥ 10GB；安装期需要联网（PyPI、HuggingFace 或 ModelScope）
+- NVIDIA 独显可选，没有会退回 CPU 跑（慢约 5 倍）
+
+## 安装步骤（PowerShell，仓库根目录）
+
+```powershell
+git clone https://github.com/Benlogos/juanjian.git
+cd juanjian
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+- 全程**不需要交互**；退出码 `0` = 装完且自检全过，非 `0` = 失败（看最后一行 `[install] ...`）
+- 可选参数：`-SkipModels`（模型已下过）、`-Source modelscope`（强制国内源）
+- 耗时：pip 5–10 分钟 + 模型下载（国内网络下 MinerU 走 ModelScope 约 1 分钟，DeTars 要约 1 分钟起）
+- 不要中途 Ctrl+C：DeTars 是按文件下载的，中途停会缺文件（重跑会补齐）
+
+## 验证（必做）
+
+```powershell
+.\env\Scripts\python.exe selfcheck.py
+```
+
+期望：退出码 0，输出包含 `结果：48 项通过，0 项失败`（含 `pip check`、已装 == 依赖锁 / 发布矩阵；加 `--check-hashes` 会再全量校验 2.6GB 模型 SHA-256）。
+装完桌面会有「卷见」快捷方式，`.\卷见.bat` 也能启动界面。
+
+## 常见失败与处理
+
+| 现象 | 处理 |
+|---|---|
+| `没找到 Python 3.11` | 装 3.11 后重跑；确认 `python --version` 是 3.11.x |
+| pip 很慢 / 超时 | 先设镜像再重跑：`$env:PIP_INDEX_URL="https://pypi.tuna.tsinghua.edu.cn/simple"`（install.ps1 已会自动按 默认源→清华→阿里云 重试） |
+| `Failed to build installable wheels ... jieba` | 不是本机路径问题。jieba 只发源码包，pip 要现构建 wheel（还会临时下 setuptools）；多为默认源/构建依赖下载超时。重跑 `install.ps1` 即可（自动换源；已装的会跳过），或先设上面镜像再跑 |
+| HuggingFace 不可达 | 不用管，脚本自动回退 `hf-mirror.com`/ModelScope；或加 `-Source modelscope` |
+| DeTars 下载 502 / 缺文件 | 重跑 `install.ps1`（`make_pii_model.py` 逐文件重试 3 次、齐全才算完） |
+| `selfcheck.py` 有 `[!!]` 项 | 按提示修完重跑；常见是移动过目录后重跑 `install.ps1` 修 `home/config.yaml` |
+| `Credential configuration ... not writable` | 重跑 `install.ps1`（会调用 `fix_acl` 收紧 `home` 目录权限） |
+| 没有网络 / 内网 | 改用离线安装包：`卷见-v0.x-离线安装包.7z`（Release 页/网盘），解压后双击 `安装.bat` |
+
+## 不要做
+
+- 不要把真实卷宗、真实当事人数据提交进仓库（`.gitignore` 已忽略 `eval/` `_backup/` `home/` `output/` 等）
+- 不要把 `env/` `pii-env/` `models/` `home/` `blobs/` `output/` 提交
+- 不要在 agent 里把用户真实卷宗内容贴进公开 issue
+
+## 仓库导览
+
+> 旧 Tk 界面（`mineru_gui.py` / `workbench_ui.py` / `ui_theme.py` / `ui_kit.py` / `tray.py` / `drop_target.py` / `*_ui.py` / `tools/ui_smoke.py`）已于 2026-12-31 退役第二阶段删除；详见 `docs/2026-12-31-tk-retirement-phase2.md`。
+
+| 路径 | 作用 |
+|---|---|
+| `juanjian_app/` | 无头应用服务层（Qt-free/无 Tk）：config/engine/parse/desens/selfcheck/tool_windows/lifecycle/single_instance + manual_rules（手工清单）/detars_service（模型候选）/palette_search（命令面板搜索），Qt 壳与服务层共用 |
+| `ui_qt/` | PySide6/Qt Widgets 展示层（UI 重构 Phase 2 起：theme/icons/widgets/app + `tools/qt_gallery.py`；Phase 3/4 主窗与视图：`main_window.py` / `preview.py` / `history_view.py` / `dialogs.py` / `pdf_redact_dialog.py` / `shortcuts.py`；Phase 5 起工具窗：`entity_review.py` / `ocr_review.py` / `quickfind.py`（三工具窗 + 公共基类 `tool_window_base.py`）） |
+| `mineru_core.py` | MinerU 引擎启停 / 解析 / 进度 / 权限与配置自愈 |
+| `paths.py` | 数据目录解析唯一来源：`MINERU_HOME` 优先，否则 `<MINERU_ROOT>/home` |
+| `fsutil.py` | 文件系统工具：唯一临时名、原子写文本、跨进程文件锁 |
+| `desensitize_core.py` | 脱敏规则引擎（角色映射 + 抽取/替换/自检）；规则层经顶部重导出自 `desens_rules.py`、输出层来自 `desens_report.py` |
+| `desens_rules.py` | 脱敏规则层（`RULES` 规则表 + 校验位函数 + 角色词/锚点/表格词表 + `scan_md_tables`/`scan_table_cols` + `SURNAMES`）；单向依赖，只 import datetime / re，不 import core |
+| `desens_report.py` | 脱敏输出层（说明 / 标注说明 / 映射表生成 + 阻断·范围口径 + 代号括号/类别短名）；单向依赖，只 import datetime，不 import core |
+| `entity_resolution.py` / `case_adapter.py` / `review_controller.py` | 案件级主体归并、出现级改派与复核控制 |
+| `entity_review_qt.py` | 主体复核台 Qt 独立进程入口（参数：`--demo / --md / --registry / --trial-dir / --recall-v2`；旧 Tk 入口已退役） |
+| `review_recall.py` / `review_export.py` | 候选召回与复核导出（主体复核台在 `ui_qt/entity_review.py`） |
+| `ocr_review.py` / `ocr_reader.py` | OCR 原页渲染、连续阅读、表格编辑与校正导出（校阅台在 `ui_qt/ocr_review.py`） |
+| `ocr_review_qt.py` | OCR 图文校阅台 Qt 独立进程入口（`--md --pdf --store --outdir --cache-dir [--layout]`；Qt 版在 `ui_qt/ocr_review.py`） |
+| `ocr_layout.py` | OCR 坐标层：解析结果块级 bbox、校阅元素对齐、原页定位 |
+| `quickfind.py` | 卷宗速查：无文字层扫描 PDF 的检索-定位引擎（切块 / FTS5 / 命中→bbox / 页面缓存）；速查窗口在 `ui_qt/quickfind.py` |
+| `quickfind_qt.py` | 卷宗速查 Qt 独立进程入口（`--dir --pdf --state`；Qt 版在 `ui_qt/quickfind.py`） |
+| `secure_store.py` | 敏感产物保护：Windows DPAPI 透明加解密、兼容明文的读写入口、开关设置 |
+| `page_cache.py` | OCR 校阅页面缓存（原页 PNG）的定位与过期清理 |
+| `redact_scan.py` | 扫描件（无文字层）坐标级打码：块文本检测 + 行框定位 + 兜底告警 |
+| `tests/` | 合成回归测试，不含真实卷宗；`python -m unittest discover -s tests` |
+| `detars_bridge.py` / `detars_cli.py` | DeTars-PII 模型桥接与子进程入口 |
+| `redact_pdf.py` | PDF 打码 |
+| `install.ps1` / `install.bat` | 在线安装（本文件描述的方式） |
+| `tools/install_offline.py` + `安装.bat` | 离线包安装入口 |
+| `tools/detars_smoke.py` | DeTars 兼容与升级冒烟（静态 11 项 + GPU/CPU 合成推理逐条对比） |
+| `tools/pyside6_probe.py` / `tools/qt_gallery.py` | PySide6 最小探针（Phase 0）/ Qt 组件画廊与浅深主题/DPI 截图（Phase 2） |
+| `tools/release_check.py` | 发布前敏感产物检查（`--profile repo` 查仓库 / `--profile package --target DIR` 查发布包） |
+| `tools/secure_migrate.py` | 一键加密历史明文敏感产物 / 清理页面缓存 / 清理速查索引（`--dry-run` 只看不改） |
+| `version.py` / `main.py` | 版本号单一来源 / 单入口（**唯一 Qt 主窗**；旧 Tk 入口已退役，`--ui tk` / `JUANJIAN_UI=tk` / `JUANJIAN_TOOL_UI=tk` 被忽略；Qt 启动失败写 `home/logs/boot_error.log` 并弹提示后退出，不自动回退 Tk；bat、快捷方式、离线安装器统一从这里进） |
+| `tools/static_checks.py` | 零依赖静态门禁（语法编译 + 顶层未使用 import）；CI 另跑 ruff/mypy |
+| `tools/check_sensitive_content.py` | 敏感实体防回归门禁（历史真实实体摘要黑名单 + 身份证/手机/邮箱/案号/16–19 位卡号证号白名单 + HEAD 提交信息；`--history` 扫全历史 patch；只存摘要不存明文；CI static job 运行） |
+| `tools/debt_report.py` | 工程债仪表（只读静态指标：规模/大文件/大函数/大类/`except Exception`/标记/mypy 覆盖）；`--json` / `--top`；基线见 `docs/2026-12-31-engineering-debt-roadmap.md` |
+| `tools/coverage_gate.py` + `tools/coverage_thresholds.json` | 覆盖率棘轮门禁：整体 + 安全关键模块 per-file 下限（只升不降）；`--show` 对照表 / `--tighten` 上调；CI test job 末步执行 |
+| `tools/detars_sha256.json` | DeTars-PII 模型 10 个文件的 SHA-256 校验清单 |
+| `tools/mineru_sha256.json` + `tools/verify_models.py` | MinerU 4.5 模型 17 个文件 SHA-256 清单；`--check mineru|detars|all [--basic]` 按需校验 |
+| `release_matrix.json` + `tools/make_release_matrix.py` | 发布矩阵（版本/Python/直接依赖/锁与清单 SHA-256/provider）；`--check` 已装==矩阵、`--check-files` 静态 |
+| `tools/make_hashed_locks.py` | 生成/校验 hashed lock（查 PyPI JSON 元数据，不下载包体） |
+| `requirements-*.lock.txt` | 带 `--hash` 的完整依赖锁（`tools/make_hashed_locks.py` 生成；`pip install --require-hashes -r` 可复现） |
+| `tools/eval_identity.py` | 多案件身份级评测（合成案件基线；分裂率 / 误并率 / 跨文件代号一致率 / 增量复核稳定率） |
+| `selfcheck.py` | 48 项安装自检（含 `pip check`、已装 == 锁 / 矩阵；`--check-hashes` 全量模型校验） |
+| `docs/2026-12-27-28-session-retrospective.md` | 2026-12-27~28 工作复盘：踩坑经验、残留问题与上手清单 |
+| `docs/2026-12-28-p1-session-retrospective.md` | P1 收口复盘：经验、踩坑、边界与下个 session 接手顺序 |
+| `docs/2026-12-28-p1-ocr-quality-review-convenience.md` | OCR 校阅质量线索（表格结构校验/双读一致性）与复核台/校阅台便利性增强 |
+| `docs/2026-12-28-p1-scan-redaction-closeout.md` | 扫描件打码收口：长数字唯一窗口、二次读法、页级方向与缓存、未解析引导 |
+| `docs/2026-12-28-p1-sensitive-artifacts-dpapi.md` | 敏感产物 DPAPI 加密、页面缓存清理与导出提醒的交付与边界 |
+| `docs/v0.9.0-quickfind-2026-12-29.md` | v0.9.0 交付：卷宗速查（第 4 个工具，含多页真实卷验收）+ 更名「卷见」 |
+| `docs/2026-12-29-p2-session-report.md` | P2 工程任务（原生扩展点 / 操作记录 / 命令面板 / 快捷键与检查器 / ui_smoke / DeTars GPU / 状态回传 / 暗色主题 / 速查 v1.1 / 真实多案评测与补强）|
+| `docs/2026-12-29-v0.9.1-p2-eval-improvements.md` | v0.9.1 改进报告：P2 变更、真实多案评测口径与前后对比 |
+| `docs/2026-12-29-v0.9.1-handoff.md` | v0.9.1 接手文档：状态、验证命令、评测集使用、发布流程、踩坑与下一步 |
+| `docs/2026-12-29-code-review.md` | 跨 harness 独立只读代码审查报告（基线 05715cf）：8 条 P1 + P2 主题 + 质量项 |
+| `docs/2026-12-29-v0.9.2-roadmap.md` | **后续改进路线（整合版主清单）**：审查问题 × 既有待办 → B0 止血 / B1 安全与生命周期 / B2 工程护栏 / B3 好用与能力待办 + 待拍板决策 |
+| `docs/2026-12-29-b0-hotfix.md` | B0 止血批交付报告：导出闸门与条件口径、残留自检修正、OCR 自动提交、路径/冒烟隔离、明文清理与 `release_check` |
+| `docs/2026-12-29-b1-lifecycle.md` | B1 安全与生命周期批交付报告：打码覆盖与流式、引擎看门狗、速查隔离与排序、关闭协议与托盘、多进程锁、DPAPI 边界 |
+| `docs/2026-12-29-b2-guardrails.md` | B2 工程护栏批交付报告：单入口与异步代际、静态门禁与测试静音、版本/依赖锁/模型 hash、安装 allowlist 与备份 |
+| `docs/2026-12-29-v0.10.0-release-notes.md` | **v0.10.0 发布说明**：版本内容（B0/B1/B2/B3-1~8）、验证快照、产物与校验值、已知边界 |
+| `docs/2026-12-29-b3-7-titlebar.md` | B3-7 自绘标题栏：`ui_theme.TitledToplevel`（拖动/缩放/自绘关闭）+ 9 个弹窗接入；收编不做 |
+| `docs/2026-12-29-b3-6-identity-candidates.md` | B3-6 机构候选规则补强：同文书共现的同后缀高相似 / OCR 残本包含，多案前后对比（误并仍 0） |
+| `docs/2026-12-29-b3-4-scan-concurrency.md` | B3-4 扫描多页并发真卷实测（1.93×，逐条一致）；行列带/字符级置信度边界 |
+| `docs/2026-12-29-b3-batch-report.md` | B3 交付报告（B3-1 可访问性/DPI/对比度/主题即时重绘、B3-2 体验细节、B3-3 速查 v1.2、B3-5 DeTars 深化；B3-4/6/7 评估记录） |
+| `docs/detars-compat.md` | DeTars-PII 兼容矩阵与升级冒烟（GPU 主环境 + pii site-packages 跨 venv、`tools/detars_smoke.py`） |
+| `docs/dependency-policy.md` | 依赖治理与升级通道（B3-8）：分层、发布锁 vs 升级通道、一次只升一个组件的门禁、回滚、契约 |
+| `docs/2026-12-29-b3-8-dependency-governance.md` | B3-8 依赖治理批交付报告：hashed lock / 发布矩阵 / 模型 hash 清单 / MinerU JSON 契约 fixture / pip check |
+| `docs/2026-12-29-session-handoff.md` | **本 session 交接文档**：审查整合→换证→B0/B1/B2 全貌、未 push 提交清单、遗留边界、B3 下一步（含依赖治理 B3-8）与发版收口清单 |
+| `docs/v0.85-changelog-and-backlog-2026-12-28.md` | v0.85 更新日志、工作总结、后续工程任务 |
+| `docs/v0.8.0-workbench-ui-2026-12-28.md` | 工作台界面重构交付、验证与边界 |
+| `docs/v0.7.0-ocr-layout-scan-redaction-2026-12-27.md` | 坐标层/扫描件打码验收、架构边界与后续计划 |
+| `docs/v0.6.0-review-workbenches-2026-12-27.md` | 主体复核/OCR校阅验收、架构边界与后续计划 |
+| `docs/ui-review-2026-12-25.md` | 界面评审 + 设计 token |
+| `docs/2026-12-30-ui-refactor-phase4-views-and-dialogs.md` | UI 重构 Phase 4（上）：脱敏富文本预览/规则抽屉/操作记录页/输出目录与隐私缓存/快捷键/关于/工具入口/PDF 打码；验证与剩余项 |
+| `docs/2026-12-30-ui-refactor-phase4b-manual-search-state.md` | UI 重构 Phase 4（下）：逐条点名/手工清单、模型辅助、命令面板正文搜索、工作现场恢复与窗口尺寸、引擎启停；512 tests 全绿 |
+| `docs/2026-12-30-ui-refactor-phase5-1-entity-review.md` | UI 重构 Phase 5（一）：主体复核台迁 Qt（`ui_qt/entity_review.py` + `entity_review_qt.py`，回退 `JUANJIAN_TOOL_UI=tk`）；524 tests 全绿与剩余两工具窗清单 |
+| `docs/2026-12-30-ui-refactor-phase5-2-ocr-review.md` | UI 重构 Phase 5（二）：OCR 图文校阅台迁 Qt（`ui_qt/ocr_review.py` + `ocr_review_qt.py`，回退 `JUANJIAN_TOOL_UI=tk`）；修掉旧 Tk 启动阅读区空白与 QScrollArea 滚动范围不更新；556 tests 全绿 |
+| `docs/2026-12-30-ui-refactor-phase5-3-quickfind.md` | UI 重构 Phase 5（三 / 收尾）：卷宗速查迁 Qt（`ui_qt/quickfind.py` + `quickfind_qt.py`，三栏检索/原页框选/独立对比窗/校正稿原地编辑/带框截图，回退 `JUANJIAN_TOOL_UI=tk`）；586 tests 全绿，Phase 5 三工具窗全部完成 |
+| `docs/2026-12-30-v0.11.0-release-notes.md` | **v0.11.0 发布说明**：UI 重构 Phase 0~6（Qt 主界面 + 三工具窗迁 Qt、默认 Qt 入口、旧 Tk 回退保留）、Qt 内含第三方组件归档、验证快照、产物与校验值 |
+| `docs/2026-12-30-ui-refactor-phase6-release.md` | UI 重构 Phase 6 交付报告：v0.11.0 发版收口（Qt 内含组件逐项归档、离线安装/便携 env 验证、升版/矩阵/发布目录/离线包/push） |
+| `docs/2026-12-30-v0.11.0-ui-refactor-retrospective.md` | **本次复盘**：UI 重构 Phase 0~6 与 v0.11.0 发布全貌（时间线/量化结果/可复用做法/踩坑根因/不足/后续优化方向） |
+| `docs/2026-12-30-session-handoff-phase4-5.md` | **最新交接**：本 session 复盘（Phase 4 上/下 + Phase 5 一）、验证基线、踩坑、剩余 OCR 校阅台 / 卷宗速查两窗迁移要点与 Phase 6 待办 |
+| `docs/2026-12-30-session-handoff-ui-refactor.md` | 2026-12-30 交接（真实测试修复 + UI 重构 Phase 0~3，含下一步 Phase 4 清单） |
+| `docs/2026-12-30-code-review-2-assessment.md` | **第二轮审查评析与改进路线**：11 条 P1 复跑结论/与报告修法分歧（P1-1/2/3/6）/已做与剩余（P2/P3、CI、许可、Tk 退役） |
+| `docs/2026-12-30-ci-test-job-and-quickfind-refresh-fix.md` | CI 护栏（新增 test job + `tools/test_runner.py` 全量单测/ResourceWarning 门禁 + static_checks/锁校验加强 + 清 16 条 ResourceWarning）+ 速查「刷新」真重建索引（修编辑校正稿保存死循环） |
+| `docs/2026-12-30-quickfind-main-split-and-qt-smoke.md` | 速查三栏改可拖分栏（默认摘录:原页 = 1:1，比例持久化）+ `tools/qt_smoke.py`（Qt 主窗/三工具窗离屏真事件循环冒烟，37 项） |
+| `docs/2026-12-30-core-p2-batch.md` | core P2 批次：DeTars 续跑校验（md 哈希/段数/part 行数）、只读卷宗回退缓存清理/purge、一次性 CLI 子命令不认引擎、OCR 缓存键带 scale+LRU、TrialRecorder 写失败不阻断、迁移加锁、质量线索线程渲染加锁 |
+| `docs/2026-12-30-user-fixes-canonical-guide-sidebar.md` | 用户反馈 5 项：主写法允许括号/字母数字（修裁剪对话框点确定无效）、关于页作者与 GitHub 链接、侧栏「其他」贴底、右上角菜单「操作指南」弹窗、品牌副标题改版本号；DeTars 明文候选/断点暂不改（待研究） |
+| `docs/2026-12-30-session-handoff-review2-round.md` | **最新交接（19:15–22:10）**：第二轮审查处理全记录——10 提交/629 tests/qt_smoke 37/关键口径/踩坑/待处理（push·v0.11.1·Qt P2·许可·Tk 退役）/下个 session 接手顺序 |
+| `docs/2026-12-30-qt-p2-polish-and-license-audit.md` | 第二轮审查 P2 交互补丁批 + 许可口径对齐：hover 对比度/主题跟随/键盘可达/对话框释放/脱敏开关锁定与预览重算/速查拖拽平移·进度卡泄漏·代际·锁·分页文案/Qt 归档计数更正与 DLL 清单（646 tests） |
+| `docs/2026-12-30-v0.11.1-release-notes.md` | **v0.11.1 发布说明（补丁版）**：v0.11.0 之后第二轮审查 P1/P2、用户反馈 5 项、CI/Qt 冒烟护栏、许可口径对齐；验证快照与产物校验 |
+| `docs/2026-12-31-license-archive-and-p2-leftovers.md` | v0.11.1 后收口：Qt qtdeclarative/qttools/qtlottie 归属归档（106 条/169 文件）、主体复核保存/恢复后台化、脱敏成组提交+重跑唯一名、static_checks TYPE_CHECKING、真实多案评测复跑（652 tests） |
+| `docs/2026-12-31-tool-window-base.md` | 三工具窗公共基类 `ToolWindowBase`：轮询/生命周期清理/状态栏/剪贴板/忙碌等待窗/主题回调统一（三窗删重复 195 行，657 tests） |
+| `docs/2026-12-31-tk-retirement-phase1.md` | 旧 Tk 退役第一阶段：保留代码、`main.py` 唯一 Qt 入口（`--ui tk`/`JUANJIAN_UI`/`JUANJIAN_TOOL_UI` 忽略、启动失败不再回退 Tk 改为日志+弹窗+退出 1）、主窗/安装器不再拉起 Tk、提示与文档同步（657 tests） |
+| `docs/2026-12-31-security-boundaries-detars-and-user-keep.md` | 安全边界：DeTars 候选/断点 DPAPI 透明加密（候选/进度整文件、part 逐行 `JJENC1:`、旧明文兼容、迁移工具支持）+ `user_keep.txt` 默认明文可选加密（独立开关 `encrypt_user_keep` + 隐私对话框即时转换，664 tests） |
+| `docs/2026-12-31-code-review-2-special-report.md` | **第二轮代码评审专项整改报告**：11 条 P1 逐条「怎么改/为什么」、P2/P3 主题汇总、与审查建议的分歧取舍、验证证据链、当前项目状态自我评价（8.3/10）与后续优先级 |
+| `docs/2026-12-31-session-handoff.md` | 2026-12-31 上午交接：v0.11.1 发布 + 6 个未 push 提交（剩余收口/公共基类/Tk 退役/安全边界/专项报告）、并行未提交图标改动提醒、关键口径、待办与接手顺序（664 tests 基线） |
+| `docs/2026-12-31-session-handoff-pm.md` | 2026-12-31 下午交接：v0.11.2 发布收口（tag `2358806`、离线包 2,753,407,229 B、CI 双绿）+ 旧 Tk 退役第二阶段（`6c3a833` 删除旧 Tk 源码/测试，484 tests、selfcheck 48、static 125）+ 待办（发 v0.11.3） |
+| `docs/2026-12-31-v0.11.3-release-notes.md` | **v0.11.3 发布说明（旧 Tk 退役收口版）**：删除旧 Tk 源码 10 文件与纯 Tk 测试 11 文件（180 用例）、混合测试去 Tk 用例保留核心逻辑、selfcheck 48 / 测试 484 / static 125；验证快照与产物校验 |
+| `docs/2026-12-31-engineering-debt-roadmap.md` | **工程债优化路线图（偿债框架 v1.0）**：债务盘点基线（规模/覆盖率 78%/mypy 3/except Exception 423/大函数 28）、度量→分级→还款→防新增+棘轮四步闭环、P0–P5 分期路线图、指标看板与治理节奏 |
+| `docs/2026-12-31-p0-coverage-ci.md` | **P0 基座（二）coverage 接入 CI**：`test_runner.py --coverage`、CI test job 输出 `coverage report`（`fail_under=0`）、pyproject omit 过滤 shiboken 虚拟源（pyscript/signature_bootstrap/shibokensupport）、`tests/test_test_runner.py`（492 tests、78%） |
+| `docs/2026-12-31-p1-mypy-juanjian-app.md` | **P1 第一批 mypy 扩到服务层**：`[tool.mypy].files` 3 → 15（`juanjian_app/` 12 模块）+ `juanjian_app.*` 严格模式；修 5 处类型；棘轮测试；mypy 0 错 / 493 tests |
+| `docs/2026-12-31-p1-coverage-ratchet.md` | **P1 第二批覆盖率棘轮**：`tools/coverage_gate.py` + `tools/coverage_thresholds.json`（overall 79；secure_store 90 / review_export 88 / entity_resolution 92 / quickfind 89；`--tighten` 只升不降）；omit 7 个入口脚本（口径 79.65%）；CI 加门禁步；498 tests |
+| `docs/2026-12-31-p1-ruff-rules.md` | **P1 第三批 ruff 扩规则**：`select = ["E","W","B","F"]` + `tests/*` 忽略 E402；清 145 条 E/W/B + 2 条 F821（`ocr_reader` 漏 `Optional`）；B905/B023/B904/B008 等逐项；**P1 三项全部完成**；499 tests |
+| `docs/2026-12-31-p2-extract-entities-split.md` | **P2 第一批拆 `extract_entities`**：426 → 37 行；`_EntityBag` + `_cut_addr` + 5 个通道函数（均 ≤91 行）；特征测试 18 条快照 + 真实集数十 md/数千实体改前后一致；≥200 行函数 7→6；501 tests |
+| `docs/2026-12-31-p2-scan-plan-split.md` | **P2 第二批拆 `scan_plan`**：254 → 29 行；`_ScanPlanner`（12 方法，全 ≤35 行）+ `_fill_page_px` / `_plan_coverage` / `_lines_inside`；特征测试 12 场景快照 + 原实现/拆分后输出逐字相等；覆盖率 79.65% → 80.44%（棘轮 79→80）；≥200 行函数 6→5；502 tests |
+| `docs/2026-12-31-p2-theme-build-qss-split.md` | **P2 第三批拆 `build_qss`**：241 → 17 行；按 QSS 注释章节拆 9 个 `_qss_*` 段函数（≤60 行）；特征测试 6 种入参 sha256 + 9 段标题；浅色/深色各 9,296 字节逐字节不变；≥200 行函数 5→4；503 tests |
+| `docs/2026-12-31-p2-build-report-split.md` | **P2 第四批拆 `build_report`**：221 → 30 行；`_ReportBuilder` 11 方法（全 ≤42 行）；特征测试 10 场景说明全文快照（冻结时间）+ 夹具 json；原实现/拆分后逐字相等；≥200 行函数 4→3；505 tests |
+| `docs/2026-12-31-p2-quickfind-build-main-split.md` | **P2 第五批拆 `_build_main`**：211 → 17 行 + `_build_main_left/mid/right`（77/70/50）；特征测试真实 Qt 控件/布局树快照 + 40 属性绑定（夹具 json）；原实现/拆分后逐字相等；≥200 行函数 3→2；506 tests |
+| `docs/2026-12-31-p2-rule-editor-dialog-split.md` | **P2 第六批拆 `RuleEditorDialog.__init__`**：210 → 31 行；`_build_ui` + 6 分区方法 + `_build_footer`（全 ≤38 行）；特征测试 3 组 state 控件树/绑定/同步状态快照（夹具 json）；原实现/拆分后逐字相等；≥200 行函数 3→1；507 tests |
+| `docs/2026-12-31-p2-desensitize-split.md` | **P2 第七批拆 `desensitize`**：207 → 48 行；`_Desensitizer` 9 阶段方法（全 ≤35 行）；特征测试 12 场景 Result 快照（夹具 json）含扩展点调用轨迹；原实现/拆分后逐字相等；**≥200 行函数 1→0（清零）**；508 tests |
+| `docs/2026-12-31-p2-large-file-split-desens-report.md` | **P2 ② 第一刀：输出层拆 `desens_report.py`**：417 行 / 248 stmts（`_ReportBuilder` + `build_report` / `build_map` / 阻断·范围口径）；单向依赖（只 import datetime），core 顶部重导出 13 名字同一对象；`desensitize_core` 4,638 → 4,249 行；新增 `test_desens_report_module`；515 tests |
+| `docs/2026-12-31-p2-large-file-split-desens-rules.md` | **P2 ② 第二刀：规则层拆 `desens_rules.py`**：546 行 / 160 stmts（`RULES` 15 条 + 校验位 + `ROLE_WORDS`/锚点/表格词表 + `scan_md_tables`/`scan_table_cols` + `SURNAMES`）；单向依赖（只 import datetime / re），core 重导出 28 名字同一对象；`desensitize_core` 4,249 → 3,731 行；顺带清理注释残留真实户主名；新增 `test_desens_rules_module`；518 tests |
+| `docs/2026-12-31-quickfind-ingest-ui-storm-fix.md` | **卷宗速查入库 UI 卡死 + 小窗弹跳修复**：清布局先 `hide()` 再摘父、`_drain_queue` 一轮只重建一次、`sha256_file` 按 (路径,大小,mtime) 记忆化、`ocr_review` 同类清理；回归 +6（`IngestUiStormTests` / `ShaCacheTests`） |
+| `docs/2026-12-31-v0.12.0-release-notes.md` | **v0.12.0 发布说明**：隐私重建 Private（门禁/占位名/清理）、工程债 P0/P1 全清、P2 ① ≥200 行清零（7 批）、P2 ② 两刀（`desens_report` / `desens_rules`）、速查卡死修复；验证快照 518 tests / 80.67% / static 142 / 隐私门禁 0；离线包 / 发布目录已于 2027-01-01 重建（校验值见 §3） |
+| `docs/2026-12-31-session-retrospective.md` | **本轮复盘**：v0.11.2/v0.11.3 发布 → 旧 Tk 退场 → 偿债框架与 P0/P1/P2 首战的全量交付表、数字变化、可复用做法、12 条踩坑、不足与自评 |
+| `docs/2026-12-31-session-handoff-night.md` | 2026-12-31 晚间交接（**重建前**，旧历史）；501 tests / coverage 79.65% / mypy 15 / ruff E·W·B·F；v0.11.3 后 7 提交未发版；历史背景参考 |
+| `docs/2026-12-31-session-handoff-late.md` | **最新交接（2027-01-01 更新）**：v0.12.0 已发布（历史二次清理为 3 提交：`4f99e8f` 基线 → `2f45f1e` tag `v0.12.0` → `6e6113b` 复盘）；隐私重建 + 门禁；全天交付（P2 ① 7 批清零 + P2 ② 两刀 + 速查卡死修复）；基线 518 tests / 80.67% / static 142 / 隐私门禁 0；**第一待办＝重建离线包（见任务书）**；其后 P2 ② 第三刀、门禁黑名单补漏、P3/P4/P5 与口径 |
+| `docs/2027-01-01-privacy-incident-retrospective.md` | **2026-12-31 隐私事故复盘与整改报告**（全泛化表述）：触发/问题性质/处置（删库重建 Private、全仓清洗、占位名核验、缓存隔离、历史重建、门禁建设）/根因教训/固化规则/遗留事项（§六.1 离线包重建、§六.2 并行流程门禁） |
+| `docs/2027-01-01-next-session-task-offline-package-rebuild.md` | **下一 session 第一任务书：从干净树重建 v0.12.0 离线安装包 / 发布目录（隐私安全第一）**——只认 `git archive v0.12.0`、零本机数据（`home` 仅 `models`）、便携 Python 3.11.15 重建 env/pii-env、构建后对包本身 `release_check --profile package` + `check_sensitive_content --root` + `7z t` + 解压复验、manifest 不写本机路径、验收清单与坑（**已完成 2027-01-01**，见下行报告） |
+| `docs/2027-01-01-v0.12.0-offline-package-release.md` | **v0.12.0 发布目录 / 离线安装包重建报告（已完成）**：只认 `git archive v0.12.0` 白名单净化；发布目录 31,643 文件 / 3,622,655,075 字节；离线包 2,598,441,445 字节 SHA-256 `7d30b052…6fc89a0`；便携 Python 3.11.15 的 env/pii-env（hash 锁 121/23 包）+ 模型 17+10；`home` 仅 `models`、`tools` 最小集 5 文件、`docs/tests` 等开发面 162 文件不随包；验证：selfcheck 48/48（--check-hashes 49/49）、matrix 一致、qt_smoke 37/37、release_check package 0 项、隐私门禁 85 文件 0 项、7z 解压复验 + 安装器冒烟 48/48 |
+| `docs/2027-01-01-clean-history-rebuild.md` | **2027-01-01 第三轮清理与历史重建**：复核残留占位化（字号/地址/15 位注册号/样本文件名/评测目录拼音名等）+ 真实语料统计指纹定性化（52 文件，仅注释/文档）+ 门禁扩容（164 摘要 + 带标签 15 位注册号规则）+ 历史重建为**单一基线**（tag `v0.12.0`，提交身份 `Benlogos`）；旧 hash 全部作废；旧离线包作废待重打 |
+| `docs/2026-12-31-v0.11.2-release-notes.md` | **v0.11.2 发布说明（v0.11.1 后收口版）**：DeTars 透明加密 / user_keep 可选加密、旧 Tk 退役第一阶段、工具窗公共基类、Qt 归属归档补全（106 条/169 文件）、主体复核后台化、脱敏成组提交、Lucide 图标；验证快照与产物校验 |
+| `docs/2026-12-31-tk-retirement-phase2.md` | 旧 Tk 退役第二阶段（删除）：旧 Tk 源码 10 个文件、纯 Tk 测试 11 个文件、混合测试去 Tk 用例保留核心逻辑、selfcheck 51→48、static_checks 146→125 个 py |

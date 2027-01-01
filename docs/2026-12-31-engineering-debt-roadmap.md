@@ -1,0 +1,235 @@
+# 卷见工程债优化路线图（偿债框架 v1.0）
+
+- 日期：2026-12-31
+- 基线版本：**v0.11.3**（tag `13da63a`，487 tests 时点；覆盖率/结构数字在该 tag 之后采）
+- 性质：**工程治理框架 + 分期计划**（不是一次性整改记录；每版/每季更新、只紧不松）
+- 度量入口：`python tools/debt_report.py`（静态指标，本文件 §1 数字即由它产出）
+
+---
+
+## 0. 摘要（先看这页）
+
+1. **现状判断**：安全/正确性类债务已在两轮独立审查 + CI 双 job 护栏中清偿到较高水平（审查报告自评 8.3/10）；剩下的是**结构性/工程性债务**——计覆盖率、类型覆盖面、模块规模、异常可观测性、性能基准、合规。
+2. **偿债框架 = 度量 → 分级 → 还款 → 防新增** 四步闭环，配一个**棘轮**（阈值只紧不松）。
+3. **度量已落地**：`tools/debt_report.py`（静态快照：规模/大文件/大函数/大类/异常/标记/mypy 覆盖）+ 覆盖率（本轮已测出基线 **78%**，待 CI 接入）。
+4. **分期**：P0 基座（让债看得见）→ P1 门禁纵深 → P2 结构拆分 → P3 健壮性/可观测 → P4 性能基准 → P5 合规/依赖。
+5. **立刻可做**：P0 剩余（coverage 进 CI 只报告不卡阈值）→ P1 mypy 扩面 → P2 top 大函数拆分（先从纯函数开始）。
+
+---
+
+## 1. 债务盘点（基线快照，2026-12-31，v0.11.3）
+
+### 1.1 规模与结构
+
+来源：`tools/debt_report.py`（本文件提交时随带）
+
+| 分组 | 文件 | 行数 |
+|---|---:|---:|
+| 根目录模块（core_root） | 31 | 16,634 |
+| `ui_qt/` | 23 | 14,273 |
+| `juanjian_app/` | 12 | 1,748 |
+| `tools/` | 14 | 3,609 |
+| **生产代码合计** | **80** | **36,264** |
+| `tests/` | 46 | 13,099（测试函数 487） |
+
+**大文件 Top 12**：`desensitize_core.py` 4,504 / `ui_qt/quickfind.py` 3,505 / `ui_qt/main_window.py` 2,899 / `quickfind.py` 1,931 / `ui_qt/ocr_review.py` 1,862 / `ui_qt/entity_review.py` 1,525 / `redact_scan.py` 1,376 / `mineru_core.py` 1,244 / `ui_qt/dialogs.py` 1,042 / `entity_resolution.py` 979 / `redact_pdf.py` 856 / `detars_bridge.py` 719
+
+**大函数**（AST 行跨度）：≥100 行 **28 个**，≥200 行 **7 个**——`desensitize_core.extract_entities`(426) / `redact_scan.scan_plan`(254) / `ui_qt/theme.build_qss`(231) / `desensitize_core.build_report`(221) / `ui_qt/quickfind._build_main`(211) / `ui_qt/dialogs.__init__`(210) / `desensitize_core.desensitize`(207)
+
+**大类**（行/方法数）：`MainWindow` 2,803/136、`QuickFindWindow` 2,336/114、`OcrReviewWindow` 1,610/82、`EntityReviewWindow` 1,224/54、`CompareWindow` 441/33、`PdfRedactDialog` 426/19、`RuleEditorDialog` 349/18、`ReviewController` 339/28
+
+### 1.2 质量门禁现状
+
+| 门禁 | 现状（2026-12-31） | 缺口 |
+|---|---|---|
+| 全量单测 | 484（v0.11.3 tag）/ 487（加 debt_report 测试后），~5.5–6 min，ResourceWarning 0 | 慢测集中无统计；无按模块时长 |
+| 覆盖率 | **78%**（21,693 stmts / 4,824 miss；进程内 run，不含子进程入口） | **未入 CI**、`fail_under=0`、无棘轮；入口脚本 0% 因 subprocess 未统计 |
+| `static_checks.py` | 127 个 `.py` / 0（语法 + 未用 import + TYPE_CHECKING） | — |
+| ruff | 仅 `F401/F841/E9` | 规则窄；未开 E/W/UP/B |
+| mypy | 仅 3 个模块（`paths.py` / `fsutil.py` / `version.py`） | 覆盖面极小（1,748 行的 `juanjian_app/` 都未纳入） |
+| CI | static + test 双 job 全绿；总时长 ~13.4 min | 无覆盖率产物；缺性能基准 |
+
+**覆盖率低分模块（<75%）**：`mineru_core.py` 36%、`detars_cli.py` 33%、`detars_bridge.py` 52%、`make_shortcut.py` 52%、`ocr_review.py` 55%（ocr_review 逻辑层）、`redact_pdf.py` 72%、`ui_qt/main_window.py` 74%、`desensitize_core.py` 75%；入口脚本（`selfcheck.py` / `launcher.py` / `stop_launcher.py` / `make_pii_model.py` / `*_qt.py`）0%（子进程跑，进程内不统计）。
+**高分模块（≥89%）**：`ocr_reader` 93%、`entity_resolution` 92%、`case_adapter` 91%、`quickfind` 90%、`secure_store` 90%、`review_export` 89%、`ocr_layout` 89%、`ui_qt/dialogs` 89%。
+
+### 1.3 健壮性与可观测性
+
+- 生产代码 **`except Exception` = 423**（bare except = 0，良好）。Top：`ui_qt/quickfind.py` 56、`ui_qt/main_window.py` 44、`ui_qt/ocr_review.py` 27、`mineru_core.py` 23、`ui_qt/entity_review.py` 20、`juanjian_app/detars_service.py` 14、`detars_bridge.py` 13、`ui_qt/tool_window_base.py` 13、`ui_qt/dialogs.py` 12。
+- `type: ignore` 24 处；`# noqa` 17 处；注释式 TODO/FIXME/HACK 0 条（管理良好）。
+- 风险不是"数量多"，而是**其中混着"静默吞异常"**：UI 轮询/保存/刷新失败被 `except Exception: pass` 吃掉、无日志无状态提示。需要分类处置（见 P3）。
+
+### 1.4 性能与基准
+
+- **无自动化性能基准**：启动时间、长卷解析/OCR、速查建索引/检索、脱敏吞吐、内存峰值均靠人工抽查（如 v0.10.x 多页并发 OCR 1.93× 只能留在报告里，无法回归对比）。
+- 测试全量 ~5.5 min、CI ~13.4 min（偏慢，慢测集中在真实 PDF/OCR/索引类）。
+
+### 1.5 合规与依赖
+
+- 法务最终确认未做：62 个未加载 Qt6 DLL 仍在包内（已补归属归档未剥离）、LGPL 书面要约至 2029-12-30、MinerU 条款。
+- 依赖治理流程已有（一次只升一个组件、hashed lock、release_matrix、licenses 归档重生成），缺**定期演练**。
+
+---
+
+## 2. 偿债框架（四步闭环 + 棘轮）
+
+```
+ 度量 Measure ──▶ 分级 Classify ──▶ 还款 Repay ──▶ 防新增 Prevent
+      ▲                                                  │
+      └────────────── 棘轮 Ratchet（阈值只紧不松）────────┘
+```
+
+### 2.1 度量（Measure）
+
+- **静态**：`python tools/debt_report.py [--json] [--top N]`（规模/大文件/大函数/大类/except Exception/标记/mypy 覆盖/测试函数数）。**发版前必跑**，快照数字写进发布说明或交接。
+- **动态**（P0 接入 CI）：覆盖率（`coverage run` + `report`，产出总覆盖 + 各模块）、测试时长。口径固定（同一 `--source`、同一 omit），不轻易改，改了要在报告里说明。
+- **基线快照**：§1 即 v0.11.3 基线；之后每版只对比、不改口径。
+
+### 2.2 分级（Classify & Prioritize）
+
+| 类型 | 含义 | 例 | 优先级 |
+|---|---|---|---|
+| **A 安全/正确性** | 会导致数据事故、漏盖/漏脱敏、误导出的 | 导出闸门、水印、DPAPI 边界 | 最高（随发现随修） |
+| **B 杠杆/护栏** | 防止债务再长、让债可见的 | coverage 门禁、mypy 扩面、债务仪表 | 高（先做，收益最大） |
+| **C 结构** | 大文件/大函数/大类的可维护性 | 拆 `extract_entities`、拆主窗 | 中（按"测试锁得住"的前后顺序） |
+| **D 健壮性/可观测** | 吞异常、静默失败、日志 | `except Exception: pass` 分类清理 | 中（随 P2 一起） |
+| **E 效率** | 测试/CI 慢 | 慢测拆分、fixture 复用 | 低（P4） |
+| **F 合规/依赖** | 法务、许可、升级 | 62 DLL 决策、法务确认 | 外部驱动（P5） |
+
+**排序规则**：`A > B > C ≈ D > E > F`；同类内按 **（风险×影响面）/ 改造成本** 排序；**必须"有回归锁"才动结构**（没测试的大函数先补特征测试，再拆）。
+
+### 2.3 还款（Repay）
+
+每批沿用既有铁律，模板固定：
+
+1. **问题**：一句说清在还哪笔债（对应 §1 的哪个数字）
+2. **基线**：同口径量一遍（`debt_report` / `coverage` / 耗时）
+3. **改法**：修根因；不顺手做别的主题
+4. **回归**：新增/复用测试锁住行为（改结构必须行为等价）
+5. **验证**：`static_checks` / `test_runner`（ResourceWarning 0）/ `qt_smoke` / `selfcheck` / `release_check` / `matrix`
+6. **报告**：`docs/<日期>-<主题>.md`；小提交、可回滚
+
+**硬约束**：① 一批一主题，不混改；② 改核心算法先有同口径基线对照；③ 门禁改动必须 CI 真跑一轮（吸取 CI 首跑抓 bug 的教训）；④ 只改测试/工具等低风险项放最后（保持每批可独立验收）。
+
+### 2.4 防新增（Prevent — 棘轮 Ratchet）
+
+- **棘轮**：每次还完一笔，就把门禁阈值往紧调一档，**只紧不松**：
+  - 覆盖率 `fail_under` 上调 / 关键模块 per-file 阈值写死；
+  - `mypy files` 只加不减；`ruff select` 只加不减；
+  - 大文件/大函数阈值（新函数 ≤100 行、新文件 ≤1,000 行、现有大文件"只减不增"）。
+- **不新增债务**：
+  - 新增 `except Exception` 必须带理由（日志/降级注释或进白名单）——否则 static_checks 拦；
+  - 新增模块要进 mypy 名单（P1 之后）；
+  - 新增依赖走既有 hashed lock / matrix / licenses 重生成流程。
+- **发版口径**：每个版本 release notes 附「债务仪表」几行数字（测试数/覆盖率/大文件数/异常数），让趋势可见。
+
+---
+
+## 3. 分期路线图
+
+| 期 | 主题 | 关键动作 | 验收 |
+|---|---|---|---|
+| **P0** | 基座（让债看得见） | ① `tools/debt_report.py` ✅；② coverage 进 `requirements-dev` + CI test job（`test_runner.py --coverage` → `coverage report`，`fail_under=0` 只报告）✅；③ 发版前跑仪表记基线 ✅ | 债务仪表可一条命令出数；CI 日志能看覆盖率 |
+| **P1** | 门禁纵深 | ① mypy：`juanjian_app/` 12 模块入 files（3→15）✅ + `juanjian_app.*` 严格模式（`disallow_untyped_defs`）；② ruff 扩规则 ✅：`select = ["E","W","B","F"]` + `tests/*` 忽略 E402（清 145 条 E/W/B + 2 条 F821）；③ 覆盖率棘轮 ✅：`tools/coverage_gate.py` + `tools/coverage_thresholds.json`（overall 79；secure_store 90 / review_export 88 / entity_resolution 92 / quickfind 89），CI 门禁 + `--tighten` 只升不降；④ 入口脚本显式 omit ✅（7 个，513 stmts，注释写明理由；整体口径 77.76% → 79.65%） | mypy 15 模块 0 错 ✅；ruff 新规则 0 ✅；覆盖率 ≥80%（新口径）且不降（79.65%，阈值 79）✅ |
+| **P2** | 结构拆分 | ① 大函数：**≥200 行已清零（7 → 0）✅**——已拆 `extract_entities`（426 → 37）、`scan_plan`（254 → 29）、`build_qss`（241 → 17）、`build_report`（221 → 30）、`_build_main`（211 → 17）、`RuleEditorDialog.__init__`（210 → 31）与 `desensitize`（207 → 48；`_Desensitizer` 9 阶段方法 9–35 行）；≥100 行剩 21 个，接续 `mineru_core.parse_file`(186) → `tools/qt_gallery._build`(180) → `detars_cli.main`(167) → `review_export.export_case`(158) → `ui_qt/entity_review._build_ui`(156) → `quickfind.locate_hit`(150)…；② 大文件按职责拆模块：**已出两刀 ✅**——第一刀输出层 `desens_report.py`（417 行，core 4,638 → 4,249）；第二刀规则层 `desens_rules.py`（546 行：`RULES`/校验位/`ROLE_WORDS`/锚点与表格词表/表格列扫描/`SURNAMES`，core 4,249 → 3,731 行）；两刀均 core 顶部重导出（同一对象）、单向依赖（子模块只 import stdlib）；后续候选 `desensitize_core` 抽取层/自检层/替换层、`ui_qt/quickfind.py`（3,544，等并行会话收口）、`ui_qt/main_window.py`（2,920）、`quickfind.py`（1,957）、`ui_qt/ocr_review.py`（1,875）；③ 新阈值门禁上线 | ≥200 行函数 0 ✅；最大文件 ≤3,000 行（3 月）/ ≤2,000 行（6–12 月）；行为回归全绿 |
+| **P3** | 健壮性/可观测 | ① `except Exception` 分类：**边界兜底(保留+日志)** / **真吞异常(改窄/加日志)** / **预期失败(注释豁免)**，优先 `ui_qt`（56+44+27+20=147 条）与 `mineru_core`；② 统一错误日志路径/轮转；③ 关键路径失败可见（状态栏/日志） | 423 → ≤250；无静默 `pass`（豁免须注记） |
+| **P4** | 性能基准 | ① `tools/perf_bench.py`：启动时间、解析/OCR（多页样本可选/合成 PDF 兜底）、速查建索引/检索、脱敏吞吐、内存峰值；② 记录基线并写入 `docs/`；③ 测试时长治理（最慢模块排查，目标全量 ≤4 min、CI ≤10 min） | 基准可复跑、有基线；测试时长下降 |
+| **P5** | 合规/依赖 | ① 法务确认（62 DLL、LGPL、MinerU）；② 依赖升级演练（一次一组件）；③ 年度许可快照/再生成 | 法务结论落地；升级演练有记录 |
+
+---
+
+## 4. 指标看板与目标
+
+| 指标 | 基线（2026-12-31） | 3 个月目标 | 6–12 个月目标 | 度量 |
+|---|---:|---:|---:|---|
+| 覆盖率（进程内） | 78% | ≥82% | ≥88% | coverage |
+| 覆盖率（安全关键模块） | 90/89/92（secure_store/review_export/entity_resolution） | 不降 | ≥95% | coverage per-file |
+| mypy 模块数 | 3 | 15（juanjian_app 全覆盖） | ≥30（+核心） | `[tool.mypy].files` |
+| ruff 规则组 | F401/F841/E9 | +E/W | +B/UP（按需） | pyproject |
+| `except Exception` | 423 | ≤350 | ≤250 | debt_report |
+| 静默 `pass` 异常 | 待分类（P3 起） | 全部分类 | 0 未注记 | debt_report/grep |
+| ≥200 行函数 | 7 | 3 | 0 | debt_report |
+| ≥100 行函数 | 28 | ≤20 | ≤10 | debt_report |
+| 最大文件 | 4,504 行 | ≤3,000 | ≤2,000 | debt_report |
+| 全量测试时长 | ~5.5 min | ≤5 min | ≤4 min | test_runner |
+| CI 总时长 | ~13.4 min | ≤12 min | ≤10 min | GitHub Actions |
+| 新增未注记 `except Exception` | — | 0 | 0 | 棘轮/static_checks |
+| 性能基准 | 无 | 有（P4） | 每版对比 | perf_bench |
+| 法务确认 | 未做 | 有结论 | 关闭 | 法务文档 |
+
+---
+
+## 5. 治理与节奏
+
+- **每个版本带 1 个偿债批次**（不超过该版工作量约 1/3），随版发布；大重构（P2 拆文件）独立批次、独立报告。
+- **优先级**：审查/线上发现 > 看板；`A > B > C ≈ D > E > F`。
+- **复盘**：每季/每大版本更新本文件 §1 基线 + §4 看板；口径变了要在报告里说明。
+- **铁律沿用**：先量基线 → 修根因 → 回归锁 → 同口径对照 → 小提交可回滚；真实卷宗/标注不进仓库。
+
+---
+
+## 6. 已交付与下一批
+
+**已交付（Batch 0，2026-12-31）**
+- `tools/debt_report.py`（静态债务仪表，零依赖只读；`--json` / `--top` / `--func-threshold`）
+- `tests/test_debt_report.py`（3 项回归）
+- 基线数字（本文 §1）：覆盖率 78%（本机实测，进程内口径，不含子进程入口）
+- **P0 剩余已交付**（见 `docs/2026-12-31-p0-coverage-ci.md`）：`requirements-dev.txt` 加 `coverage>=7.6,<8.0`；`pyproject.toml` coverage omit 补 shiboken 虚拟源（`*/pyscript`、`*/signature_bootstrap.py`、`*/shibokensupport/*`）；`tools/test_runner.py --coverage`；CI test job 跑 `test_runner.py --coverage` + `coverage report`（`fail_under=0` 只报告）；`.gitignore` 加 `.coverage*` / `htmlcov/`；`tests/test_test_runner.py` 5 项。实测：**492 tests OK**、report **78%**（21,693 stmts / 4,818 miss）
+
+**已交付（Batch 1 / P1 第一批，2026-12-31）**
+- mypy 扩到服务层（见 `docs/2026-12-31-p1-mypy-juanjian-app.md`）：`[tool.mypy].files` 3 → **15**（`juanjian_app/` 12 模块）；`juanjian_app.*` 开 `disallow_untyped_defs`；修 5 处类型问题（`manual_rules.rows` 标注、`lifecycle.request_exit_prompt -> Optional[tuple]`、`persist_close_action` 的 `save_fn: Callable[[dict], Any]`、`detars_service.bridge_module -> Any`）；`test_b2_guardrails` 加棘轮测试（名单只加不减 + 严格 override）；**mypy 0 错 / 15 files**、全量 **493 tests OK**
+
+**已交付（Batch 2 / P1 第二批，2026-12-31）**
+- coverage 棘轮（见 `docs/2026-12-31-p1-coverage-ratchet.md`）：`tools/coverage_gate.py`（overall + 模块 per-file 下限；`--show` 对照表；`--tighten` 只升不降 = max(旧, floor(实际))）+ `tools/coverage_thresholds.json`（overall 79；secure_store 90 / review_export 88 / entity_resolution 92 / quickfind 89）；CI test job 加 `coverage_gate.py --show`；`pyproject.toml` omit 7 个入口脚本（selfcheck / launcher / stop_launcher / make_pii_model / `*_qt.py`，513 stmts，注明理由）→ 口径 77.76% → **79.65%（显示 80%）**；`tests/test_coverage_gate.py` 5 项；**498 tests OK**
+
+**已交付（Batch 3 / P1 第三批，2026-12-31）**
+- ruff 扩规则（见 `docs/2026-12-31-p1-ruff-rules.md`）：`select = ["E", "W", "B", "F"]`（原 F401/F841/E9）+ `per-file-ignores {"tests/*": ["E402"]}`；清 145 条 E/W/B + 2 条 F821（`ocr_reader.py` 漏 `Optional`）：B905 加 `strict=False`、B023 默认参绑定、B904 `from exc`、B008/B026/B007/E501/E702/E741/W291 逐项；**ruff 0 错 / 499 tests OK**。**P1 三项（mypy / coverage 棘轮 / ruff）全部完成。**
+
+**已交付（Batch 4 / P2 第一批，2026-12-31）**
+- 拆 `desensitize_core.extract_entities`（见 `docs/2026-12-31-p2-extract-entities-split.md`）：426 → **37 行**；拆出 `_EntityBag`（86 行，原 `add()` 闭包 + found/order）、`_cut_addr`（91 行，模块级）、`_extract_anchor_channels`(83) / `_extract_org_channels`(29) / `_extract_addr_channels`(41) / `_extract_dict_channels`(43) / `_add_partner_tail_aliases`(12)；**行为等价**（18 条特征快照 + 数十个本地 md / 数千实体改前后完全一致）；特征测试 `tests/test_extract_entities_characterization.py`（2 项 / 18 子用例）；≥200 行函数 **7 → 6**；**501 tests OK**
+
+**已交付（Batch 5 / P2 第二批，2026-12-31）**
+- 拆 `redact_scan.scan_plan`（见 `docs/2026-12-31-p2-scan-plan-split.md`）：254 → **29 行**；拆出模块级 `_fill_page_px`(18) / `_plan_coverage`(33) / `_lines_inside`(6) + 状态类 `_ScanPlanner`（12 方法：`__init__`(27) / `run`(3) / `close`(3) / `meta`(5) / `add_note`(8) / `_blackout_page`(10) / `add_line_hits`(25) / `_plan_block`(33) / `_fallback_block`(14) / `_retry_unmatched`(35) / `_best_direction`(25) / `_second_read`(29)，全 ≤35 行）；**行为等价**（12 场景特征快照 + 原实现备份副本/拆分后输出逐字相等）；特征测试 `tests/test_redact_scan_plan_characterization.py`（1 项 / 12 场景）；**502 tests OK**；覆盖率 79.65% → **80.44%**，棘轮 `--tighten` 79 → **80**；≥200 行函数 **6 → 5**；≥100 行 **27 → 26**。
+
+**已交付（Batch 6 / P2 第三批，2026-12-31）**
+- 拆 `ui_qt/theme.build_qss`（见 `docs/2026-12-31-p2-theme-build-qss-split.md`）：241 → **17 行**；按 QSS 注释章节拆 9 个 `_qss_*` 段函数：`base`(25) / `buttons`(46) / `inputs`(33) / `containers`(20) / `pills`(21) / `progress`(16) / `table`(30) / `scrollbars`(13) / `menus`(60)；**输出逐字节一致**（浅色/深色各 9,296 字节 sha256 不变；7 种入参原实现/拆分后全等）；特征测试 `tests/test_theme_qss_characterization.py`（1 项：6 种入参 len+sha256 + 9 段标题顺序）；**503 tests OK**；≥200 行函数 **5 → 4**；≥100 行 **26 → 25**；覆盖率 80.45%（阈值 80 不变）。
+
+**已交付（Batch 7 / P2 第四批，2026-12-31）**
+- 拆 `desensitize_core.build_report`（见 `docs/2026-12-31-p2-build-report-split.md`）：221 → **30 行**；拆出 `_ReportBuilder` 11 方法：`__init__`(10) / `sec`(9) / `add_header`(23) / `_add_banner`(30) / `add_stats`(20) / `add_self_check`(12) / `_add_residual_check`(42) / `add_kept`(15) / `add_code_table`(22) / `add_page_details`(21) / `add_suspects`(21)（全 ≤42 行）；**输出逐字等价**（10 场景说明全文快照冻结时间；原实现/拆分后全等）；特征测试 `tests/test_build_report_characterization.py`（2 项）+ 夹具 `tests/fixtures/build_report_snapshot.json`；**505 tests OK**；≥200 行函数 **4 → 3**；≥100 行 **25 → 24**；覆盖率 80.48%（阈值 80 不变）。
+
+**已交付（Batch 8 / P2 第五批，2026-12-31）**
+- 拆 `ui_qt/quickfind._build_main`（见 `docs/2026-12-31-p2-quickfind-build-main-split.md`）：211 → **17 行**骨架 + `_build_main_left`(77) / `_build_main_mid`(70) / `_build_main_right`(50)；**控件树逐字等价**（真实 Qt 构建后的控件/布局树 + 40 个属性绑定快照 16,578 B；原实现/拆分后全等）；特征测试 `tests/test_qt_quickfind_build_characterization.py`（1 项）+ 夹具 `tests/fixtures/quickfind_build_main_snapshot.json`；`tests/test_qt_quickfind` 41 项 OK；**506 tests OK**；≥200 行函数 **3 → 2**；≥100 行 **24 → 23**；覆盖率 80.51%（阈值 80 不变）。
+
+**已交付（Batch 9 / P2 第六批，2026-12-31）**
+- 拆 `ui_qt/dialogs.RuleEditorDialog.__init__`（见 `docs/2026-12-31-p2-rule-editor-dialog-split.md`）：210 → **31 行**；拆出 `_build_ui`(33) + 6 个分区方法 `_build_level_section`(19) / `_build_rules_section`(23) / `_build_org_section`(18) / `_build_model_section`(13) / `_build_terms_section`(23) / `_build_manual_section`(38) + `_build_footer`(17)（全 ≤38 行）；**控件树/属性绑定/初始同步状态逐字等价**（3 组 state 快照 52,356 B；原实现/拆分后全等；代码随并行提交 `bc5d111` 落库）；特征测试 `tests/test_qt_dialogs_rule_editor_characterization.py`（1 项）+ 夹具 `tests/fixtures/rule_editor_dialog_snapshot.json`；**507 tests OK**；≥200 行函数 **3 → 1**；≥100 行 **23 → 22**；覆盖率 80.53%（阈值 80 不变）。
+
+**已交付（Batch 10 / P2 第七批，2026-12-31）**
+- 拆 `desensitize_core.desensitize`（见 `docs/2026-12-31-p2-desensitize-split.md`）：207 → **48 行**；拆出 `_Desensitizer` 9 阶段方法：`__init__`(22) / `run`(29) / `extract_entities`(35) / `replacement_pairs`(18) / `apply_safe_source`(20) / `record`(9) / `collect_spans`(9) / `finish_mark`(14) / `render_text`(32)（全 ≤35 行）；**Result 逐字等价**（12 场景快照：默认标准/轻度/最严、仅主体、仅标注、纯自定义、手工清单混合动作、老接口、裁判+机关开关、关规则、扩展点、空文本；46,075 B 夹具）；**≥200 行函数 1 → 0（P2 ① 里程碑）**；≥100 行 **22 → 21**；特征测试 `tests/test_desens_orchestration_characterization.py`（1 项）+ 夹具 `tests/fixtures/desensitize_snapshot.json`；**508 tests OK**；覆盖率 80.67%（阈值 80 不变）。
+
+**已交付（Batch 11 / P2 ② 第一刀，2026-12-31）**
+- 输出层拆模块（见 `docs/2026-12-31-p2-large-file-split-desens-report.md`）：新增 `desens_report.py`（**417 行 / 248 stmts**）——`_KIND_CN_ROW` / `OPEN` / `CLOSE`、`_code_table`、`scope_gaps` / `scope_text`、`report_blockers` / `has_report_blockers` / `blocker_text`、`_ReportBuilder`（11 节方法）、`build_report`、`build_map` 逐字搬出；**单向依赖**（只 `import datetime`）；core 顶部显式重导出 13 个名字（同一对象，`review_export` / `ui_qt/preview` / tests 零改动；`run_file` 留 core）；`desensitize_core.py` **4,638 → 4,249 行**（-389，仍为最大文件）；特征测试冻结时间 patch 改指向 `desens_report.datetime`（10 场景快照一字不改通过）；新增 `tests/test_desens_report_module.py`（2 项：重导出同一性 + 单向依赖）；**515 tests OK**；`desens_report.py` 覆盖 99%；整体覆盖率 80.66%（阈值 80 不变）。
+
+**已交付（Batch 12 / P2 ② 第二刀，2026-12-31）**
+- 规则层拆模块（见 `docs/2026-12-31-p2-large-file-split-desens-rules.md`）：新增 `desens_rules.py`（**546 行 / 160 stmts**）——`LEVELS`/`MODES`/`_NAME_TAG`/`output_tag`/`_KIND_CN`/`CN_NUM`、校验位函数（`check_idcard`/`check_uscc`/`_valid_date`/`_check_id15`/`_norm_phone`）、`RULES`（15 条）、`ROLE_WORDS` / `_ANCHOR_RE` / `_TABLE_NAME_RE` / `_TABLE_HEAD` / `_NAME_COL` / `_ADDR_COL` / 表格正则 / `_cell_text` / `scan_md_tables` / `scan_table_cols`、`SURNAMES` 逐字搬出；**单向依赖**（只 import datetime / re）；core 顶部显式重导出 28 个名字（同一对象，`core.RULES` 等既有访问与 `patch.object(core,"RULES")` 不变）；`desensitize_core.py` **4,249 → 3,731 行**（-518，仍为最大文件）；顺带把注释里残留的若干历史真实户主姓名改为泛指（行为零变化；已告知维护者补隐私门禁黑名单）；新增 `tests/test_desens_rules_module.py`（3 项）；**518 tests OK**（本地；提交基线 513）；`desens_rules.py` 覆盖 75%、core 83%；整体覆盖率 80.67%（阈值 80 不变）。
+
+**下一批（Batch 13 / P2 ② 第三刀）**
+1. **P2 ② 继续拆模块**：`desensitize_core.py` 余下 3,731 行——抽取层（`scan_*` / `_extract_*` 通道 / `_EntityBag` / `extract_entities` / `assign_codes` / `collect_def_aliases`）或自检层（`verify_residual` / `find_suspects`）或替换层（`_Desensitizer` 之外）；每刀：特征快照 → 搬 → 单向依赖 + 重导出 → 全量回归；之后 `ui_qt/main_window.py`（2,920）、`ui_qt/quickfind.py`（3,544，等并行会话收口）、`quickfind.py`（1,957）。
+2. **coverage 上调**：每次覆盖率有提升就跑 `--tighten` 把阈值抬上去（只升不降）；整体每版目标 +2pt。
+3. **P3/P4 预备**：`except Exception` 分类清单（先导 `ui_qt` 前 ~150 条）、性能基准工具 `perf_bench`。
+
+---
+
+## 7. 常用命令（仓库根）
+
+```powershell
+cd <仓库目录>
+.\env\Scripts\python.exe tools\debt_report.py               # 债务仪表（默认文本）
+.\env\Scripts\python.exe tools\debt_report.py --json        # 机器可读
+.\env\Scripts\python.exe tools\test_runner.py               # 全量测试（ResourceWarning 零门禁）
+.\env\Scripts\python.exe tools\test_runner.py --coverage    # 同上 + 覆盖率数据（先装 requirements-dev）
+.\env\Scripts\python.exe -m coverage report                 # 覆盖率报告（CI 同口径，fail_under=0）
+.\env\Scripts\python.exe tools\coverage_gate.py --show      # 覆盖率棘轮门禁（整体 + 关键模块下限）
+.\env\Scripts\python.exe tools\coverage_gate.py --tighten   # 覆盖率提升后上调阈值（只升不降）
+.\env\Scripts\python.exe tools\static_checks.py
+.\env\Scripts\python.exe tools\qt_smoke.py
+.\env\Scripts\python.exe selfcheck.py
+```

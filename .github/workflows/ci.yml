@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  static:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dev tools
+        run: python -m pip install -r requirements-dev.txt
+      - name: pip check (dev env)
+        run: python -m pip check
+      - name: Hashed lock format check (B3-8)
+        run: python tools/make_hashed_locks.py --check
+      - name: Release matrix static check (B3-8)
+        run: python tools/make_release_matrix.py --check-files
+      - name: Static checks (syntax + unused imports + compile)
+        run: python tools/static_checks.py
+      - name: Sensitive content gate (worktree + commit message + full history)
+        run: python tools/check_sensitive_content.py --history
+      - name: Compile all Python files
+        run: python -m compileall -q . -x "(\\env|\\.venv|env|pii-env|models|blobs|home|output|eval|_backup|_rt)"
+      - name: Ruff
+        run: ruff check .
+      - name: Mypy (gradual core modules)
+        run: mypy
+      - name: Repo sensitive-artifact check (+ release matrix)
+        run: python tools/release_check.py
+
+  # 第二轮审查「CI 护栏」：以前 CI 只跑静态 job，没有测试 job；全量单测与默认
+  # Qt 界面全靠发版前人工在本机跑（还会被运行中的卷见占 Mutex 带红）。
+  # 这里用 hashed lock 装与 env/ 同版本的运行时依赖（不装引擎/模型），跑全量单测。
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install locked runtime deps (hashed lock; no engines/models)
+        run: python -m pip install --require-hashes -r requirements-env.lock.txt
+      - name: pip check (locked runtime env)
+        run: python -m pip check
+      - name: Install dev tools (coverage; same range as requirements-dev.txt)
+        run: python -m pip install -r requirements-dev.txt
+      - name: Unit tests under coverage (full suite; ResourceWarning gate)
+        run: python tools/test_runner.py --coverage
+      - name: Coverage report (informational; fail_under=0 for now)
+        run: python -m coverage report
+      - name: Coverage gate (ratchet; overall + key modules; fail under threshold)
+        run: python tools/coverage_gate.py --show
+      - name: Qt smoke (offscreen; main window + 3 tool windows, real event loop)
+        run: python tools/qt_smoke.py
+      - name: Release check (repo profile)
+        run: python tools/release_check.py

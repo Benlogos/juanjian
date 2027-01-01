@@ -1,0 +1,76 @@
+[project]
+name = "juanjian"
+dynamic = ["version"]
+description = "卷见：本地卷宗解析 / 脱敏 / 校核 / 打码 / 速查工具箱（Windows 桌面，离线）"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+license = { text = "Apache-2.0" }
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.dynamic]
+version = { attr = "version.__version__" }
+
+# ---- 静态门禁（CI 见 .github/workflows/ci.yml；本地可 `pip install -r requirements-dev.txt` 后运行）----
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+extend-exclude = ["env", "pii-env", "models", "blobs", "home", "output", "eval", "_backup", "_rt", "build", "dist"]
+
+[tool.ruff.lint]
+# P1 第三批（2026-12-31）：在 F401/F841/E9 基础上扩到 E/W/B/F 全组（CI 装的 ruff 0.17.x）
+select = ["E", "W", "B", "F"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+# 测试在 import 前插 sys.path（仓库根/模块路径），属既定写法
+"tests/*" = ["E402"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+follow_imports = "silent"
+files = [
+    "paths.py", "fsutil.py", "version.py",
+    # P1 第一批（2026-12-31）：无头服务层 juanjian_app/ 全部 12 个模块
+    "juanjian_app/__init__.py", "juanjian_app/config.py",
+    "juanjian_app/desens_service.py", "juanjian_app/detars_service.py",
+    "juanjian_app/engine_service.py", "juanjian_app/lifecycle.py",
+    "juanjian_app/manual_rules.py", "juanjian_app/palette_search.py",
+    "juanjian_app/parse_service.py", "juanjian_app/selfcheck_service.py",
+    "juanjian_app/single_instance.py", "juanjian_app/tool_windows.py",
+]
+# 渐进式：新/小模块 + 服务层先全量纳入；核心大模块按后续批次加
+
+[[tool.mypy.overrides]]
+module = ["paths", "fsutil", "version"]
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["juanjian_app", "juanjian_app.*"]
+disallow_untyped_defs = true
+
+[tool.coverage.run]
+source = ["."]
+# 生产代码口径：
+# - tests/tools/eval 与运行环境目录不计；
+# - 子进程/安装器入口脚本显式排除：进程内 coverage 统计不到，不等于没测——
+#   *_qt.py 由 qt_smoke 子进程实跑；launcher/stop_launcher 由快捷方式调用；selfcheck
+#   由安装器/自检步骤实跑；make_pii_model 是手动下载脚本。不排除会以 0% 假象拉低整体；
+# - shiboken6（PySide6 import hook）动态注册 pyscript / signature_bootstrap.py /
+#   shibokensupport/* 等「虚拟源」，磁盘上不存在，不 omit 时 coverage report 会报
+#   "No source for code" 直接退出。
+omit = [
+    "tests/*", "tools/*", "eval/*", "env/*", "pii-env/*", "main.py",
+    "selfcheck.py", "launcher.py", "stop_launcher.py", "make_pii_model.py",
+    "ocr_review_qt.py", "entity_review_qt.py", "quickfind_qt.py",
+    "*/pyscript", "*/signature_bootstrap.py", "*/shibokensupport/*",
+]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+# 覆盖率棘轮见 tools/coverage_gate.py + tools/coverage_thresholds.json（整体 + 关键模块下限）
+fail_under = 0

@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "juanjian_version": "v0.12.0",
+  "python": {
+    "requires": ">=3.11,<3.15",
+    "tested": "3.11.9",
+    "implementation": "CPython",
+    "platform_tag": "x86_64-pc-windows-msvc"
+  },
+  "platform": {
+    "os_required": "Windows 10/11 x64",
+    "os_tested": "Windows-10-10.0.26300-SP0",
+    "gpu_optional": "NVIDIA（DirectML）或 CPU 回退"
+  },
+  "components": {
+    "mineru": {
+      "role": "MinerU 解析引擎（独立子进程）",
+      "models_dir": "home/models",
+      "model_manifest": "tools/mineru_sha256.json",
+      "model_manifest_sha256": "4b25475982cdb070b097cb7230916b236c77d0d2b2e00c3c4123782d5f56f87c",
+      "model_files": 17,
+      "version": "4.5.3"
+    },
+    "detars-pii": {
+      "role": "DeTars-PII 脱敏模型（独立子进程）",
+      "models_dir": "models/detars-pii",
+      "model_manifest": "tools/detars_sha256.json",
+      "model_manifest_sha256": "3cba96cbde360978cd19753f06ceff5415eb37e41fd0e6d56955a72541307fcb",
+      "model_files": 10,
+      "version": "3.1.1",
+      "revision": "26496c8f4547bf168d0b37d8ce23503168092f99"
+    }
+  },
+  "environments": {
+    "env": {
+      "role": "主环境（界面/规则引擎 + MinerU CLI 子进程）",
+      "python": "3.11.9",
+      "direct_requirements": "requirements-env.txt",
+      "lock": "requirements-env.lock.txt",
+      "lock_sha256": "de79a8797c547607d90a15e16dcda19e34d4f70abab8f6a97367b78429078717",
+      "lock_packages": 121,
+      "direct": {
+        "mineru": "4.5.3",
+        "onnxruntime-windowsml": "1.30.1.202610302006",
+        "onnxruntime-ep-webgpu": "0.6.0",
+        "pypdfium2": "5.15.2",
+        "pillow": "13.0.0",
+        "psutil": "7.2.2",
+        "PyYAML": "6.0.4",
+        "numpy": "2.4.6",
+        "requests": "2.34.2",
+        "PySide6-Essentials": "6.12.1"
+      },
+      "onnxruntime": {
+        "distribution": "onnxruntime-windowsml",
+        "version": "1.30.1.202610302006",
+        "module_version": "1.30.1",
+        "providers": [
+          "DmlExecutionProvider",
+          "CPUExecutionProvider"
+        ]
+      },
+      "pip_check": "ok"
+    },
+    "pii-env": {
+      "role": "DeTars-PII 独立环境（detars_cli 子进程）",
+      "python": "3.11.9",
+      "direct_requirements": "requirements-pii.txt",
+      "lock": "requirements-pii.lock.txt",
+      "lock_sha256": "49ed508177f89c2ab01f23b6c6389d5b719735849a9726d4d2a2ad30a9f51342",
+      "lock_packages": 23,
+      "direct": {
+        "detars-pii": "3.1.1",
+        "onnxruntime": "1.32.0",
+        "numpy": "2.4.6",
+        "sentencepiece": "0.2.3",
+        "PyYAML": "6.0.4",
+        "huggingface_hub": "2.7.0"
+      },
+      "onnxruntime": {
+        "distribution": "onnxruntime",
+        "version": "1.32.0",
+        "module_version": "1.32.0",
+        "providers": [
+          "AzureExecutionProvider",
+          "CPUExecutionProvider"
+        ]
+      },
+      "pip_check": "ok"
+    }
+  }
+}
