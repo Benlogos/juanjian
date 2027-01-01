@@ -20,7 +20,7 @@ if ROOT not in sys.path:
 
 try:
     import PySide6  # noqa: F401
-    from PySide6 import QtWidgets
+    from PySide6 import QtCore, QtWidgets
     HAS_QT = True
 except Exception:
     HAS_QT = False
@@ -57,8 +57,12 @@ class MainWindowShellEdgeTests(unittest.TestCase):
         for w in self._windows:
             try:
                 w.shutdown_now()
+                w.deleteLater()
+                QtCore.QCoreApplication.sendPostedEvents(w, QtCore.QEvent.DeferredDelete)
             except Exception:
                 pass
+        self._windows.clear()
+        self.app.processEvents()
         self._state_patch.stop()
         if self._old_env_home is None:
             os.environ.pop("MINERU_HOME", None)

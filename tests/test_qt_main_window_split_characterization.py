@@ -21,6 +21,7 @@
 """
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -206,6 +207,21 @@ def _expected():
         return json.load(handle)
 
 
+#: 首页日期文案（「2027年01月01日 · 本地离线…」）随当天变化：对比前统一掩码，
+#: 否则过零点/换时区必红（2027-01-02 本地 00:13 实测踩到）。
+_DATE_RE = re.compile(r"\d{4}年\d{1,2}月\d{1,2}日")
+
+
+def _mask_dates(obj):
+    if isinstance(obj, str):
+        return _DATE_RE.sub("YYYY年MM月DD日", obj)
+    if isinstance(obj, dict):
+        return {k: _mask_dates(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_mask_dates(v) for v in obj]
+    return obj
+
+
 @unittest.skipUnless(HAS_QT, "未安装 PySide6（CI 静态任务不跑 Qt 测试）")
 class MainWindowSplitCharacterizationTests(unittest.TestCase):
     @classmethod
@@ -213,8 +229,9 @@ class MainWindowSplitCharacterizationTests(unittest.TestCase):
         cls.app = _ensure_app()
 
     def test_split_snapshot_locked(self):
-        got = json.loads(json.dumps(build_snapshot(), ensure_ascii=False, sort_keys=True))
-        self.assertEqual(got, _expected())
+        got = _mask_dates(json.loads(
+            json.dumps(build_snapshot(), ensure_ascii=False, sort_keys=True)))
+        self.assertEqual(got, _mask_dates(_expected()))
 
 
 if __name__ == "__main__":

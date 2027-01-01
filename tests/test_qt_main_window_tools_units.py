@@ -19,7 +19,7 @@ if ROOT not in sys.path:
 
 try:
     import PySide6  # noqa: F401
-    from PySide6 import QtGui, QtWidgets
+    from PySide6 import QtCore, QtGui, QtWidgets
     HAS_QT = True
 except Exception:
     HAS_QT = False
@@ -72,8 +72,12 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         for w in self._windows:
             try:
                 w.shutdown_now()
+                w.deleteLater()
+                QtCore.QCoreApplication.sendPostedEvents(w, QtCore.QEvent.DeferredDelete)
             except Exception:
                 pass
+        self._windows.clear()
+        self.app.processEvents()
         self._state_patch.stop()
         if self._old_env_home is None:
             os.environ.pop("MINERU_HOME", None)
@@ -731,6 +735,7 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
                 mock.patch("builtins.open", side_effect=OSError("ro")):
             win2._cleanup_blocking(stop_engine=False)
         self.assertTrue(win2._shutdown_warnings)
+        win2._shutdown_done = False     # 让 tearDown 的 shutdown_now 停掉定时器
 
     def test_sync_and_async_shutdown(self):
         import ui_qt.main_window_tools as T
@@ -784,6 +789,8 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         with mock.patch.object(win4, "_prepare_shutdown") as prep5:
             win4._shutdown(stop_engine=False)
         self.assertFalse(prep5.called)
+        # 恢复标志：让 tearDown 的 shutdown_now 真正停掉定时器（否则泄漏定时器）
+        win4._shutdown_done = False
 
     def test_close_event_paths(self):
         import ui_qt.main_window_tools as T
@@ -844,6 +851,8 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
             win5.shutdown_now()
         self.assertTrue(win5._force_quit)
         self.assertTrue(sh.called)
+        # 本测试里手动置过 _shutdown_done=True 的窗口：复位，避免 tearDown 提前返回漏停定时器
+        win._shutdown_done = False
 
 
 if __name__ == "__main__":

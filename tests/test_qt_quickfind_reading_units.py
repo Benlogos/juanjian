@@ -53,6 +53,7 @@ class QuickFindReadingEdgeTests(unittest.TestCase):
             self.win._allow_close = True
             self.win.close()
             self.win.deleteLater()
+            QtCore.QCoreApplication.sendPostedEvents(self.win, QtCore.QEvent.DeferredDelete)
             self.app.processEvents()
         except Exception:
             pass

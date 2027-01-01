@@ -22,7 +22,7 @@ if ROOT not in sys.path:
 
 try:
     import PySide6  # noqa: F401
-    from PySide6 import QtWidgets
+    from PySide6 import QtCore, QtWidgets
     HAS_QT = True
 except Exception:
     HAS_QT = False
@@ -55,6 +55,7 @@ class QuickFindLibraryEdgeTests(unittest.TestCase):
             self.win._allow_close = True
             self.win.close()
             self.win.deleteLater()
+            QtCore.QCoreApplication.sendPostedEvents(self.win, QtCore.QEvent.DeferredDelete)
             self.app.processEvents()
         except Exception:
             pass
