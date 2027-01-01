@@ -95,9 +95,12 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
     def _file(self, name, content="x"):
         p = os.path.join(self.root, name)
         os.makedirs(os.path.dirname(p), exist_ok=True)
-        mode = "wb" if isinstance(content, bytes) else "w"
-        with open(p, mode) as fh:
-            fh.write(content)
+        if isinstance(content, bytes):
+            with open(p, "wb") as fh:
+                fh.write(content)
+        else:
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(content)
         return p
 
     # ---- 工具窗启动 -------------------------------------------------------
