@@ -1,5 +1,7 @@
 # 2027-01-01 晚间交接（下个 session 先读）
 
+> ⚠️ 更晚的续作（Batch 20 · 第十刀：`ui_qt/quickfind.py` 2,477 → 184）见 **`docs/2027-01-01-session-handoff-late.md`**（先读它；本文的 §3 待办 1 已做，现状数字以它为准）。
+
 - 时段：2027-01-01 傍晚收尾（本 session 14:03–19:12，见 `docs/2027-01-01-session-retrospective.md`）
 - 仓库：`O:\mineru`（GitHub `Benlogos/juanjian`，Public，Apache-2.0）；`version.py` = v0.12.0
 - 一句话现状：**工程债 P2 ② 核心拆分收口 + UI 两刀完成**——`desensitize_core.py` 4,638 → **148 行（纯兼容门面）**；`ui_qt/quickfind.py` 3,544 → **2,477**；`ui_qt/main_window.py` 3,243 → **290**；**全仓最大文件 = `ui_qt/quickfind.py` 2,477（≤3,000 的 3 个月目标达成）**；**554 tests / coverage 80.88%（CI 80.86%）/ static 162 py / ruff 0 / ≥200 行函数 0 / except Exception 441**。
