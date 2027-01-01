@@ -156,7 +156,7 @@
 | 性能基准 | 无 | 有（P4） | 每版对比 | perf_bench |
 | 法务确认 | 未做 | 有结论 | 关闭 | 法务文档 |
 
-**2027-01-01 Batch 22 实测**：进程内覆盖率 **84.80%**（已过 3 个月 ≥82% 目标；棘轮 overall 80→84）；覆盖率 ≥90% 的模块：`secure_store` 90.45 / `review_export` 88.55 / `entity_resolution` 92.15 / `quickfind` 89.94 / `mineru_core` 92.38 / `detars_cli` 95.50 / `detars_bridge` 94.99 / `ocr_review` 99.13；**最大文件 1,957（≤2,000 长期目标达成）**；≥200 行函数 0（目标达成）；`except Exception` 441（待 P3）。
+**2027-01-01 Batch 23 实测**：进程内覆盖率 **86.26%**（棘轮 overall 86）；覆盖率 ≥90% 的模块：`secure_store` 90.45 / `review_export` 88.55 / `entity_resolution` 92.15 / `quickfind` 89.94 / `mineru_core` 92.38 / `detars_cli` 95.50 / `detars_bridge` 94.99 / `ocr_review` 99.13 / `redact_pdf` 96.26 / `desens_extract` 92.95 / `desens_scan` 90.46 / `ui_qt/quickfind_window_reading` 89.81；**最大文件 1,957（≤2,000 长期目标达成）**；≥200 行函数 0（目标达成）；`except Exception` 441（待 P3）。
 
 ---
 
@@ -243,11 +243,15 @@
 **已交付（Batch 22 / 覆盖率低分模块攻坚，2027-01-01）**
 - 新增 4 个单测文件 / 67 tests（全合成数据 + 桩对象）：`test_mineru_core_units.py`（27）/ `test_detars_cli_units.py`（13）/ `test_detars_bridge_units.py`（19）/ `test_ocr_review_units.py`（8）。覆盖率：`mineru_core` 36→**92%**、`detars_cli` 33→**95%**、`detars_bridge` 52→**95%**、`ocr_review` 55→**99%**；**整体 80.95 → 84.80%（+3.85pt）**。顺带修复：`detars_bridge.run_model` / `detars_cli.main` 未关文件句柄（ResourceWarning 门禁）；`mineru_core.ProgressTail._stop` 遮住 `Thread._stop()` 致 `join()` 崩（改名 `_stop_evt`）。棘轮：`overall_min` **80 → 84** + 新模块阈值 `mineru_core 92 / detars_cli 95 / detars_bridge 94 / ocr_review 98`（门禁 4→8 项）；`tools/check_sensitive_content.py` 白名单补 2 组合成占位（`a@example.com` / `13800000000`）。见 `docs/2027-01-01-coverage-low-modules.md`。全量 628 tests OK；ruff 0；static 173 py / 0。
 
-**下一批（Batch 23，可选）**
-1. **剩余低覆盖模块**：`ui_qt/main_window_tools.py` 66% / `redact_pdf.py` 72% / `ui_qt/quickfind_window_reading.py` 73% / `ui_qt/main_window_shell.py` 75% / `ui_qt/main_window_desens.py` 77% / `desens_extract.py` 78% / `quickfind_window_search.py` 82% / `desens_scan.py` 83% / `quickfind_window_library.py` 84%（建议：`redact_pdf` 用合成 PDF / 假 pdfium；Qt 混入用现有夹具补交互分支）；有提升继续 `--tighten`。
-2. **P3/P4**：`except Exception` 441 分类（先 `ui_qt` 前 ~150 条）；`tools/perf_bench.py` 性能基准。
-3. **P5**：法务确认（62 DLL / LGPL 要约 / MinerU 条款）+ 依赖升级演练。
-4. **未发版提醒**：本轮改动全在 `master`，未打 tag、未改 `version.py`；`O:\release\` 离线包仍是 v0.12.0 基线 `7a4a7ed`。
+**已交付（Batch 23 / 覆盖率第二批，2027-01-01）**
+- 新增 3 个单测文件 / 40 tests：`tests/test_redact_pdf_units.py`（17，假 pdfium + 合成位图：文字层判定/几何/清单/方案/水印擦除/流式渲染/verify/build_note/redact_pdf 编排）/ `tests/test_desens_scan_extract_edges.py`（14，扫描层 85 名函数边缘分支 + 抽取编排选项矩阵与别名）/ `tests/test_qt_quickfind_reading_units.py`（9，真实 QuickFindWindow 上直接调阅读混入守卫/降级/出错分支）。覆盖率：`redact_pdf` 72→**96%**、`desens_scan` 83→**90%**、`desens_extract` 78→**93%**、`ui_qt/quickfind_window_reading` 73→**90%**；**整体 84.80 → 86.26%**（未命中 3,340→3,020 / 21,977）。棘轮 overall **84 → 86** + 4 新模块阈值（`redact_pdf 95 / desens_scan 89 / desens_extract 92 / ui_qt/quickfind_window_reading 88`；门禁 8→12 项）；`ocr_review` 自动上调 99 后人工回调 98（229 stmts，1 行≈0.44pt，留余量，见报告 §3）。见 `docs/2027-01-01-coverage-batch23.md`。全量 **668 tests OK**；ruff 0；static 176 py / 0。
+
+**下一批（Batch 24，可选）**
+1. **剩余低覆盖模块**：`ui_qt/main_window_tools.py` 66% / `ui_qt/main_window_shell.py` 75% / `ui_qt/main_window_desens.py` 77% / `ui_qt/quickfind_window_search.py` 82% / `ui_qt/quickfind_window_library.py` 85%（主窗三混入可用现有 `MainWindow` 夹具直调方法；速查两混入同 Batch 23 阅读混入写法）；提升后 `--tighten`。
+2. **P3 健壮性**：`except Exception` 441 分类（先 `ui_qt` 前 ~150 条）。
+3. **P4 性能**：`tools/perf_bench.py`（启动 / 解析 / 检索 / 脱敏吞吐 / 内存）+ 测试时长治理。
+4. **P5 合规/依赖**：法务确认（62 未加载 Qt DLL / LGPL 要约 / MinerU 条款）+ 依赖升级演练。
+5. **未发版提醒**：本轮改动全在 `master`，未打 tag、未改 `version.py`；`O:\release\` 离线包仍是 v0.12.0 基线 `7a4a7ed`；仓库根 `user_keep.txt` 仍在；真实卷宗走查未跑。
 
 ---
 
