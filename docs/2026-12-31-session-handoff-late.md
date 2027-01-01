@@ -74,7 +74,7 @@
 | **P0** 基座 | ✅ coverage 入 CI + `debt_report.py` |
 | **P1** 门禁纵深 | ✅ mypy 15 严格 / coverage 棘轮（thresholds：overall 80 + 4 模块）/ ruff E·W·B·F |
 | **P2 ①** 大函数 | ✅ **≥200 行 7 → 0**（7 批）；≥100 行剩 **21** 个（最大 `mineru_core.parse_file` 186） |
-| **P2 ②** 大文件拆模块 | 🚧 **两刀完成**（`desens_report.py`、`desens_rules.py`；core 4,638→3,731）；下一刀候选见 §4 |
+| **P2 ②** 大文件拆模块 | 🚧 **三刀完成**（`desens_report.py`、`desens_rules.py`、`desens_verify.py`（2027-01-01 下午）；core 4,638→**3,481**）；下一刀候选见 §4 / 路线图 Batch 14 |
 | **P3** 健壮性 | ⏳ `except Exception` 423 条分类（先 `ui_qt`：quickfind 56 / main_window 44 / ocr_review 27…）、错误日志 |
 | **P4** 性能 | ⏳ `tools/perf_bench.py` + 测试时长治理（全量 ~6.4min / CI ~13min） |
 | **P5** 合规/依赖 | ⏳ 法务确认（62 未加载 Qt DLL / LGPL / MinerU 条款）、依赖升级演练、离线包重建 |
@@ -89,10 +89,9 @@
    - **可移植 env**：env / pii-env 必须用**便携 Python 3.11.15** 按 `requirements-*.lock.txt` 重装（+ PySide6-Essentials 6.12.1 / shiboken6 6.12.1）；**不能拷开发机 3.11.9 venv**（`pyvenv.cfg` 写死本机路径）。来源/网络先确认，拿不到如实交接卡点。
    - **构建后对“包本身”过双门禁**：`release_check --profile package --target` + `check_sensitive_content --root`（注意 `--root` 跳过 `env/pii-env/models/home`，这些要单独核）+ 包内 `.md/.txt/.json` 复扫 + `7z t` + 解压副本复验；manifest/sha256/文档不写本机路径用户名。
    - **产物**：`<发布目录>\JuanJian-v0.12.0\`、`卷见-v0.12.0-离线安装包.7z` + `.sha256`、`v0.12.0-release-manifest.json`；`<发布目录>` 目前为空，旧包已追回不可复用；结束清 `_stage_*`/`_verify_*`。
-2. **P2 ② 第三刀候选**（每刀：特征快照 → 搬 → 单向依赖 + core 重导出 → 全量回归）：
-   - `desensitize_core.py` 余下 3,731 行：**抽取层**（`scan_*` / `_extract_*` 通道 / `_EntityBag` / `extract_entities` / `assign_codes` / `collect_def_aliases`，与 core 里大量常量耦合，可随搬随重导出）、**自检层**（`verify_residual` / `find_suspects` / `_still_present`）、或替换层（`_Desensitizer` 相关）；
-   - `ui_qt/main_window.py`（2,920，views / desens / preview 拆）——注意 2027-01-01 并行会话正在改它（主窗/配置/dialogs 有未提交改动）；
-   - quickfind 系（`ui_qt/quickfind.py` 3,544、`quickfind.py` 1,957、`ui_qt/ocr_review.py` 1,875）——避免与并行会话同时改；
+2. **P2 ② 第三刀 ✅ 已办（2027-01-01 下午）**：`desens_verify.py`（277 行）——`_HIDE_FILL`/`_MANUAL_ACTIONS`/`_norm_manual`/`_manual_keep`/`_kept_by_user`/`_tolerant_re`/`_NUMISH`/`_still_present`/`verify_residual` 9 名字拆出；core 3,730→**3,481**（`docs/2027-01-01-p2-large-file-split-desens-verify.md`）。**下一刀（Batch 14）候选**（每刀：特征快照 → 搬 → 单向依赖 + core 重导出 → 全量回归）：
+   - `desensitize_core.py` 余下 3,481 行：先拆共享词表/函数 + `find_suspects`（自检层收尾；需先搬 `_NOT_NAME`/`_ROLE_SET`/`_RE_ROLE_NC`/`_pick_name` 等），或**抽取层**（`scan_*` / `_extract_*` 通道 / `_EntityBag` / `extract_entities` / `assign_codes` / `collect_def_aliases`）、或替换层（`_Desensitizer` 相关）；
+   - `ui_qt/quickfind.py`（3,544，现最大文件）、`ui_qt/main_window.py`（3,243，已含并行会话功能）、`quickfind.py`（1,957）、`ui_qt/ocr_review.py`（1,875）；
    - 目标：最大文件 ≤3,000（3 月）/ ≤2,000（6–12 月）。
 3. **隐私门禁黑名单补漏** ✅ 已办（2027-01-01 下午：9 个历史真实户主姓名示例 → 23 条摘要，`_BLOCK_DIGESTS` 164→187，`docs/2027-01-01-privacy-blacklist-backfill.md`）；保持 `--history` 0 项；新增合成 PII 样例时同步 `_ALLOW_*`。
 4. **coverage 提升 + `--tighten`**：低分模块 `mineru_core` 36% / `detars_cli` 33% / `detars_bridge` 52% / `ocr_review` 55% / `redact_pdf` 72% / `main_window` 74%；有提升跑 `python tools/coverage_gate.py --tighten`（只升不降）。

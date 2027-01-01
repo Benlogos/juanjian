@@ -13,6 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
+import desens_verify
 import desensitize_core as core
 from ui_qt.entity_review import demo_documents
 from review_controller import ReviewController
@@ -91,7 +92,7 @@ class ResidualCheckTests(unittest.TestCase):
                      "pattern": r"KEEP-12345"}
         rule_keep = {"id": "t_keep", "name": "测试号", "level": "keep",
                      "pattern": r"KEEP-12345"}
-        with patch.object(core, "RULES", [rule_soft, rule_keep]):
+        with patch.object(desens_verify, "RULES", [rule_soft, rule_keep]):
             core.verify_residual(res, {"level": "soft"})
         self.assertIn(("测试号", "KEEP-12345"), res.residual_hard)
         self.assertNotIn(("测试号", "KEEP-12345"), res.residual_off)
