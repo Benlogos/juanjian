@@ -164,7 +164,7 @@ class QtQuickFindBase(unittest.TestCase):
         # 系统剪贴板在自动化/沙箱环境里可能被外部占用（OpenClipboard 失败），
         # 测试用内存替身验证「写进剪贴板的内容与提示」这一层契约。
         self._fake_clip = _FakeClipboard()
-        self._clip_patch = mock.patch("ui_qt.quickfind._clipboard",
+        self._clip_patch = mock.patch("ui_qt.quickfind_window_reading._clipboard",
                                       return_value=self._fake_clip)
         self._clip_patch.start()
         self.root_dir = os.path.join(self.tmp, "案卷")
@@ -874,14 +874,14 @@ class UiLayoutTests(QtQuickFindBase):
         self.assertGreaterEqual(len(win.hits), 1)
         win.begin_edit_reading()
         # 切换命中 / 重新搜索 / 关窗都要先确认；选「继续编辑」则不离开
-        with mock.patch("ui_qt.quickfind.ModalDialog.confirm", return_value=False) as cf:
+        with mock.patch("ui_qt.widgets.ModalDialog.confirm", return_value=False) as cf:
             win.run_search("茶叶一盒")
             self.assertTrue(cf.called)
             self.assertTrue(win._edit_mode)
             self.assertEqual(win.current_query, "三楼包厢")
             win.close()
             self.assertFalse(win._destroyed)
-        with mock.patch("ui_qt.quickfind.ModalDialog.confirm", return_value=True):
+        with mock.patch("ui_qt.widgets.ModalDialog.confirm", return_value=True):
             win.close()
         self.assertTrue(win._destroyed)
 
@@ -889,7 +889,7 @@ class UiLayoutTests(QtQuickFindBase):
         win = self._boot_with_layout()
         win.run_search("三楼包厢")
         with mock.patch.object(win, "page_image") as pi, \
-                mock.patch("ui_qt.quickfind.copy_image_to_clipboard",
+                mock.patch("ui_qt.quickfind_window_reading.copy_image_to_clipboard",
                            return_value=(True, "")) as clip:
             pi.return_value = Image.new("RGB", (200, 100), (255, 255, 255))
             win.boxes = [{"bbox": [0.2, 0.2, 0.6, 0.6]}]
@@ -899,7 +899,7 @@ class UiLayoutTests(QtQuickFindBase):
             self.assertEqual(img.size, (80 + 36, 40 + 36))
             self.assertIn("已复制带框截图", win.status_label.text())
         with mock.patch.object(win, "page_image") as pi, \
-                mock.patch("ui_qt.quickfind.copy_image_to_clipboard",
+                mock.patch("ui_qt.quickfind_window_reading.copy_image_to_clipboard",
                            return_value=(False, "OpenClipboard 失败")):
             pi.return_value = Image.new("RGB", (100, 80), (255, 255, 255))
             win.copy_hit_image()
@@ -1054,12 +1054,12 @@ class Review2QuickFindTests(QtQuickFindBase):
         self.assertTrue(win.run_search("张三"))
         win.begin_edit_reading()
         self.assertTrue(win._edit_mode)
-        with mock.patch("ui_qt.quickfind.ModalDialog.confirm", return_value=False) as cf:
+        with mock.patch("ui_qt.widgets.ModalDialog.confirm", return_value=False) as cf:
             self.assertFalse(win.open_library(root_b, scan=False, auto_enqueue=False))
             self.assertTrue(cf.called)
             self.assertTrue(win._edit_mode)
             self.assertEqual(win.lib["root"], os.path.abspath(root_a))
-        with mock.patch("ui_qt.quickfind.ModalDialog.confirm", return_value=True) as cf2:
+        with mock.patch("ui_qt.widgets.ModalDialog.confirm", return_value=True) as cf2:
             self.assertTrue(win.open_library(root_b, scan=False, auto_enqueue=False))
             self.assertTrue(cf2.called)
         self.assertFalse(win._edit_mode)
@@ -1117,13 +1117,13 @@ class Review2QuickFindTests(QtQuickFindBase):
         self.assertTrue(warn.called)
         self.assertIn("已有校正稿", warn.call_args[0][1])
         # 刷新时正在编辑：先确认（取消则保持编辑、什么都不动）
-        with mock.patch("ui_qt.quickfind.ModalDialog.confirm", return_value=False) as cf:
+        with mock.patch("ui_qt.widgets.ModalDialog.confirm", return_value=False) as cf:
             win.on_refresh()
         self.assertTrue(cf.called)
         self.assertTrue(win._edit_mode)
         self.assertEqual(win.docs[0]["md_source"], "ocr")
         # 确认放弃 → 刷新按磁盘现状重建索引：切到校正稿
-        with mock.patch("ui_qt.quickfind.ModalDialog.confirm", return_value=True):
+        with mock.patch("ui_qt.widgets.ModalDialog.confirm", return_value=True):
             win.on_refresh()
         self.assertFalse(win._edit_mode)
         doc = win._doc_by_id(win.docs[0]["doc_id"])

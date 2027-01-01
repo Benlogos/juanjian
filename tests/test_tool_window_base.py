@@ -130,7 +130,10 @@ class ToolWindowBaseTests(unittest.TestCase):
                               "%s.%s 应复用基类实现" % (cls.__name__, name))
         self.assertIn("_on_poll", OcrReviewWindow.__dict__)
         self.assertIn("_on_poll", EntityReviewWindow.__dict__)
-        self.assertIn("_on_poll", QuickFindWindow.__dict__)
+        # QuickFindWindow 的方法拆到了四个混入类（P2 ② Batch 20）：_on_poll 在壳层混入上
+        from ui_qt.quickfind_window_shell import QuickFindWindowShellMixin
+        self.assertIn("_on_poll", QuickFindWindowShellMixin.__dict__)
+        self.assertIs(QuickFindWindow._on_poll, QuickFindWindowShellMixin._on_poll)
 
 
 if __name__ == "__main__":
