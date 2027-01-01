@@ -1,9 +1,9 @@
 # 2026-12-31 深夜交接（v0.12.0 发布 + 隐私事故重建 Private + 工程债 P0/P1/P2 全清）
 
-> **2027-01-01 11:xx 更新（最新，先看这条）**：第三轮清理完成——① 复核残留全部占位化、灰区“真实语料统计指纹”清理、门禁扩到 164 条摘要 + 带标签 15 位注册号规则；② 仓库历史**再次重建为单一干净基线提交**（tag **`v0.12.0`**，提交身份统一为 `Benlogos`），旧 hash（`4f99e8f`/`2f45f1e`/`6e6113b` 及更早）全部作废；③ GitHub Release 同步；详见 **`docs/2027-01-01-clean-history-rebuild.md`**。**离线包/发布目录仍是旧 tag 产物（已作废），对外分发前须按新基线重打**。
+> **2027-01-01 11:xx 更新（最新，先看这条）**：第三轮清理完成——① 复核残留全部占位化、灰区“真实语料统计指纹”清理、门禁扩到 164 条摘要 + 带标签 15 位注册号规则；② 仓库历史**再次重建为单一干净基线提交**（tag **`v0.12.0`**，提交身份统一为 `Benlogos`），旧 hash（`4f99e8f`/`2f45f1e`/`6e6113b` 及更早）全部作废；③ GitHub Release 同步；④ 离线包/发布目录已于 13:xx 按新基线重打并全项复验通过（31,642 文件 / 3,622,683,741 字节；7z 2,598,602,943 字节、SHA-256 `6058ffb6…6c17`），旧 tag 版已删除；⑤ 仓库已恢复 **Public**。详见 `docs/2027-01-01-clean-history-rebuild.md` 与 `docs/2027-01-01-v0.12.0-offline-package-rebuild-2.md`。
 >
 > 给新 session 接手。**先读本文，再读任务书 + `docs/2027-01-01-privacy-incident-retrospective.md` + `docs/2026-12-31-engineering-debt-roadmap.md`**（偿债框架 + 基线 + 看板）与 `docs/2026-12-31-v0.12.0-release-notes.md`。
-> 一句话现状：仓库 `<仓库目录>`（Private `https://github.com/Benlogos/juanjian`），`master == origin`（tag **`v0.12.0`** → 新基线提交，hash 见 `git log -1` 与重建记录）；`version.py` = **v0.12.0**；**518 tests / coverage 80.67% / ≥200 行函数 0 / mypy 15 模块 / ruff E·W·B·F / 隐私门禁 0 项**；CI 双绿；**离线包/发布目录须按新基线重打（旧包作废）**。
+> 一句话现状：仓库 `<仓库目录>`（Private `https://github.com/Benlogos/juanjian`），`master == origin`（tag **`v0.12.0`** → 新基线提交，hash 见 `git log -1` 与重建记录）；`version.py` = **v0.12.0**；**518 tests / coverage 80.67% / ≥200 行函数 0 / mypy 15 模块 / ruff E·W·B·F / 隐私门禁 0 项**；CI 双绿；离线包已按新基线重打；仓库 Public。
 
 ---
 
@@ -123,7 +123,7 @@
 - 升版：`version.py` `v0.11.3` → **`v0.12.0`**；`release_matrix.json` 重新生成（仅版本号变化，env 121 / pii-env 23 未变）。
 - **历史（2027-01-01 11:xx 第三次清理后：单一基线提交）**：新基线 `release: 卷见 v0.12.0 代码基线（隐私与语料指纹清理后的干净历史）`（**tag `v0.12.0`**，annotated；提交身份 `Benlogos`）；其后仅有文档记录提交（tip 以 `git log -1` 为准）。旧历史（`4f99e8f`/`2f45f1e`/`6e6113b` 等）全部作废。
 - GitHub Release：`https://github.com/Benlogos/juanjian/releases/tag/v0.12.0`（Private；说明用清洗后的 `docs/2026-12-31-v0.12.0-release-notes.md` 重建；未上传附件）。
-- 离线安装包 / 发布目录：曾按旧 tag 重建一版，但**非新基线且含已清残留 → 已作废**；须按新基线（`v0.12.0` 新 tag）重打，流程见离线包重建报告。
+- 离线安装包 / 发布目录：已按新基线重打（2027-01-01 13:xx；旧 tag 版已删除，详见 `docs/2027-01-01-v0.12.0-offline-package-rebuild-2.md`）。
 - 验证基线（清史后不变）：518 tests OK / ResourceWarning 0；coverage 80.67% ≥ 80（4 模块达标）；static 142 py / 0；ruff 0；release_check repo 通过；matrix / locks 通过；`check_sensitive_content --history` 244 文件 0 项；qt_smoke 37/37；selfcheck 48/48。
 - 复盘报告：`docs/2027-01-01-privacy-incident-retrospective.md`（全泛化表述，含根因/教训/遗留事项——§六.1 即离线包重建）。
 - 发版后：工作区当时干净；之后并行会话又开始改 `juanjian_app/config.py`、`ui_qt/dialogs.py`、`ui_qt/main_window.py` 等（2027-01-01 早晨未提交，非本交接内容，构建离线包**不要带入**）。
