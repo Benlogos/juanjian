@@ -50,7 +50,7 @@ desensitize_core.py (148, facade)
 | `ruff check .`（0.17.8，E/W/B/F） | All checks passed |
 | `tools/static_checks.py` | **151 个 `.py` / 0** |
 | `tools/debt_report.py` | 生产 **89 文件 38,163 行**；tests 62 文件 16,751 行（546 测试函数）；最大文件：`ui_qt/quickfind.py` 3,544 → `ui_qt/main_window.py` 3,243 → `desens_extract.py` 2,462 → `quickfind.py` 1,957；`desensitize_core.py` **148**（已跌出 Top 10）；≥200 行函数 0、≥100 行 21；`except Exception` 441 不变 |
-| CI | 待填 |
+| CI（master run `53110572601`，`fc23ae9`） | success（static + test）：546 tests（877.1s）、`coverage_gate` 整体 **80.72%** ≥ 80（4 模块达标）、隐私门禁 265 文件 0 项 |
 
 ## 4. 现状与下一步
 
