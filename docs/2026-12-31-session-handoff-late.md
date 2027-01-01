@@ -18,7 +18,7 @@
   5. 清理后相关提交：`67d780b`（门禁增强）、`3e934bc`（占位名改例X体系）、`bc5d111`（test_quickfind 同步）、`42917a9`（门禁白名单补合成样例）、`7e1c2bc`（文档占位化）。
   6. **2027-01-01 再清理**：为彻底清除旧历史里仍可能残留的内容，仓库历史**再次重建为极简 3 提交**（`4f99e8f` 基线 → `2f45f1e` tag `v0.12.0` → `6e6113b` 复盘报告），tag / GitHub Release 同步重建；黑名单摘要扩到 151 条、`check_sensitive_content --history` 全绿（244 文件 0 项）。完整复盘见 `docs/2027-01-01-privacy-incident-retrospective.md`（全泛化表述）。
 - **口径**：**真实案件 / 当事人 / 机构名称连注释、docstring、docs、测试夹具都不许出现**；示例一律用「示例 / 某某 / 例X」。新增合成 PII 样例（邮箱 / 案号 / 手机 / 证件 / 银行卡）若被门禁拦下 → 同步加 `tools/check_sensitive_content.py` 的 `_ALLOW_*` 白名单。
-- **仍待补**：第二刀拆 `desens_rules.py` 时发现 `desensitize_core` 注释里残留约 10 个历史真实户主姓名（`_BLOCK_DIGESTS` 未覆盖，门禁本地/CI 均 0 项）——已随搬迁改为泛指 + 2027-01-01 二次清史；**黑名单补漏请隐私维护者跟进**（记忆/文档不写原名）。`<发布目录>` 已清空、旧发布目录/离线包被追回 → **下一 session 第一任务重建离线包**（见 §4.1 / 任务书）。
+- **已补（2027-01-01 下午）**：第二刀拆 `desens_rules.py` 时发现 `desensitize_core` 注释里残留约 10 个历史真实户主姓名（当时 `_BLOCK_DIGESTS` 未覆盖）——先随搬迁改为泛指 + 2027-01-01 清史；2027-01-01 下午再核实"黑名单确未补"后补入 **23 条摘要**（9 个姓名，仅 hex 无明文），`_BLOCK_DIGESTS` **164 → 187**，工作树 / `--history` 0 项，详见 `docs/2027-01-01-privacy-blacklist-backfill.md`。`<发布目录>` 的离线包已按新基线重打（§6）。
 
 ---
 
@@ -94,7 +94,7 @@
    - `ui_qt/main_window.py`（2,920，views / desens / preview 拆）——注意 2027-01-01 并行会话正在改它（主窗/配置/dialogs 有未提交改动）；
    - quickfind 系（`ui_qt/quickfind.py` 3,544、`quickfind.py` 1,957、`ui_qt/ocr_review.py` 1,875）——避免与并行会话同时改；
    - 目标：最大文件 ≤3,000（3 月）/ ≤2,000（6–12 月）。
-3. **隐私门禁黑名单补漏**（约 10 个历史真实户主姓名，见 §0）；新增合成 PII 样例时同步 `_ALLOW_*`；保持 `--history` 0 项。
+3. **隐私门禁黑名单补漏** ✅ 已办（2027-01-01 下午：9 个历史真实户主姓名示例 → 23 条摘要，`_BLOCK_DIGESTS` 164→187，`docs/2027-01-01-privacy-blacklist-backfill.md`）；保持 `--history` 0 项；新增合成 PII 样例时同步 `_ALLOW_*`。
 4. **coverage 提升 + `--tighten`**：低分模块 `mineru_core` 36% / `detars_cli` 33% / `detars_bridge` 52% / `ocr_review` 55% / `redact_pdf` 72% / `main_window` 74%；有提升跑 `python tools/coverage_gate.py --tighten`（只升不降）。
 5. **P3**：`except Exception` 423 分类（边界兜底 / 真吞异常 / 预期失败），先 `ui_qt` 前 ~150 条；**P4**：`perf_bench` + 测试时长；**P5**：法务结论、依赖升级演练。
 6. 真实卷宗走查（主窗 + 三工具窗真实任务）建议维护者亲自再跑一遍（本会话仅合成数据 + 自动测试）。
