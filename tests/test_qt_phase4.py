@@ -356,7 +356,7 @@ class QtPhase4Tests(unittest.TestCase):
                     "judicial": False, "gov": True, "terms": ["某单位"]})
                 return 1
 
-        with mock.patch("ui_qt.main_window.RuleEditorDialog", FakeDlg):
+        with mock.patch("ui_qt.main_window_desens.RuleEditorDialog", FakeDlg):
             win._open_rule_editor()
         self.assertEqual(captured["snapshot"]["level"], "soft")
         self.assertEqual(captured["rules"], win._rule_meta)
@@ -793,7 +793,7 @@ class QtPhase4Tests(unittest.TestCase):
 
     def test_pdf_redact_dialog_scan_path_and_guide(self):
         from ui_qt.pdf_redact_dialog import PdfRedactDialog
-        from ui_qt import main_window as mw
+        from ui_qt import main_window_tools as mw
         calls = []
         fake_mod, _ = self._make_fake_redact(raises_no_text=True)
         fake_scan = self._make_fake_scan(calls=calls)

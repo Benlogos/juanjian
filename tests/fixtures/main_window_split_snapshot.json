@@ -1,0 +1,3272 @@
+{
+ "attrs": {
+  "minimum": [
+   1040,
+   660
+  ],
+  "nav_history": [
+   "home"
+  ],
+  "nav_pos": 0,
+  "size": [
+   1360,
+   860
+  ],
+  "title": "卷见 — 本地卷宗解析、校阅与脱敏",
+  "view_key": "home"
+ },
+ "tree": {
+  "cls": "QWidget",
+  "layout": {
+   "cls": "QHBoxLayout",
+   "items": [
+    {
+     "cls": "Sidebar",
+     "layout": {
+      "cls": "QVBoxLayout",
+      "items": [
+       {
+        "cls": "QHBoxLayout",
+        "items": [
+         {
+          "align": 132,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null
+          },
+          "sizes": {
+           "maxH": 28,
+           "maxW": 28,
+           "minH": 28,
+           "minW": 28
+          },
+          "styledBg": true,
+          "text": ""
+         },
+         {
+          "cls": "QVBoxLayout",
+          "items": [
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "styledBg": true,
+            "text": "卷见"
+           },
+           {
+            "align": 129,
+            "cls": "QLabel",
+            "objectName": "BrandVersion",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null,
+             "b'role'": null
+            },
+            "styledBg": true,
+            "text": "v0.12.0"
+           }
+          ],
+          "margins": [
+           0,
+           0,
+           0,
+           0
+          ],
+          "spacing": 0
+         }
+        ],
+        "margins": [
+         0,
+         0,
+         0,
+         0
+        ],
+        "spacing": 8
+       },
+       {
+        "spacer": [
+         0,
+         12
+        ]
+       },
+       {
+        "cls": "QVBoxLayout",
+        "items": [
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "styledBg": true,
+          "text": "工作台"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "今日书案"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "文档解析"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "信息脱敏"
+         },
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "styledBg": true,
+          "text": "工具"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "OCR 校阅台"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "主体复核台"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "PDF 打码"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "卷宗速查"
+         }
+        ],
+        "margins": [
+         0,
+         0,
+         0,
+         0
+        ],
+        "spacing": 2
+       },
+       {
+        "spacer": [
+         0,
+         0
+        ]
+       },
+       {
+        "cls": "QVBoxLayout",
+        "items": [
+         {
+          "align": 129,
+          "cls": "QLabel",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'role'": null
+          },
+          "styledBg": true,
+          "text": "其他"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "操作记录"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "输出目录"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "运行自检"
+         },
+         {
+          "cls": "AppButton",
+          "objectName": "NavItem",
+          "props": {
+           "b'_q_styleSheetWidgetFont'": null,
+           "b'_q_stylesheet_minh'": null,
+           "b'active'": null,
+           "b'variant'": null
+          },
+          "sizes": {
+           "minH": 32
+          },
+          "text": "关于卷见"
+         }
+        ],
+        "margins": [
+         0,
+         0,
+         0,
+         0
+        ],
+        "spacing": 2
+       },
+       {
+        "align": 129,
+        "cls": "QLabel",
+        "props": {
+         "b'_q_styleSheetWidgetFont'": null,
+         "b'role'": null
+        },
+        "styledBg": true,
+        "text": "本机离线运行 · 数据不出本机",
+        "wordWrap": true
+       }
+      ],
+      "margins": [
+       12,
+       14,
+       12,
+       12
+      ],
+      "spacing": 4
+     },
+     "objectName": "Sidebar",
+     "props": {
+      "b'_q_styleSheetWidgetFont'": null
+     },
+     "sizes": {
+      "maxW": 216,
+      "minW": 216
+     },
+     "styledBg": true
+    },
+    {
+     "cls": "QWidget",
+     "layout": {
+      "cls": "QVBoxLayout",
+      "items": [
+       {
+        "cls": "TopBar",
+        "layout": {
+         "cls": "QHBoxLayout",
+         "items": [
+          {
+           "align": 129,
+           "cls": "QLabel",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null,
+            "b'role'": null
+           },
+           "styledBg": true,
+           "text": "今日书案"
+          },
+          {
+           "align": 129,
+           "cls": "QLabel",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null,
+            "b'role'": null
+           },
+           "styledBg": true,
+           "text": ""
+          },
+          {
+           "spacer": [
+            0,
+            0
+           ]
+          },
+          {
+           "cls": "AppButton",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null,
+            "b'_q_stylesheet_minh'": null,
+            "b'variant'": null
+           },
+           "sizes": {
+            "minH": 32
+           },
+           "text": "搜索命令  Ctrl K"
+          },
+          {
+           "cls": "AppButton",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null,
+            "b'_q_stylesheet_minh'": null,
+            "b'variant'": null
+           },
+           "sizes": {
+            "minH": 32
+           },
+           "text": "深色"
+          },
+          {
+           "cls": "AppButton",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null,
+            "b'_q_stylesheet_minh'": null,
+            "b'variant'": null
+           },
+           "sizes": {
+            "minH": 32
+           },
+           "text": "菜单"
+          }
+         ],
+         "margins": [
+          16,
+          0,
+          12,
+          0
+         ],
+         "spacing": 10
+        },
+        "objectName": "TopBar",
+        "props": {
+         "b'_q_styleSheetWidgetFont'": null
+        },
+        "sizes": {
+         "maxH": 48,
+         "minH": 48
+        },
+        "styledBg": true
+       },
+       {
+        "cls": "QStackedWidget",
+        "count": 4,
+        "current": 0,
+        "layout": {
+         "cls": "QStackedLayout",
+         "items": [
+          {
+           "cls": "QWidget",
+           "layout": {
+            "cls": "QVBoxLayout",
+            "items": [
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "cls": "QVBoxLayout",
+                "items": [
+                 {
+                  "align": 129,
+                  "cls": "QLabel",
+                  "props": {
+                   "b'_q_styleSheetWidgetFont'": null,
+                   "b'role'": null
+                  },
+                  "styledBg": true,
+                  "text": "今日书案"
+                 },
+                 {
+                  "align": 129,
+                  "cls": "QLabel",
+                  "props": {
+                   "b'_q_styleSheetWidgetFont'": null,
+                   "b'role'": null
+                  },
+                  "styledBg": true,
+                  "text": "2027年01月01日 · 本地离线 · 解析、脱敏、打码都在本机完成"
+                 }
+                ],
+                "margins": [
+                 0,
+                 0,
+                 0,
+                 0
+                ],
+                "spacing": 2
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "添加文件"
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 12
+             },
+             {
+              "cls": "StagePipeline",
+              "props": {
+               "b'_q_styleSheetWidgetFont'": null
+              },
+              "sizes": {
+               "minH": 44
+              }
+             },
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "cls": "Card",
+                "layout": {
+                 "cls": "QVBoxLayout",
+                 "items": [
+                  {
+                   "cls": "QHBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QVBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "最近文书"
+                      },
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "解析与脱敏队列的最新状态；点击行可跳到对应页面",
+                       "wordWrap": true
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 2
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  },
+                  {
+                   "cls": "QVBoxLayout",
+                   "items": [
+                    {
+                     "cls": "DataTable",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "sizes": {
+                      "minH": 240
+                     },
+                     "styledBg": true
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  }
+                 ],
+                 "margins": [
+                  14,
+                  14,
+                  14,
+                  14
+                 ],
+                 "spacing": 10
+                },
+                "objectName": "Card",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'flat'": null
+                },
+                "styledBg": true
+               },
+               {
+                "cls": "QWidget",
+                "layout": {
+                 "cls": "QVBoxLayout",
+                 "items": [
+                  {
+                   "cls": "Card",
+                   "layout": {
+                    "cls": "QVBoxLayout",
+                    "items": [
+                     {
+                      "cls": "QHBoxLayout",
+                      "items": [
+                       {
+                        "cls": "QVBoxLayout",
+                        "items": [
+                         {
+                          "align": 129,
+                          "cls": "QLabel",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'role'": null
+                          },
+                          "styledBg": true,
+                          "text": "引擎状态"
+                         },
+                         {
+                          "align": 129,
+                          "cls": "QLabel",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'role'": null
+                          },
+                          "styledBg": true,
+                          "text": "本地 MinerU 4.5 引擎",
+                          "wordWrap": true
+                         }
+                        ],
+                        "margins": [
+                         0,
+                         0,
+                         0,
+                         0
+                        ],
+                        "spacing": 2
+                       },
+                       {
+                        "cls": "QHBoxLayout",
+                        "items": [],
+                        "margins": [
+                         0,
+                         0,
+                         0,
+                         0
+                        ],
+                        "spacing": 6
+                       }
+                      ],
+                      "margins": [
+                       0,
+                       0,
+                       0,
+                       0
+                      ],
+                      "spacing": 8
+                     },
+                     {
+                      "cls": "QVBoxLayout",
+                      "items": [
+                       {
+                        "cls": "QHBoxLayout",
+                        "items": [
+                         {
+                          "cls": "StatusDot",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null
+                          },
+                          "sizes": {
+                           "maxH": 13,
+                           "maxW": 13,
+                           "minH": 13,
+                           "minW": 13
+                          }
+                         },
+                         {
+                          "align": 129,
+                          "cls": "QLabel",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'role'": null
+                          },
+                          "styledBg": true,
+                          "text": "检测中…"
+                         },
+                         {
+                          "spacer": [
+                           0,
+                           0
+                          ]
+                         }
+                        ],
+                        "margins": [
+                         0,
+                         0,
+                         0,
+                         0
+                        ],
+                        "spacing": 8
+                       },
+                       {
+                        "align": 129,
+                        "cls": "QLabel",
+                        "props": {
+                         "b'_q_styleSheetWidgetFont'": null,
+                         "b'role'": null
+                        },
+                        "styledBg": true,
+                        "text": "加速设备：— · 内存：—",
+                        "wordWrap": true
+                       },
+                       {
+                        "cls": "QHBoxLayout",
+                        "items": [
+                         {
+                          "cls": "AppButton",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'_q_stylesheet_minh'": null,
+                           "b'variant'": null
+                          },
+                          "sizes": {
+                           "minH": 32
+                          },
+                          "text": "启动"
+                         },
+                         {
+                          "cls": "AppButton",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'_q_stylesheet_minh'": null,
+                           "b'variant'": null
+                          },
+                          "sizes": {
+                           "minH": 32
+                          },
+                          "text": "停止"
+                         },
+                         {
+                          "cls": "AppButton",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'_q_stylesheet_minh'": null,
+                           "b'variant'": null
+                          },
+                          "sizes": {
+                           "minH": 32
+                          },
+                          "text": "重启"
+                         },
+                         {
+                          "spacer": [
+                           0,
+                           0
+                          ]
+                         }
+                        ],
+                        "margins": [
+                         0,
+                         0,
+                         0,
+                         0
+                        ],
+                        "spacing": 6
+                       }
+                      ],
+                      "margins": [
+                       0,
+                       0,
+                       0,
+                       0
+                      ],
+                      "spacing": 8
+                     }
+                    ],
+                    "margins": [
+                     14,
+                     14,
+                     14,
+                     14
+                    ],
+                    "spacing": 10
+                   },
+                   "objectName": "Card",
+                   "props": {
+                    "b'_q_styleSheetWidgetFont'": null,
+                    "b'flat'": null
+                   },
+                   "styledBg": true
+                  },
+                  {
+                   "cls": "Card",
+                   "layout": {
+                    "cls": "QVBoxLayout",
+                    "items": [
+                     {
+                      "cls": "QHBoxLayout",
+                      "items": [
+                       {
+                        "cls": "QVBoxLayout",
+                        "items": [
+                         {
+                          "align": 129,
+                          "cls": "QLabel",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'role'": null
+                          },
+                          "styledBg": true,
+                          "text": "阶段清单"
+                         },
+                         {
+                          "align": 129,
+                          "cls": "QLabel",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'role'": null
+                          },
+                          "styledBg": true,
+                          "text": "当前案件处理进度",
+                          "wordWrap": true
+                         }
+                        ],
+                        "margins": [
+                         0,
+                         0,
+                         0,
+                         0
+                        ],
+                        "spacing": 2
+                       },
+                       {
+                        "cls": "QHBoxLayout",
+                        "items": [],
+                        "margins": [
+                         0,
+                         0,
+                         0,
+                         0
+                        ],
+                        "spacing": 6
+                       }
+                      ],
+                      "margins": [
+                       0,
+                       0,
+                       0,
+                       0
+                      ],
+                      "spacing": 8
+                     },
+                     {
+                      "cls": "QVBoxLayout",
+                      "items": [
+                       {
+                        "cls": "StepList",
+                        "layout": {
+                         "cls": "QVBoxLayout",
+                         "items": [
+                          {
+                           "cls": "QWidget",
+                           "layout": {
+                            "cls": "QHBoxLayout",
+                            "items": [
+                             {
+                              "cls": "StatusDot",
+                              "props": {
+                               "b'_q_styleSheetWidgetFont'": null
+                              },
+                              "sizes": {
+                               "maxH": 12,
+                               "maxW": 12,
+                               "minH": 12,
+                               "minW": 12
+                              }
+                             },
+                             {
+                              "cls": "QVBoxLayout",
+                              "items": [
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "导入"
+                               },
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "添加待处理文书",
+                                "wordWrap": true
+                               }
+                              ],
+                              "margins": [
+                               0,
+                               0,
+                               0,
+                               0
+                              ],
+                              "spacing": 1
+                             }
+                            ],
+                            "margins": [
+                             0,
+                             0,
+                             0,
+                             0
+                            ],
+                            "spacing": 8
+                           },
+                           "props": {
+                            "b'_q_styleSheetWidgetFont'": null
+                           },
+                           "styledBg": true
+                          },
+                          {
+                           "cls": "QWidget",
+                           "layout": {
+                            "cls": "QHBoxLayout",
+                            "items": [
+                             {
+                              "cls": "StatusDot",
+                              "props": {
+                               "b'_q_styleSheetWidgetFont'": null
+                              },
+                              "sizes": {
+                               "maxH": 12,
+                               "maxW": 12,
+                               "minH": 12,
+                               "minW": 12
+                              }
+                             },
+                             {
+                              "cls": "QVBoxLayout",
+                              "items": [
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "解析"
+                               },
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "MinerU OCR 生成 Markdown",
+                                "wordWrap": true
+                               }
+                              ],
+                              "margins": [
+                               0,
+                               0,
+                               0,
+                               0
+                              ],
+                              "spacing": 1
+                             }
+                            ],
+                            "margins": [
+                             0,
+                             0,
+                             0,
+                             0
+                            ],
+                            "spacing": 8
+                           },
+                           "props": {
+                            "b'_q_styleSheetWidgetFont'": null
+                           },
+                           "styledBg": true
+                          },
+                          {
+                           "cls": "QWidget",
+                           "layout": {
+                            "cls": "QHBoxLayout",
+                            "items": [
+                             {
+                              "cls": "StatusDot",
+                              "props": {
+                               "b'_q_styleSheetWidgetFont'": null
+                              },
+                              "sizes": {
+                               "maxH": 12,
+                               "maxW": 12,
+                               "minH": 12,
+                               "minW": 12
+                              }
+                             },
+                             {
+                              "cls": "QVBoxLayout",
+                              "items": [
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "校阅"
+                               },
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "OCR 校阅台人工核对",
+                                "wordWrap": true
+                               }
+                              ],
+                              "margins": [
+                               0,
+                               0,
+                               0,
+                               0
+                              ],
+                              "spacing": 1
+                             }
+                            ],
+                            "margins": [
+                             0,
+                             0,
+                             0,
+                             0
+                            ],
+                            "spacing": 8
+                           },
+                           "props": {
+                            "b'_q_styleSheetWidgetFont'": null
+                           },
+                           "styledBg": true
+                          },
+                          {
+                           "cls": "QWidget",
+                           "layout": {
+                            "cls": "QHBoxLayout",
+                            "items": [
+                             {
+                              "cls": "StatusDot",
+                              "props": {
+                               "b'_q_styleSheetWidgetFont'": null
+                              },
+                              "sizes": {
+                               "maxH": 12,
+                               "maxW": 12,
+                               "minH": 12,
+                               "minW": 12
+                              }
+                             },
+                             {
+                              "cls": "QVBoxLayout",
+                              "items": [
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "脱敏"
+                               },
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "规则 + 本地模型辅助",
+                                "wordWrap": true
+                               }
+                              ],
+                              "margins": [
+                               0,
+                               0,
+                               0,
+                               0
+                              ],
+                              "spacing": 1
+                             }
+                            ],
+                            "margins": [
+                             0,
+                             0,
+                             0,
+                             0
+                            ],
+                            "spacing": 8
+                           },
+                           "props": {
+                            "b'_q_styleSheetWidgetFont'": null
+                           },
+                           "styledBg": true
+                          },
+                          {
+                           "cls": "QWidget",
+                           "layout": {
+                            "cls": "QHBoxLayout",
+                            "items": [
+                             {
+                              "cls": "StatusDot",
+                              "props": {
+                               "b'_q_styleSheetWidgetFont'": null
+                              },
+                              "sizes": {
+                               "maxH": 12,
+                               "maxW": 12,
+                               "minH": 12,
+                               "minW": 12
+                              }
+                             },
+                             {
+                              "cls": "QVBoxLayout",
+                              "items": [
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "复核"
+                               },
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "主体归并 / 逐条确认",
+                                "wordWrap": true
+                               }
+                              ],
+                              "margins": [
+                               0,
+                               0,
+                               0,
+                               0
+                              ],
+                              "spacing": 1
+                             }
+                            ],
+                            "margins": [
+                             0,
+                             0,
+                             0,
+                             0
+                            ],
+                            "spacing": 8
+                           },
+                           "props": {
+                            "b'_q_styleSheetWidgetFont'": null
+                           },
+                           "styledBg": true
+                          },
+                          {
+                           "cls": "QWidget",
+                           "layout": {
+                            "cls": "QHBoxLayout",
+                            "items": [
+                             {
+                              "cls": "StatusDot",
+                              "props": {
+                               "b'_q_styleSheetWidgetFont'": null
+                              },
+                              "sizes": {
+                               "maxH": 12,
+                               "maxW": 12,
+                               "minH": 12,
+                               "minW": 12
+                              }
+                             },
+                             {
+                              "cls": "QVBoxLayout",
+                              "items": [
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "打码导出"
+                               },
+                               {
+                                "align": 129,
+                                "cls": "QLabel",
+                                "props": {
+                                 "b'_q_styleSheetWidgetFont'": null,
+                                 "b'role'": null
+                                },
+                                "styledBg": true,
+                                "text": "栅格化覆盖 + 自检",
+                                "wordWrap": true
+                               }
+                              ],
+                              "margins": [
+                               0,
+                               0,
+                               0,
+                               0
+                              ],
+                              "spacing": 1
+                             }
+                            ],
+                            "margins": [
+                             0,
+                             0,
+                             0,
+                             0
+                            ],
+                            "spacing": 8
+                           },
+                           "props": {
+                            "b'_q_styleSheetWidgetFont'": null
+                           },
+                           "styledBg": true
+                          }
+                         ],
+                         "margins": [
+                          0,
+                          0,
+                          0,
+                          0
+                         ],
+                         "spacing": 8
+                        },
+                        "props": {
+                         "b'_q_styleSheetWidgetFont'": null
+                        }
+                       }
+                      ],
+                      "margins": [
+                       0,
+                       0,
+                       0,
+                       0
+                      ],
+                      "spacing": 8
+                     }
+                    ],
+                    "margins": [
+                     14,
+                     14,
+                     14,
+                     14
+                    ],
+                    "spacing": 10
+                   },
+                   "objectName": "Card",
+                   "props": {
+                    "b'_q_styleSheetWidgetFont'": null,
+                    "b'flat'": null
+                   },
+                   "styledBg": true
+                  },
+                  {
+                   "spacer": [
+                    0,
+                    0
+                   ]
+                  }
+                 ],
+                 "margins": [
+                  9,
+                  9,
+                  9,
+                  9
+                 ],
+                 "spacing": 12
+                },
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null
+                },
+                "sizes": {
+                 "maxW": 296,
+                 "minW": 296
+                },
+                "styledBg": true
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 12
+             }
+            ],
+            "margins": [
+             18,
+             14,
+             18,
+             16
+            ],
+            "spacing": 12
+           },
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null
+           },
+           "styledBg": true
+          },
+          {
+           "cls": "QWidget",
+           "hidden": true,
+           "layout": {
+            "cls": "QVBoxLayout",
+            "items": [
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "cls": "QVBoxLayout",
+                "items": [
+                 {
+                  "align": 129,
+                  "cls": "QLabel",
+                  "props": {
+                   "b'_q_styleSheetWidgetFont'": null,
+                   "b'role'": null
+                  },
+                  "styledBg": true,
+                  "text": "文档解析"
+                 },
+                 {
+                  "align": 129,
+                  "cls": "QLabel",
+                  "props": {
+                   "b'_q_styleSheetWidgetFont'": null,
+                   "b'role'": null
+                  },
+                  "styledBg": true,
+                  "text": "本地 MinerU OCR · 支持 PDF 与常见图片 · 结果写到原文件旁 output\\"
+                 }
+                ],
+                "margins": [
+                 0,
+                 0,
+                 0,
+                 0
+                ],
+                "spacing": 2
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "添加文件"
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 10
+             },
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "align": 129,
+                "cls": "QLabel",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'role'": null
+                },
+                "styledBg": true,
+                "text": "档位"
+               },
+               {
+                "cls": "Select",
+                "current": 0,
+                "items": [
+                 "基础（快）· 清晰印刷体",
+                 "精细（慢）· 版面复杂时用"
+                ],
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null
+                },
+                "sizes": {
+                 "maxW": 240,
+                 "minW": 240
+                }
+               },
+               {
+                "align": 129,
+                "cls": "QLabel",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'role'": null
+                },
+                "styledBg": true,
+                "text": "把 PDF / 图片拖进窗口，或点「添加文件」"
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "取消解析"
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "开始解析"
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 8
+             },
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "cls": "Card",
+                "layout": {
+                 "cls": "QVBoxLayout",
+                 "items": [
+                  {
+                   "cls": "QHBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QVBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "待解析队列"
+                      },
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "已完成的不重复跑；解析中可以取消当前文件",
+                       "wordWrap": true
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 2
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  },
+                  {
+                   "cls": "QVBoxLayout",
+                   "items": [
+                    {
+                     "cls": "DataTable",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "sizes": {
+                      "minH": 260
+                     },
+                     "styledBg": true
+                    },
+                    {
+                     "cls": "QWidget",
+                     "layout": {
+                      "cls": "QHBoxLayout",
+                      "items": [
+                       {
+                        "cls": "LinearProgress",
+                        "props": {
+                         "b'_q_styleSheetWidgetFont'": null,
+                         "b'variant'": null
+                        },
+                        "sizes": {
+                         "maxH": 8,
+                         "minH": 8
+                        }
+                       },
+                       {
+                        "align": 129,
+                        "cls": "QLabel",
+                        "props": {
+                         "b'_q_styleSheetWidgetFont'": null,
+                         "b'role'": null
+                        },
+                        "sizes": {
+                         "minW": 190
+                        },
+                        "styledBg": true,
+                        "text": "尚未开始"
+                       }
+                      ],
+                      "margins": [
+                       9,
+                       9,
+                       9,
+                       9
+                      ],
+                      "spacing": 8
+                     },
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "styledBg": true
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  }
+                 ],
+                 "margins": [
+                  14,
+                  14,
+                  14,
+                  14
+                 ],
+                 "spacing": 10
+                },
+                "objectName": "Card",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'flat'": null
+                },
+                "styledBg": true
+               },
+               {
+                "cls": "Card",
+                "layout": {
+                 "cls": "QVBoxLayout",
+                 "items": [
+                  {
+                   "cls": "QHBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QVBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "选中文书"
+                      },
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "查看状态与产物路径",
+                       "wordWrap": true
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 2
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  },
+                  {
+                   "cls": "QVBoxLayout",
+                   "items": [
+                    {
+                     "align": 129,
+                     "cls": "QLabel",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'role'": null
+                     },
+                     "styledBg": true,
+                     "text": "（未选择）",
+                     "wordWrap": true
+                    },
+                    {
+                     "align": 129,
+                     "cls": "QLabel",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'role'": null
+                     },
+                     "styledBg": true,
+                     "text": "状态：—",
+                     "wordWrap": true
+                    },
+                    {
+                     "align": 129,
+                     "cls": "QLabel",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'role'": null
+                     },
+                     "styledBg": true,
+                     "text": "产出：—",
+                     "wordWrap": true
+                    },
+                    {
+                     "spacer": [
+                      0,
+                      0
+                     ]
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  }
+                 ],
+                 "margins": [
+                  14,
+                  14,
+                  14,
+                  14
+                 ],
+                 "spacing": 10
+                },
+                "objectName": "Card",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'flat'": null
+                },
+                "sizes": {
+                 "maxW": 296,
+                 "minW": 296
+                },
+                "styledBg": true
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 12
+             }
+            ],
+            "margins": [
+             18,
+             14,
+             18,
+             16
+            ],
+            "spacing": 10
+           },
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null
+           },
+           "styledBg": true
+          },
+          {
+           "cls": "QWidget",
+           "hidden": true,
+           "layout": {
+            "cls": "QVBoxLayout",
+            "items": [
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "cls": "QVBoxLayout",
+                "items": [
+                 {
+                  "align": 129,
+                  "cls": "QLabel",
+                  "props": {
+                   "b'_q_styleSheetWidgetFont'": null,
+                   "b'role'": null
+                  },
+                  "styledBg": true,
+                  "text": "信息脱敏"
+                 },
+                 {
+                  "align": 129,
+                  "cls": "QLabel",
+                  "props": {
+                   "b'_q_styleSheetWidgetFont'": null,
+                   "b'role'": null
+                  },
+                  "styledBg": true,
+                  "text": "建议流程：添加 Markdown → 主体复核 → 预览改动 → 开始脱敏",
+                  "wordWrap": true
+                 }
+                ],
+                "margins": [
+                 0,
+                 0,
+                 0,
+                 0
+                ],
+                "spacing": 2
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "添加 Markdown"
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "主体复核"
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "预览改动"
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "开始脱敏"
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 8
+             },
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "cls": "Card",
+                "layout": {
+                 "cls": "QVBoxLayout",
+                 "items": [
+                  {
+                   "cls": "QHBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QVBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "待脱敏文件"
+                      },
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "Markdown 稿（解析产物或校正稿）",
+                       "wordWrap": true
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 2
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  },
+                  {
+                   "cls": "QVBoxLayout",
+                   "items": [
+                    {
+                     "cls": "DataTable",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "sizes": {
+                      "minH": 220
+                     },
+                     "styledBg": true
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  }
+                 ],
+                 "margins": [
+                  12,
+                  12,
+                  12,
+                  12
+                 ],
+                 "spacing": 10
+                },
+                "objectName": "Card",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'flat'": null
+                },
+                "sizes": {
+                 "maxW": 250,
+                 "minW": 250
+                },
+                "styledBg": true
+               },
+               {
+                "cls": "Card",
+                "layout": {
+                 "cls": "QVBoxLayout",
+                 "items": [
+                  {
+                   "cls": "QHBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QVBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "脱敏预览"
+                      },
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "点「预览改动」查看脱敏稿（只在内存里，不落盘）",
+                       "wordWrap": true
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 2
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "hidden": true,
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": ""
+                      },
+                      {
+                       "cls": "AppButton",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'_q_stylesheet_minh'": null,
+                        "b'variant'": null
+                       },
+                       "sizes": {
+                        "minH": 32
+                       },
+                       "text": "放大预览 / 逐条点名…"
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  },
+                  {
+                   "cls": "QVBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QTextEdit",
+                     "contextMenu": "DefaultContextMenu",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "readOnly": true,
+                     "styledBg": true
+                    },
+                    {
+                     "align": 129,
+                     "cls": "QLabel",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'role'": null
+                     },
+                     "styledBg": true,
+                     "text": "尚未预览",
+                     "wordWrap": true
+                    },
+                    {
+                     "cls": "InfoBar",
+                     "hidden": true,
+                     "layout": {
+                      "cls": "QHBoxLayout",
+                      "items": [
+                       {
+                        "align": 132,
+                        "cls": "QLabel",
+                        "props": {
+                         "b'_q_styleSheetWidgetFont'": null
+                        },
+                        "sizes": {
+                         "maxH": 18,
+                         "maxW": 18,
+                         "minH": 18,
+                         "minW": 18
+                        },
+                        "styledBg": true,
+                        "text": "i"
+                       },
+                       {
+                        "cls": "QVBoxLayout",
+                        "items": [
+                         {
+                          "align": 129,
+                          "cls": "QLabel",
+                          "hidden": true,
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'role'": null
+                          },
+                          "styledBg": true,
+                          "text": ""
+                         },
+                         {
+                          "align": 129,
+                          "cls": "QLabel",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'role'": null
+                          },
+                          "styledBg": true,
+                          "text": "",
+                          "wordWrap": true
+                         }
+                        ],
+                        "margins": [
+                         0,
+                         0,
+                         0,
+                         0
+                        ],
+                        "spacing": 1
+                       }
+                      ],
+                      "margins": [
+                       10,
+                       8,
+                       10,
+                       8
+                      ],
+                      "spacing": 8
+                     },
+                     "objectName": "InfoBar",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'variant'": null
+                     },
+                     "styledBg": true
+                    },
+                    {
+                     "cls": "DataTable",
+                     "hidden": true,
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "sizes": {
+                      "maxH": 132,
+                      "minH": 96
+                     },
+                     "styledBg": true
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  }
+                 ],
+                 "margins": [
+                  12,
+                  12,
+                  12,
+                  12
+                 ],
+                 "spacing": 10
+                },
+                "objectName": "Card",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'flat'": null
+                },
+                "styledBg": true
+               },
+               {
+                "cls": "Card",
+                "layout": {
+                 "cls": "QVBoxLayout",
+                 "items": [
+                  {
+                   "cls": "QHBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QVBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "脱敏选项"
+                      },
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "模式与规则决定哪些内容会被替换",
+                       "wordWrap": true
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 2
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  },
+                  {
+                   "cls": "QVBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "模式"
+                      },
+                      {
+                       "cls": "Select",
+                       "current": 0,
+                       "items": [
+                        "标准（推荐）",
+                        "轻度（只脱号码）",
+                        "仅主体（号码保留）",
+                        "仅标注（不改原文）",
+                        "最严（含邮编等）",
+                        "自定义（规则全开）"
+                       ],
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null
+                       }
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 8
+                    },
+                    {
+                     "checkable": true,
+                     "checked": false,
+                     "cls": "ToggleSwitch",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "sizes": {
+                      "maxH": 22,
+                      "maxW": 178,
+                      "minH": 22,
+                      "minW": 178
+                     },
+                     "text": "生成映射表（含原文）"
+                    },
+                    {
+                     "cls": "InfoBar",
+                     "hidden": true,
+                     "layout": {
+                      "cls": "QHBoxLayout",
+                      "items": [
+                       {
+                        "align": 132,
+                        "cls": "QLabel",
+                        "props": {
+                         "b'_q_styleSheetWidgetFont'": null
+                        },
+                        "sizes": {
+                         "maxH": 18,
+                         "maxW": 18,
+                         "minH": 18,
+                         "minW": 18
+                        },
+                        "styledBg": true,
+                        "text": "i"
+                       },
+                       {
+                        "cls": "QVBoxLayout",
+                        "items": [
+                         {
+                          "align": 129,
+                          "cls": "QLabel",
+                          "hidden": true,
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'role'": null
+                          },
+                          "styledBg": true,
+                          "text": ""
+                         },
+                         {
+                          "align": 129,
+                          "cls": "QLabel",
+                          "props": {
+                           "b'_q_styleSheetWidgetFont'": null,
+                           "b'role'": null
+                          },
+                          "styledBg": true,
+                          "text": "映射表包含原文，等同未脱敏文件，切勿外发。",
+                          "wordWrap": true
+                         }
+                        ],
+                        "margins": [
+                         0,
+                         0,
+                         0,
+                         0
+                        ],
+                        "spacing": 1
+                       }
+                      ],
+                      "margins": [
+                       10,
+                       8,
+                       10,
+                       8
+                      ],
+                      "spacing": 8
+                     },
+                     "objectName": "InfoBar",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'variant'": null
+                     },
+                     "styledBg": true
+                    },
+                    {
+                     "cls": "Divider",
+                     "objectName": "Divider",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'_q_stylesheet_maxh'": null,
+                      "b'_q_stylesheet_minh'": null
+                     },
+                     "sizes": {
+                      "maxH": 1,
+                      "minH": 1
+                     },
+                     "styledBg": true
+                    },
+                    {
+                     "align": 129,
+                     "cls": "QLabel",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'role'": null
+                     },
+                     "styledBg": true,
+                     "text": "当前：标准 · 规则 14/15 条生效\n机构：保留",
+                     "wordWrap": true
+                    },
+                    {
+                     "cls": "AppButton",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'_q_stylesheet_minh'": null,
+                      "b'variant'": null
+                     },
+                     "sizes": {
+                      "minH": 32
+                     },
+                     "text": "编辑规则…"
+                    },
+                    {
+                     "cls": "Divider",
+                     "objectName": "Divider",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'_q_stylesheet_maxh'": null,
+                      "b'_q_stylesheet_minh'": null
+                     },
+                     "sizes": {
+                      "maxH": 1,
+                      "minH": 1
+                     },
+                     "styledBg": true
+                    },
+                    {
+                     "align": 129,
+                     "cls": "QLabel",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'role'": null
+                     },
+                     "styledBg": true,
+                     "text": "等待处理",
+                     "wordWrap": true
+                    },
+                    {
+                     "cls": "Divider",
+                     "objectName": "Divider",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'_q_stylesheet_maxh'": null,
+                      "b'_q_stylesheet_minh'": null
+                     },
+                     "sizes": {
+                      "maxH": 1,
+                      "minH": 1
+                     },
+                     "styledBg": true
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "模型辅助"
+                      },
+                      {
+                       "spacer": [
+                        0,
+                        0
+                       ]
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    },
+                    {
+                     "checkable": true,
+                     "checked": false,
+                     "cls": "ToggleSwitch",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "sizes": {
+                      "maxH": 22,
+                      "maxW": 186,
+                      "minH": 22,
+                      "minW": 186
+                     },
+                     "text": "补人名/地址（DeTars）"
+                    },
+                    {
+                     "align": 129,
+                     "cls": "QLabel",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'role'": null
+                     },
+                     "styledBg": true,
+                     "text": "先在左侧选中一个 md 文件（只选一个），再生成模型候选",
+                     "wordWrap": true
+                    },
+                    {
+                     "cls": "LinearProgress",
+                     "hidden": true,
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null,
+                      "b'variant'": null
+                     },
+                     "sizes": {
+                      "maxH": 8,
+                      "minH": 8
+                     }
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [
+                      {
+                       "cls": "AppButton",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'_q_stylesheet_minh'": null,
+                        "b'variant'": null
+                       },
+                       "sizes": {
+                        "minH": 32
+                       },
+                       "text": "生成候选…"
+                      },
+                      {
+                       "cls": "AppButton",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'_q_stylesheet_minh'": null,
+                        "b'variant'": null
+                       },
+                       "sizes": {
+                        "minH": 32
+                       },
+                       "text": "终止"
+                      },
+                      {
+                       "spacer": [
+                        0,
+                        0
+                       ]
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    },
+                    {
+                     "spacer": [
+                      0,
+                      0
+                     ]
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  }
+                 ],
+                 "margins": [
+                  12,
+                  12,
+                  12,
+                  12
+                 ],
+                 "spacing": 10
+                },
+                "objectName": "Card",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'flat'": null
+                },
+                "sizes": {
+                 "maxW": 282,
+                 "minW": 282
+                },
+                "styledBg": true
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 12
+             }
+            ],
+            "margins": [
+             18,
+             14,
+             18,
+             16
+            ],
+            "spacing": 10
+           },
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null
+           },
+           "styledBg": true
+          },
+          {
+           "cls": "HistoryView",
+           "hidden": true,
+           "layout": {
+            "cls": "QVBoxLayout",
+            "items": [
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "cls": "QVBoxLayout",
+                "items": [
+                 {
+                  "align": 129,
+                  "cls": "QLabel",
+                  "props": {
+                   "b'_q_styleSheetWidgetFont'": null,
+                   "b'role'": null
+                  },
+                  "styledBg": true,
+                  "text": "操作记录"
+                 },
+                 {
+                  "align": 129,
+                  "cls": "QLabel",
+                  "props": {
+                   "b'_q_styleSheetWidgetFont'": null,
+                   "b'role'": null
+                  },
+                  "styledBg": true,
+                  "text": "解析 / 脱敏 / OCR 校阅 / 主体复核 / 卷宗速查 的本地留痕（含原文修改，仅本机保存）"
+                 }
+                ],
+                "margins": [
+                 0,
+                 0,
+                 0,
+                 0
+                ],
+                "spacing": 2
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "刷新"
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "导出…"
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "删除选中"
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "清空"
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 10
+             },
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "align": 129,
+                "cls": "QLabel",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'role'": null
+                },
+                "styledBg": true,
+                "text": "类型"
+               },
+               {
+                "cls": "Select",
+                "current": 0,
+                "items": [
+                 "全部",
+                 "解析",
+                 "脱敏",
+                 "OCR校阅",
+                 "主体复核",
+                 "卷宗速查"
+                ],
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null
+                },
+                "sizes": {
+                 "maxW": 120,
+                 "minW": 120
+                }
+               },
+               {
+                "align": 129,
+                "cls": "QLabel",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'role'": null
+                },
+                "styledBg": true,
+                "text": "案件"
+               },
+               {
+                "cls": "Select",
+                "current": 0,
+                "items": [
+                 "全部案件"
+                ],
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null
+                },
+                "sizes": {
+                 "minW": 150
+                }
+               },
+               {
+                "align": 129,
+                "cls": "QLabel",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'role'": null
+                },
+                "styledBg": true,
+                "text": "日期"
+               },
+               {
+                "cls": "Input",
+                "placeholder": "YYYY-MM-DD",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null
+                },
+                "sizes": {
+                 "maxW": 118,
+                 "minH": 32,
+                 "minW": 118
+                }
+               },
+               {
+                "align": 129,
+                "cls": "QLabel",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'role'": null
+                },
+                "styledBg": true,
+                "text": "至"
+               },
+               {
+                "cls": "Input",
+                "placeholder": "YYYY-MM-DD",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null
+                },
+                "sizes": {
+                 "maxW": 118,
+                 "minH": 32,
+                 "minW": 118
+                }
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "应用"
+               },
+               {
+                "cls": "AppButton",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'_q_stylesheet_minh'": null,
+                 "b'variant'": null
+                },
+                "sizes": {
+                 "minH": 32
+                },
+                "text": "清除筛选"
+               },
+               {
+                "spacer": [
+                 0,
+                 0
+                ]
+               },
+               {
+                "align": 129,
+                "cls": "QLabel",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'role'": null
+                },
+                "styledBg": true,
+                "text": "共 0 条"
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 6
+             },
+             {
+              "cls": "QHBoxLayout",
+              "items": [
+               {
+                "cls": "Card",
+                "layout": {
+                 "cls": "QVBoxLayout",
+                 "items": [
+                  {
+                   "cls": "QHBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QVBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "记录列表"
+                      },
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "点一行查看详情",
+                       "wordWrap": true
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 2
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  },
+                  {
+                   "cls": "QVBoxLayout",
+                   "items": [
+                    {
+                     "cls": "DataTable",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "sizes": {
+                      "minH": 260
+                     },
+                     "styledBg": true
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  }
+                 ],
+                 "margins": [
+                  10,
+                  10,
+                  10,
+                  10
+                 ],
+                 "spacing": 10
+                },
+                "objectName": "Card",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'flat'": null
+                },
+                "styledBg": true
+               },
+               {
+                "cls": "Card",
+                "layout": {
+                 "cls": "QVBoxLayout",
+                 "items": [
+                  {
+                   "cls": "QHBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QVBoxLayout",
+                     "items": [
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "记录详情"
+                      },
+                      {
+                       "align": 129,
+                       "cls": "QLabel",
+                       "props": {
+                        "b'_q_styleSheetWidgetFont'": null,
+                        "b'role'": null
+                       },
+                       "styledBg": true,
+                       "text": "仅本机可见；导出为明文，请妥善保管",
+                       "wordWrap": true
+                      }
+                     ],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 2
+                    },
+                    {
+                     "cls": "QHBoxLayout",
+                     "items": [],
+                     "margins": [
+                      0,
+                      0,
+                      0,
+                      0
+                     ],
+                     "spacing": 6
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  },
+                  {
+                   "cls": "QVBoxLayout",
+                   "items": [
+                    {
+                     "cls": "QTextEdit",
+                     "contextMenu": "DefaultContextMenu",
+                     "props": {
+                      "b'_q_styleSheetWidgetFont'": null
+                     },
+                     "readOnly": true,
+                     "styledBg": true
+                    }
+                   ],
+                   "margins": [
+                    0,
+                    0,
+                    0,
+                    0
+                   ],
+                   "spacing": 8
+                  }
+                 ],
+                 "margins": [
+                  10,
+                  10,
+                  10,
+                  10
+                 ],
+                 "spacing": 10
+                },
+                "objectName": "Card",
+                "props": {
+                 "b'_q_styleSheetWidgetFont'": null,
+                 "b'flat'": null
+                },
+                "sizes": {
+                 "minW": 270
+                },
+                "styledBg": true
+               }
+              ],
+              "margins": [
+               0,
+               0,
+               0,
+               0
+              ],
+              "spacing": 10
+             }
+            ],
+            "margins": [
+             18,
+             14,
+             18,
+             16
+            ],
+            "spacing": 10
+           },
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null
+           }
+          }
+         ],
+         "margins": [
+          9,
+          9,
+          9,
+          9
+         ],
+         "spacing": 6
+        },
+        "props": {
+         "b'_q_styleSheetWidgetFont'": null
+        },
+        "styledBg": true
+       },
+       {
+        "cls": "QTextEdit",
+        "contextMenu": "DefaultContextMenu",
+        "hidden": true,
+        "objectName": "LogPanel",
+        "props": {
+         "b'_q_styleSheetWidgetFont'": null
+        },
+        "readOnly": true,
+        "sizes": {
+         "maxH": 176
+        },
+        "styledBg": true
+       },
+       {
+        "cls": "StatusBar",
+        "layout": {
+         "cls": "QHBoxLayout",
+         "items": [
+          {
+           "align": 129,
+           "cls": "QLabel",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null,
+            "b'role'": null
+           },
+           "styledBg": true,
+           "text": "就绪 · 本地离线"
+          },
+          {
+           "spacer": [
+            0,
+            0
+           ]
+          },
+          {
+           "cls": "QHBoxLayout",
+           "items": [
+            {
+             "cls": "AppButton",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null,
+              "b'_q_stylesheet_minh'": null,
+              "b'variant'": null
+             },
+             "sizes": {
+              "minH": 32
+             },
+             "text": "日志"
+            }
+           ],
+           "margins": [
+            0,
+            0,
+            0,
+            0
+           ],
+           "spacing": 8
+          },
+          {
+           "align": 129,
+           "cls": "QLabel",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null,
+            "b'role'": null
+           },
+           "styledBg": true,
+           "text": "卷见 v0.12.0"
+          }
+         ],
+         "margins": [
+          12,
+          0,
+          12,
+          0
+         ],
+         "spacing": 6
+        },
+        "objectName": "StatusBar",
+        "props": {
+         "b'_q_styleSheetWidgetFont'": null
+        },
+        "sizes": {
+         "maxH": 26,
+         "minH": 26
+        },
+        "styledBg": true
+       }
+      ],
+      "margins": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "spacing": 0
+     },
+     "props": {
+      "b'_q_styleSheetWidgetFont'": null
+     },
+     "styledBg": true
+    }
+   ],
+   "margins": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "spacing": 0
+  },
+  "objectName": "Root",
+  "props": {
+   "b'_q_styleSheetWidgetFont'": null
+  },
+  "styledBg": true
+ },
+ "views": {
+  "desens": {
+   "nav_history": [
+    "home",
+    "parse",
+    "desens"
+   ],
+   "nav_pos": 2,
+   "view_key": "desens"
+  },
+  "history": {
+   "nav_history": [
+    "home",
+    "parse",
+    "desens",
+    "history"
+   ],
+   "nav_pos": 3,
+   "view_key": "history"
+  },
+  "home": {
+   "nav_history": [
+    "home",
+    "parse",
+    "desens",
+    "history",
+    "home"
+   ],
+   "nav_pos": 4,
+   "view_key": "home"
+  },
+  "parse": {
+   "nav_history": [
+    "home",
+    "parse"
+   ],
+   "nav_pos": 1,
+   "view_key": "parse"
+  }
+ }
+}
