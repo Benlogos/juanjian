@@ -57,7 +57,7 @@
 | `ruff check .`（0.17.8，E/W/B/F） | All checks passed |
 | `tools/static_checks.py` | **162 个 `.py` / 0** |
 | `tools/debt_report.py` | 生产 **95 文件 38,387 行**；tests 66 文件 17,555 行（554 测试函数）；最大文件：`ui_qt/quickfind.py` **2,477** → `desens_extract.py` 2,462 → `quickfind.py` 1,957 → `ui_qt/ocr_review.py` 1,875 → … → `main_window_desens.py` 1,054 → `main_window_shell.py` 1,051（`ui_qt/main_window.py` 290 已跌出 Top 10）；≥200 行函数 0、≥100 行 21；`except Exception` 441 不变 |
-| CI | 待填 |
+| CI（master run `53127967404`，`98674b7`） | success（static + test）：554 tests（912.8s）、`coverage_gate` 整体 **80.86%** ≥ 80（4 模块达标）、隐私门禁 279 文件 0 项；首次 run `53126647698`（`3f5f1c7`）红 → 修复（快照去 sizes + ruff B009）后绿 |
 
 ## 4. 现状与下一步
 
