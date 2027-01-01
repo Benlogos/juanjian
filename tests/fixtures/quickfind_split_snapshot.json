@@ -1,0 +1,904 @@
+{
+ "compare_window": {
+  "minimum": [
+   720,
+   480
+  ],
+  "size": [
+   980,
+   620
+  ],
+  "title": "卷见 · 速查对比",
+  "tree": {
+   "cls": "QWidget",
+   "layout": {
+    "cls": "QVBoxLayout",
+    "items": [
+     {
+      "cls": "QFrame",
+      "layout": {
+       "cls": "QHBoxLayout",
+       "items": [
+        {
+         "align": 129,
+         "cls": "QLabel",
+         "props": {
+          "b'role'": null
+         },
+         "text": "卷见"
+        },
+        {
+         "align": 129,
+         "cls": "QLabel",
+         "props": {
+          "b'role'": null
+         },
+         "text": "· 速查对比"
+        },
+        {
+         "spacer": [
+          0,
+          0
+         ]
+        },
+        {
+         "align": 129,
+         "cls": "QLabel",
+         "props": {
+          "b'role'": null
+         },
+         "text": "（还没有选中的命中）"
+        },
+        {
+         "align": 129,
+         "cls": "QLabel",
+         "hidden": true,
+         "objectName": "Pill",
+         "props": {
+          "b'variant'": null
+         },
+         "text": ""
+        }
+       ],
+       "margins": [
+        14,
+        6,
+        14,
+        6
+       ],
+       "spacing": 6
+      },
+      "objectName": "TopBar"
+     },
+     {
+      "cls": "QFrame",
+      "layout": {
+       "cls": "QHBoxLayout",
+       "items": [
+        {
+         "cls": "AppButton",
+         "props": {
+          "b'variant'": null
+         },
+         "text": "复制这句话"
+        },
+        {
+         "cls": "AppButton",
+         "props": {
+          "b'variant'": null
+         },
+         "text": "复制引用"
+        },
+        {
+         "cls": "AppButton",
+         "props": {
+          "b'variant'": null
+         },
+         "text": "在 PDF 阅读器打开本页"
+        },
+        {
+         "align": 129,
+         "cls": "QLabel",
+         "props": {
+          "b'role'": null
+         },
+         "text": "分隔条可拖动 · Ctrl+滚轮缩放 · 放大后可拖拽平移"
+        },
+        {
+         "spacer": [
+          0,
+          0
+         ]
+        },
+        {
+         "checkable": true,
+         "checked": true,
+         "cls": "CheckBox",
+         "text": "跟随主窗"
+        },
+        {
+         "checkable": true,
+         "checked": true,
+         "cls": "CheckBox",
+         "text": "置顶"
+        },
+        {
+         "align": 129,
+         "cls": "QLabel",
+         "props": {
+          "b'role'": null
+         },
+         "text": "Esc 关闭"
+        }
+       ],
+       "margins": [
+        14,
+        5,
+        14,
+        5
+       ],
+       "spacing": 6
+      }
+     },
+     {
+      "childrenCollapsible": false,
+      "cls": "QSplitter",
+      "handleWidth": 4,
+      "orientation": "Horizontal",
+      "widgets": [
+       {
+        "cls": "QWidget",
+        "layout": {
+         "cls": "QVBoxLayout",
+         "items": [
+          {
+           "cls": "QHBoxLayout",
+           "items": [
+            {
+             "align": 129,
+             "cls": "QLabel",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null,
+              "b'role'": null
+             },
+             "styledBg": true,
+             "text": "原页"
+            },
+            {
+             "align": 129,
+             "cls": "QLabel",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null,
+              "b'role'": null
+             },
+             "styledBg": true,
+             "text": ""
+            },
+            {
+             "spacer": [
+              0,
+              0
+             ]
+            },
+            {
+             "cls": "AppButton",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null,
+              "b'_q_stylesheet_minh'": null,
+              "b'variant'": null
+             },
+             "sizes": {
+              "minH": 32
+             },
+             "text": "适应"
+            },
+            {
+             "cls": "AppButton",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null,
+              "b'_q_stylesheet_minh'": null,
+              "b'variant'": null
+             },
+             "sizes": {
+              "minH": 32
+             },
+             "text": "−"
+            },
+            {
+             "align": 132,
+             "cls": "QLabel",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null,
+              "b'role'": null
+             },
+             "sizes": {
+              "minW": 44
+             },
+             "styledBg": true,
+             "text": "100%"
+            },
+            {
+             "cls": "AppButton",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null,
+              "b'_q_stylesheet_minh'": null,
+              "b'variant'": null
+             },
+             "sizes": {
+              "minH": 32
+             },
+             "text": "＋"
+            }
+           ],
+           "margins": [
+            0,
+            0,
+            0,
+            0
+           ],
+           "spacing": 4
+          },
+          {
+           "cls": "PageView",
+           "content": {
+            "align": 132,
+            "cls": "QLabel",
+            "props": {
+             "b'_q_styleSheetWidgetFont'": null
+            },
+            "sizes": {
+             "maxH": 478,
+             "maxW": 638,
+             "minH": 478,
+             "minW": 638
+            },
+            "styledBg": true,
+            "text": "（还没有选中的命中）",
+            "wordWrap": true
+           },
+           "frameShape": "NoFrame",
+           "hScroll": "ScrollBarAsNeeded",
+           "objectName": "PageView",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null
+           },
+           "styledBg": true,
+           "widgetResizable": false
+          },
+          {
+           "align": 129,
+           "cls": "QLabel",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null,
+            "b'role'": null
+           },
+           "sizes": {
+            "minH": 30
+           },
+           "styledBg": true,
+           "text": "",
+           "wordWrap": true
+          },
+          {
+           "cls": "QHBoxLayout",
+           "items": [
+            {
+             "cls": "AppButton",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null,
+              "b'_q_stylesheet_minh'": null,
+              "b'variant'": null
+             },
+             "sizes": {
+              "minH": 32
+             },
+             "text": "← 上一页"
+            },
+            {
+             "spacer": [
+              0,
+              0
+             ]
+            },
+            {
+             "cls": "AppButton",
+             "props": {
+              "b'_q_styleSheetWidgetFont'": null,
+              "b'_q_stylesheet_minh'": null,
+              "b'variant'": null
+             },
+             "sizes": {
+              "minH": 32
+             },
+             "text": "下一页 →"
+            }
+           ],
+           "margins": [
+            0,
+            0,
+            0,
+            0
+           ],
+           "spacing": 6
+          }
+         ],
+         "margins": [
+          12,
+          8,
+          12,
+          10
+         ],
+         "spacing": 6
+        },
+        "props": {
+         "b'_q_styleSheetWidgetFont'": null
+        },
+        "sizes": {
+         "minW": 260
+        },
+        "styledBg": true
+       },
+       {
+        "cls": "QWidget",
+        "layout": {
+         "cls": "QVBoxLayout",
+         "items": [
+          {
+           "cls": "CompareTextEdit",
+           "contextMenu": "CustomContextMenu",
+           "props": {
+            "b'_q_styleSheetWidgetFont'": null
+           },
+           "readOnly": true,
+           "styledBg": true,
+           "themeCallback": true
+          }
+         ],
+         "margins": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "spacing": 0
+        },
+        "props": {
+         "b'_q_styleSheetWidgetFont'": null
+        },
+        "sizes": {
+         "minW": 220
+        },
+        "styledBg": true
+       }
+      ]
+     }
+    ],
+    "margins": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "spacing": 0
+   }
+  }
+ },
+ "helpers": {
+  "_format_geometry": [
+   "320x240",
+   ""
+  ],
+  "_hex_rgb": [
+   [
+    "#ff8000",
+    [
+     255,
+     128,
+     0
+    ]
+   ],
+   [
+    "abc",
+    [
+     170,
+     187,
+     204
+    ]
+   ],
+   [
+    "zzz",
+    [
+     255,
+     255,
+     255
+    ]
+   ],
+   [
+    "",
+    [
+     255,
+     255,
+     255
+    ]
+   ],
+   [
+    "#123456",
+    [
+     18,
+     52,
+     86
+    ]
+   ]
+  ],
+  "_parse_geometry": [
+   {
+    "default": [
+     100,
+     100
+    ],
+    "out": [
+     1360,
+     860
+    ],
+    "value": "1360x860+10+20"
+   },
+   {
+    "default": [
+     100,
+     100
+    ],
+    "out": [
+     100,
+     100
+    ],
+    "value": "abc"
+   },
+   {
+    "default": [
+     100,
+     100
+    ],
+    "out": [
+     100,
+     100
+    ],
+    "value": "100x50"
+   },
+   {
+    "default": [
+     100,
+     100
+    ],
+    "out": [
+     980,
+     620
+    ],
+    "value": " 980x620"
+   },
+   {
+    "default": [
+     7,
+     7
+    ],
+    "out": [
+     7,
+     7
+    ],
+    "value": null
+   }
+  ],
+  "_pil_to_qimage": {
+   "format": "Format_RGB888",
+   "rgb0": [
+    1,
+    2,
+    3
+   ],
+   "size": [
+    20,
+    10
+   ]
+  },
+  "_take_head_units": [
+   [
+    "中文abc",
+    5,
+    "中文a"
+   ],
+   [
+    "中文abc",
+    99,
+    "中文abc"
+   ],
+   [
+    "",
+    10,
+    ""
+   ],
+   [
+    "abcd",
+    0,
+    ""
+   ]
+  ],
+  "_take_tail_units": [
+   [
+    "中文abc",
+    5,
+    "文abc"
+   ],
+   [
+    "中文abc",
+    99,
+    "中文abc"
+   ],
+   [
+    "",
+    10,
+    ""
+   ]
+  ],
+  "_units_width": {
+   "": 0,
+   "abc": 3,
+   "a，b。c": 7,
+   "中文abc": 7
+  },
+  "citation_text": [
+   {
+    "doc": null,
+    "hit": {
+     "doc_name": "示例卷",
+     "doc_title": "",
+     "page": 3
+    },
+    "out": "《示例卷》第 3 页"
+   },
+   {
+    "doc": {
+     "title": "示例判例"
+    },
+    "hit": {
+     "doc_name": "",
+     "doc_title": "",
+     "page": 7
+    },
+    "out": "《示例判例》第 7 页"
+   },
+   {
+    "doc": null,
+    "hit": {
+     "doc_name": "",
+     "doc_title": "",
+     "page": 0
+    },
+    "out": "《》第 0 页"
+   }
+  ],
+  "fmt_progress": [
+   {
+    "info": null,
+    "out": "解析中…"
+   },
+   {
+    "info": {},
+    "out": "解析中 · 已用 0s"
+   },
+   {
+    "info": {
+     "elapsed": 12.3,
+     "phase": "排队"
+    },
+    "out": "排队中… 12s"
+   },
+   {
+    "info": {
+     "phase": "读取缓存稿"
+    },
+    "out": "读取缓存稿（已有解析稿，直接建索引）"
+   },
+   {
+    "info": {
+     "phase": "建立索引"
+    },
+    "out": "建立索引中…"
+   },
+   {
+    "info": {
+     "done": 2,
+     "elapsed": 8.1,
+     "phase": "版面分析",
+     "total": 3
+    },
+    "out": "版面分析 2/3 页 · 8s"
+   },
+   {
+    "info": {
+     "elapsed": 2,
+     "phase": "OCR识别",
+     "sub_done": 1,
+     "sub_total": 4
+    },
+    "out": "OCR识别 1/4 · 2s"
+   },
+   {
+    "info": {
+     "done": 1,
+     "elapsed": 1.5,
+     "phase": "导出",
+     "total": 2
+    },
+    "out": "导出 · 1/2 页 · 2s"
+   },
+   {
+    "info": {
+     "elapsed": 3.9,
+     "phase": "其他"
+    },
+    "out": "其他 · 已用 4s"
+   }
+  ],
+  "make_hit_crop": [
+   {
+    "sha256": "40eb2568f970911ac44e325057e17960e098a95b1d0f30f6a3d1af01b18e01a7",
+    "size": [
+     132,
+     100
+    ]
+   },
+   {
+    "sha256": "1f8fed8a6930166f83dcb3a9c3f9a3f21ed3fb3d909883441aa21df191ae8599",
+    "size": [
+     234,
+     160
+    ]
+   },
+   {
+    "sha256": "f5e66eefb7ee059227e33dd0d05c9961642bb5357df103cf378019e4fdaaea84",
+    "size": [
+     120,
+     80
+    ]
+   }
+  ],
+  "snippet_segments": [
+   {
+    "max_units": 24,
+    "out": [
+     [
+      "…24年向被告",
+      false
+     ],
+     [
+      "李四",
+      true
+     ],
+     [
+      "借款十万元…",
+      false
+     ]
+    ],
+    "query": "李四",
+    "text": "原告：张三于2024年向被告李四借款十万元。"
+   },
+   {
+    "max_units": 10,
+    "out": [
+     [
+      "短文本",
+      false
+     ]
+    ],
+    "query": "不存在",
+    "text": "短文本"
+   },
+   {
+    "max_units": 20,
+    "out": [],
+    "query": "",
+    "text": "   "
+   },
+   {
+    "max_units": 12,
+    "out": [
+     [
+      "重复词",
+      true
+     ],
+     [
+      "重复词…",
+      false
+     ]
+    ],
+    "query": "重复词",
+    "text": "重复词重复词重复词的检索示例"
+   },
+   {
+    "max_units": 44,
+    "out": [
+     [
+      "ABC",
+      true
+     ],
+     [
+      " abc 中文 English 混排",
+      false
+     ]
+    ],
+    "query": "abc",
+    "text": "ABC abc 中文 English 混排"
+   },
+   {
+    "max_units": 16,
+    "out": [
+     [
+      "…点的",
+      false
+     ],
+     [
+      "长文本",
+      true
+     ],
+     [
+      "只有一…",
+      false
+     ]
+    ],
+    "query": "长文本",
+    "text": "只有一行没有任何标点的长文本只有一行没有任何标点的长文本只有一行没有任何标点的长文本"
+   },
+   {
+    "max_units": 20,
+    "out": [],
+    "query": "x",
+    "text": ""
+   }
+  ]
+ },
+ "widgets": {
+  "ClickableFrame": {
+   "cursor": "PointingHandCursor",
+   "focus": "StrongFocus"
+  },
+  "CompareTextEdit": {
+   "cursor": "ArrowCursor",
+   "docMargin": 12.0,
+   "frame": "NoFrame",
+   "menu": "CustomContextMenu",
+   "readOnly": true,
+   "rich": true,
+   "wrap": "WrapAtWordBoundaryOrAnywhere"
+  },
+  "PageView": {
+   "empty": {
+    "accessibleName": "原页图预览",
+    "align": 36,
+    "fit_size": [
+     0,
+     0
+    ],
+    "frame": "NoFrame",
+    "image_size": [
+     0,
+     0
+    ],
+    "label_bold": false,
+    "label_role": "MUTED",
+    "label_size": [
+     640,
+     480
+    ],
+    "label_text": "没有可显示的页面",
+    "mode": "empty",
+    "objectName": "PageView",
+    "widgetResizable": false,
+    "zoom": 1.0
+   },
+   "image": {
+    "accessibleName": "原页图预览",
+    "align": 36,
+    "fit_size": [
+     360,
+     240
+    ],
+    "frame": "NoFrame",
+    "image_size": [
+     171,
+     240
+    ],
+    "label_bold": false,
+    "label_role": "MUTED",
+    "label_size": null,
+    "label_text": "",
+    "mode": "image",
+    "objectName": "PageView",
+    "widgetResizable": false,
+    "zoom": 1.0
+   },
+   "init": {
+    "accessibleName": "原页图预览",
+    "align": 36,
+    "fit_size": [
+     0,
+     0
+    ],
+    "frame": "NoFrame",
+    "image_size": [
+     0,
+     0
+    ],
+    "label_bold": false,
+    "label_role": "MUTED",
+    "label_size": null,
+    "label_text": "",
+    "mode": "placeholder",
+    "objectName": "PageView",
+    "widgetResizable": false,
+    "zoom": 1.0
+   },
+   "loading": {
+    "accessibleName": "原页图预览",
+    "align": 36,
+    "fit_size": [
+     0,
+     0
+    ],
+    "frame": "NoFrame",
+    "image_size": [
+     0,
+     0
+    ],
+    "label_bold": true,
+    "label_role": "WARN",
+    "label_size": [
+     640,
+     480
+    ],
+    "label_text": "正在载入",
+    "mode": "loading",
+    "objectName": "PageView",
+    "widgetResizable": false,
+    "zoom": 1.0
+   },
+   "placeholder": {
+    "accessibleName": "原页图预览",
+    "align": 36,
+    "fit_size": [
+     0,
+     0
+    ],
+    "frame": "NoFrame",
+    "image_size": [
+     0,
+     0
+    ],
+    "label_bold": false,
+    "label_role": "MUTED",
+    "label_size": [
+     640,
+     480
+    ],
+    "label_text": "占位示例",
+    "mode": "placeholder",
+    "objectName": "PageView",
+    "widgetResizable": false,
+    "zoom": 1.0
+   }
+  },
+  "ReadingTextEdit": {
+   "cursor": "ArrowCursor",
+   "docMargin": 12.0,
+   "frame": "NoFrame",
+   "menu": "CustomContextMenu",
+   "readOnly": true,
+   "rich": true,
+   "wrap": "WrapAtWordBoundaryOrAnywhere"
+  },
+  "ResultItem": {
+   "cursor": "PointingHandCursor",
+   "focus": "StrongFocus",
+   "objectName": "ResultItem",
+   "styledBg": true
+  }
+ }
+}
