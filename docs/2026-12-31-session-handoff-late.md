@@ -1,5 +1,7 @@
 # 2026-12-31 深夜交接（v0.12.0 发布 + 隐私事故重建 Private + 工程债 P0/P1/P2 全清）
 
+> **2027-01-01 19:xx 后续交接**：14:00–19:10 session（隐私黑名单补漏 + 工程债 Batch 13–19：core 拆分收口、ui_qt/quickfind.py 与 ui_qt/main_window.py 两刀）见 **`docs/2027-01-01-session-handoff.md`**（新 session 先读它）；本文保留为早间/午间交接与口径（隐私事故 / 离线包 / 环境）。
+
 > **2027-01-01 11:xx 更新（最新，先看这条）**：第三轮清理完成——① 复核残留全部占位化、灰区“真实语料统计指纹”清理、门禁扩到 164 条摘要 + 带标签 15 位注册号规则；② 仓库历史**再次重建为单一干净基线提交**（tag **`v0.12.0`**，提交身份统一为 `Benlogos`），旧 hash（`4f99e8f`/`2f45f1e`/`6e6113b` 及更早）全部作废；③ GitHub Release 同步；④ 离线包/发布目录已于 13:xx 按新基线重打并全项复验通过（31,642 文件 / 3,622,683,741 字节；7z 2,598,602,943 字节、SHA-256 `6058ffb6…6c17`），旧 tag 版已删除；⑤ 仓库已恢复 **Public**。详见 `docs/2027-01-01-clean-history-rebuild.md` 与 `docs/2027-01-01-v0.12.0-offline-package-rebuild-2.md`。
 >
 > 给新 session 接手。**先读本文，再读任务书 + `docs/2027-01-01-privacy-incident-retrospective.md` + `docs/2026-12-31-engineering-debt-roadmap.md`**（偿债框架 + 基线 + 看板）与 `docs/2026-12-31-v0.12.0-release-notes.md`。
