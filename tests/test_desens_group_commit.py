@@ -13,6 +13,7 @@ if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
 import desensitize_core as core
+import fsutil
 
 
 class DesensGroupCommitTests(unittest.TestCase):
@@ -68,7 +69,7 @@ class DesensGroupCommitTests(unittest.TestCase):
 
     def test_group_commit_failure_leaves_no_partial_outputs(self):
         calls = {"n": 0}
-        real_replace = core.fsutil.replace_with_retry
+        real_replace = fsutil.replace_with_retry
 
         def flaky(src, dst):
             calls["n"] += 1
@@ -76,7 +77,7 @@ class DesensGroupCommitTests(unittest.TestCase):
                 raise OSError("磁盘已满（测试注入）")
             return real_replace(src, dst)
 
-        with mock.patch.object(core.fsutil, "replace_with_retry", side_effect=flaky):
+        with mock.patch.object(fsutil, "replace_with_retry", side_effect=flaky):
             with self.assertRaises(OSError):
                 core.run_file(self.md, self._opts())
         names = os.listdir(self.root)
