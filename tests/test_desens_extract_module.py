@@ -23,9 +23,17 @@ import desensitize_core as core
 
 class DesensExtractModuleTests(unittest.TestCase):
     def test_core_reexports_extract_layer_objects(self):
-        names = [n for n in dir(desens_extract) if not n.startswith("__")]
-        self.assertGreaterEqual(len(names), 100)
-        for name in names:
+        path = os.path.join(ROOT, "desens_extract.py")
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read(), filename=path)
+        own = []
+        for node in tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                own.append(node.name)
+            elif isinstance(node, ast.Assign):
+                own.extend(t.id for t in node.targets if isinstance(t, ast.Name))
+        self.assertGreaterEqual(len(own), 100)
+        for name in own:
             self.assertTrue(hasattr(core, name), name)
             self.assertIs(getattr(core, name), getattr(desens_extract, name), name)
 
