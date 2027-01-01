@@ -49,12 +49,22 @@ from desens_report import (  # noqa: F401  （输出层拆到 desens_report.py�
     scope_gaps as scope_gaps, scope_text as scope_text,
 )
 
+from desens_vocab import (  # noqa: F401  （共享词表/姓名判定拆到 desens_vocab.py；显式重导出保持 core.* 访问不变）
+    KEEP_BANKS as KEEP_BANKS, ORG_GOV as ORG_GOV, ORG_JUDICIAL as ORG_JUDICIAL,
+    SURNAMES2 as SURNAMES2, _ADMIN_LOOK as _ADMIN_LOOK, _HEAD_BAN as _HEAD_BAN,
+    _JUNK_LABELS as _JUNK_LABELS, _NAME_TAIL_BAN as _NAME_TAIL_BAN,
+    _NOT_NAME as _NOT_NAME, _RE_PLACE as _RE_PLACE, _RE_ROLE_NC as _RE_ROLE_NC,
+    _ROLE_NC as _ROLE_NC, _ROLE_SET as _ROLE_SET,
+    _SURNAMES2_BY_FIRST as _SURNAMES2_BY_FIRST, _SUS_CTX as _SUS_CTX,
+    _is_junk_name as _is_junk_name, _pick_name as _pick_name,
+)
+
 from desens_verify import (  # noqa: F401  （验证/自检层拆到 desens_verify.py；显式重导出保持 core.* 访问不变）
     _HIDE_FILL as _HIDE_FILL, _MANUAL_ACTIONS as _MANUAL_ACTIONS,
     _NUMISH as _NUMISH, _kept_by_user as _kept_by_user,
     _manual_keep as _manual_keep, _norm_manual as _norm_manual,
     _still_present as _still_present, _tolerant_re as _tolerant_re,
-    verify_residual as verify_residual,
+    find_suspects as find_suspects, verify_residual as verify_residual,
 )
 
 # ------------------------------------------------------------------
@@ -70,70 +80,6 @@ from desens_verify import (  # noqa: F401  （验证/自检层拆到 desens_veri
 #   被告人到案后如实供述 → 「到」不是姓 → 直接排除，不用维护人名词典
 #
 
-# 复姓：这类名字 3-4 字
-SURNAMES2 = ("欧阳", "司马", "上官", "诸葛", "东方", "皇甫", "尉迟", "公孙",
-             "慕容", "长孙", "宇文", "司徒", "司空", "令狐", "夏侯", "万俟",
-             "闻人", "赫连", "澹台", "濮阳", "公冶", "申屠", "轩辕", "端木",
-             "独孤", "南宫", "西门")
-
-# 姓氏开头的常用词，必须挡掉。这张表是按上面 100 个姓氏逐字过出来的，
-# 每一条都是真实会出现在案卷里的高频词（不做这一步，「万元」「余额」
-# 「任何」「严重」「陈述」全会被当人名替换）。
-_NOT_NAME = set("""
-万元 余额 任何 付款 钱款 严重 严格 严厉 陈述 高于 高级 金额 金融 方式
-方法 方向 方面 由于 于是 曾经 白色 顾问 程序 感谢 向上 向本 陆续 何时
-任何 许可 许多 范围 严格 武力 毛利 田间 史记 龙眼 钟头 杜绝 防止
-""".split())
-
-# find_suspects 里"姓氏开头候选"的前置上下文白名单。
-#
-# 为什么需要它：不加这层，「请陈述你方」「鉴于乙方」「你方基本情况」都会被
-# 当成漏掉的人名报出来（"陈""于""方"都是姓）。真正的人名前面，几乎总是
-# 标点、行首，或者「人/工/同」这类人物指称——线索不在名字本身，在它前面那个字。
-_SUS_CTX = set("人同员伴伙" "与和及向由经被将把对为在"
-               "、，。；;：:（()）【】“”\"' \n\t\u3000-—…")
-
-# 复姓首字索引：find_suspects 要对全文每个姓氏字扫一遍，原来逐字都对
-# SURNAMES2 做 startswith，2 万个位置 × 27 个复姓 = 50 万次调用。先按首字
-# 建索引，只有首字属于复姓的才继续比。结果与原来完全一致。
-_SURNAMES2_BY_FIRST = {}
-for _s2 in SURNAMES2:
-    _SURNAMES2_BY_FIRST.setdefault(_s2[0], []).append(_s2)
-
-#: 「后面跟着行政区划骨架」= 这是个地名，不是人名。
-#: 「白沙」是姓白开头，「白沙黎族自治县」却是县名；只看姓氏和重复次数
-#: 分不开这两件事，但看成名之后紧跟的那个词就一目了然。
-_ADMIN_LOOK = re.compile(
-    r"^[\u4e00-\u9fa5]{2,6}(?:省|市|自治区|自治州|自治县|县|区|镇|乡|族)")
-
-# 能直接接人名的角色词（判决书里绝大多数是这种无冒号形态）# 不含 甲乙方：合同里的「甲方向乙方」后面跟的是虚词不是人名，
-# 真名在冒号那边（甲方:张三），那一路由 _ANCHOR_RE 负责。
-_ROLE_NC = [
-    "被告人", "被害人", "犯罪嫌疑人", "自诉人", "上诉人", "原审被告人",
-    "原审原告", "附带民事诉讼原告人", "附带民事诉讼被告人", "罪犯",
-    "被不起诉人", "证人", "报案人", "举报人", "申请人", "被申请人",
-    "原告", "被告", "第三人", "法定代表人", "委托代理人", "辩护人",
-    "负责人",
-    # 庭审笔录里发言人标注是「原告代理人张某某：」，没有冒号接在角色词后面，
-    # 靠冒号锚点抓不到，必须让无冒号扫描认识这两个角色。
-    "原告代理人", "被告代理人", "第三人代理人", "上诉人代理人",
-    "委托诉讼代理人", "诉讼代理人", "审判长", "审判员", "人民陪审员",
-    "书记员", "法官助理",
-    # 判决书里"另一名同案人"的常见引法：「同案人吴某某的供述」。不认这类
-    # 角色词，吴某某只能靠"姓氏+重复"被报成疑似，全文两处都脱不掉。
-    "同案人", "同案犯", "共犯", "同伙",
-    # 证据清单/情况说明里常见「被告员工孙某某的微信记录」——
-    # 这里没有像样的角色词，但「员工」后面接的确实是自然人。
-    "员工", "职工",
-    # 笔录类（见 ROLE_WORDS 同一段的说明）。笔录里的人名几乎全是
-    # 「讯问人 XXX」「被讯问人 XXX」这种无冒号形态，冒号锚点够不着。
-    "讯问人", "被讯问人", "询问人", "被询问人", "记录人",
-    "侦查人员", "办案人", "持有人", "辨认人", "被辨认人",
-    "检查人", "提取人", "搜查人", "清点人", "见证人",
-    # 卷内目录的签署栏（「立卷人」「审核人」）。这两个字段的值是空格
-    # 分隔的人名列表，压在 <td> 里，抽不到就等于目录那一页白脱。
-    "立卷人", "审核人", "装订人", "归档人", "保管人", "制作人",
-]
 
 #: 签署类字段。格子里填的**就是**人名，没有「姓名」二字引导，
 #: 也往往只出现一次（卷内目录只有一页），`_pick_name` 的
@@ -163,43 +109,6 @@ def _pick_sign_name(run):
             return c
     return ""
 
-# (?<![本该]) 是为了挡「本申请人郑重承诺」「该被告人」这类——
-# 前面加个「本」说明它是在指代自己，不是在引出一个名字。
-_RE_ROLE_NC = re.compile(
-    r"(?<![本该])"
-    r"(?:" + "|".join(sorted(_ROLE_NC, key=len, reverse=True)) + r")" + _ROLE_TAIL)
-
-# 冒号捕获里经常抓到的是"下一个字段名"而不是人名：
-#   「乙方:\n\n签订时间:2017年」→ 抓到 签订时间
-#   「甲方:\n\n乙方（借款人2）:某甲」→ 抓到 乙方（借款人2）
-# 这些必须以字段名开头，认出来直接丢。
-_JUNK_LABELS = (
-    "甲方", "乙方", "丙方", "丁方", "签订时间", "签署时间", "签订日期",
-    "日期", "时间", "地址", "住址", "住所", "电话", "手机", "传真", "邮箱",
-    "邮编", "开户", "账号", "帐号", "户名", "签名", "签字", "盖章", "备注",
-    "联系人", "联系方式", "编号", "合同编号", "案号", "事由", "金额",
-    "借款金额", "利率", "期限", "用途", "担保", "保证", "见证", "审核",
-    "经办", "承办", "书记员", "审判员", "审判长", "本页", "附件", "注",
-    # 笔录表头的身份字段。OCR 出来的笔录是「被讯问人 性别 男 年龄 64
-    # 民族 汉 学历 初中 工作单位 …」一路平铺，冒号锚点一旦跨行捕获，
-    # 抓到的就是这些字段名本身。实测：一份多页卷宗里抽出了 raw 为
-    # 「性别」「性别男」「性别女」「工作单位」四个"人"，于是正文成了
-    # 「记录人【被询问人甲】\_年龄64」「【记录人甲】及职务无」。
-    "性别", "年龄", "民族", "学历", "籍贯", "国籍", "职务", "职业",
-    "文化程度", "婚姻状况", "政治面貌", "工作单位", "所在单位", "现住",
-    "户籍", "证件", "身份证", "出生", "出生日期", "照片", "签名捺印",
-)
-
-
-def _is_junk_name(name):
-    """捕获到的"名字"其实是字段名/占位符"""
-    if not name:
-        return True
-    for lab in _JUNK_LABELS:
-        if name.startswith(lab):
-            return True
-    return False
-
 
 #: 中文姓名里绝对不会出现的身份字段词。判据用 `in`（出现即可）而不是
 #: `startswith`：表头被切下来的碎片常常**不含开头**的字 ——
@@ -225,9 +134,6 @@ _NAME_PREFIX_BAN = (
     "现本", "本院", "本庭", "请", "无异议", "同意", "不同", "有异议",
 )
 
-# 这些是"角色词本身"，不是名字（`审判长：被告，请陈述` 里的「被告」）
-_ROLE_SET = set(ROLE_WORDS)
-
 
 def _looks_like_name(name):
     """这个捕获结果像不像一个中文姓名。
@@ -251,12 +157,6 @@ def _looks_like_name(name):
         return False
     return not any(name.startswith(p) for p in _NAME_PREFIX_BAN)
 
-# 地名形态：省/市/县/区 + 村/镇/街/号…（刑事案卷里往往能定位到具体人）
-_RE_PLACE = re.compile(
-    r"[\u4e00-\u9fa5]{2,6}(?:省|自治区|市)?"
-    r"[\u4e00-\u9fa5]{2,6}(?:市|县|区)"
-    r"[\u4e00-\u9fa5]{1,12}(?:村|镇|乡|街道|社区|小区|大厦|花园|广场|"
-    r"路|街|巷|号|工业园|开发区)")
 
 # 地址锚点：住址 / 住所 / 户籍地 后面到句号
 #
@@ -830,35 +730,6 @@ def scan_biz_orgs(text):
         out.append((name, pos))
     return out
 
-# ------------------------------------------------------------------
-# 裁判机构 / 其他国家机关
-#
-# 这两类**默认保留**，有法律依据：最高法《关于人民法院在互联网公布裁判
-# 文书的规定》要求上网文书保留法院名称与案号，2026 年初还专门通报整改过
-# 一批把法院、法官一起隐去的法院。所以不能替用户默认脱掉。
-#
-# 但确实有场景需要脱：把案卷丢给外部模型做分析、做教学案例库、
-# 或者当事人本身就是"某区市场监督管理局"（知产、涉税案件很常见）。
-# 所以做成两个独立开关，脱不脱由用户当场决定——这是 pii-guard 那句话的
-# 意思：把它加进名单，是你亲自决定这个值可以保留，不是工具替你判断。
-#
-# 两个元组同时承担"保留名单"和"抓取锚点"两种用途，所以里面的词必须是
-# 完整的机构后缀（≥3 字）。刻意**不收**单独一个「法院」：
-# 「原审法院」「一审法院」「本院」都会撞上，把指代词脱成【裁判机构甲】。
-ORG_JUDICIAL = ("人民法院", "中级法院", "高级法院", "海事法院",
-                "铁路运输法院", "知识产权法院", "互联网法院", "金融法院",
-                "仲裁委员会", "仲裁院", "仲裁中心",
-                "人民调解委员会", "调解委员会", "调解中心")
-
-ORG_GOV = ("市场监督管理局", "知识产权局", "税务局", "财政局", "公安局",
-           "派出所", "人民政府", "人大常委会", "司法局", "发改委", "海关",
-           "证监会", "银保监", "人民银行", "监狱", "看守所", "公证处",
-           "司法鉴定", "人民检察院")
-
-# 当事人之外的第三方银行：永远是"读文档需要它"，不进任何开关
-KEEP_BANKS = ("工商银行", "建设银行", "农业银行", "中国银行", "交通银行",
-              "招商银行", "民生银行", "兴业银行", "浦发银行", "中信银行",
-              "光大银行", "华夏银行", "广发银行", "平安银行", "邮政储蓄")
 
 # 机构名前常见的行政区划前缀。剥掉它才能得到真正的字号（例十二）。
 # 白名单而不是正则，是因为中文公司名经常省掉「省/市」——
@@ -989,7 +860,6 @@ def _cut_field_tail(name):
     return name
 
 
-
 def _clean_name(s):
     """清掉锚点捕获里的噪声：尾部括号注释、首尾空格、尾部标点。
 
@@ -1116,8 +986,6 @@ _NOT_PLACE = set("的了在与和及或则均将把被由经从对为是有无�
                  "所其该此本向至按依据因而也都就还又才只很更最日月年元第各每"
                  "某们致同约提选")
 
-# 地名专名里不该出现的字（行政区划字本身）。用来挡"多切一个字"的切分错误。
-_HEAD_BAN = set("省市区县盟旗")
 
 #: 向左扩展时的"停"字表。
 #:
@@ -1370,7 +1238,6 @@ def scan_orgs(text, judicial=True, gov=True):
     # 括号写法是边扫边发现的，必须在扫完之后才拼，否则第一次出现时
     # 还不知道后面有没有带括号的版本，会白白漏掉。
     return [(n, k, sorted(wraps.get(n, ()))) for n, k in out]
-
 
 
 def _repair_split_org(text, m, name):
@@ -1701,61 +1568,7 @@ def _prune_risky_alias(text, ents):
                 continue
             drop.add(a)
         if drop:
-            e.aliases -= drop#: 姓名末字不可能是这些虚词。用来剥掉「彭某在案发后」里被一起捕进来的
-#: 「在」——名字多带一个字，替换后句子就断了（【甲】案发后）。
-_NAME_TAIL_BAN = set("在的于是与和向对为把被也都就还又才将等及并或而但则其之者"
-                     "了的着过很更最所由经从即均")
-
-
-def _pick_name(run, text):
-    """从一个汉字串里挑出人名，挑不出就返回 ""。
-
-    run 是角色词后面紧跟的 2-4 个汉字（可能含名字后面的动词），
-    所以候选只能从它的前缀里取。挑选优先级：
-      1. 必须姓开头（单姓 2-3 字，复姓 3-4 字）
-      2. 在「全文出现 >=2 次」的候选里取最长的
-         —— 取最长是为了「王某亮兄弟」不退化成「王某」；
-            要求重复出现是为了挡掉「被告人认罪认罚」这种偶尔撞姓氏的动词。
-      3. 一次都没重复的，只有紧跟分隔符时才认（「被告人李某，男」）
-    """
-    for name in _NOT_NAME:
-        if run.startswith(name):
-            return ""
-    if _is_junk_name(run):
-        return ""
-
-    cands = []
-    if run[:2] in SURNAMES2:
-        for n in (4, 3):
-            if len(run) >= n:
-                cands.append(run[:n])
-    elif run[0] in SURNAMES:
-        for n in (3, 2):
-            if len(run) >= n:
-                cands.append(run[:n])
-    else:
-        return ""
-
-    for c in cands:                       # cands 已按长 → 短排好
-        if c in _NOT_NAME:
-            continue
-        # 「被告人彭某在案发后」——run 是「彭某在案发」，取最长会得到
-        # 「彭某在」：名字后面那句的虚词被一起娶进来，于是全文所有
-        # 「彭某在…」变成【甲】「案发后」，句子断了。末尾是虚词的候选
-        # 一律不要，交给更短的候选（「彭某」）。
-        if len(c) > 2 and c[-1] in _NAME_TAIL_BAN:
-            continue
-        if text.count(c) >= 2:
-            return c
-
-    # 全文只出现一次：只有后面跟分隔符时才认，否则宁可漏
-    c = cands[0]
-    if len(c) > 2 and c[-1] in _NAME_TAIL_BAN:
-        return ""
-    tail = run[len(c): len(c) + 1]
-    if tail and tail in "，,。、；;：: \n" and c not in _NOT_NAME:
-        return c
-    return ""
+            e.aliases -= drop
 
 
 # 「姓氏 + 律师」：真实卷宗的水印横幅是「供韩某某律师阅卷用」——
@@ -2574,7 +2387,6 @@ def extract_entities(text, extra_terms=None, mask_judicial=False, mask_gov=False
     return bag.order
 
 
-
 def assign_codes(entities):
     """分配代号：角色 + 甲乙丙（同一角色内按出现顺序）。
 
@@ -3208,123 +3020,6 @@ def desensitize(text, opts=None, *, extract=None, assign=None, resolve=None):
 
     return _Desensitizer(text, opts, manual, keep, mode,
                          extract_fn, assign_fn, resolve_fn).run()
-
-
-def find_suspects(text, entities):
-    """找出"长得像敏感信息但没被规则覆盖"的东西，只提示不替换。
-
-    这是补正则短板的关键一环：正则漏掉的东西，让用户自己扫一眼。
-    比黑盒模型强的地方在于——用户知道自己的案子里有谁。
-
-    注意：这里**不再做全篇 2-4 字滑窗统计**。那版实现报出来的全是
-    「被告人王」「福建省建」「贿赂等非」这种跨词边界的碎片，噪音率
-    接近 100%，用户看一眼就再也不看了。现在只报三种有结构信号的东西。
-    """
-    known = {e.raw for e in entities}
-    suspects = []
-    seen = set()
-
-    def push(kind, value, count, why):
-        if value in seen or len(suspects) >= 15:
-            return
-        seen.add(value)
-        suspects.append({"text": value, "count": count, "why": why})
-
-    # a) 角色词后面像人名、但被重复次数门槛挡掉的
-    #    这类是真实漏网风险最高的：位置对、形状对，只是全文只出现一两次
-    for m in _RE_ROLE_NC.finditer(text):
-        seg = text[m.end(): m.end() + 6].lstrip(" 　")
-        run = re.match(r"[\u4e00-\u9fa5]{2,4}", seg)
-        if not run:
-            continue
-        run = run.group(0)
-        if _pick_name(run, text):
-            continue                      # 已识别，不用提示
-        for n in (3, 2):
-            c = run[:n]
-            if len(c) < 2:
-                continue
-            if c[0] in SURNAMES and c not in _NOT_NAME:
-                push("person", c, text.count(c), "角色词后像人名，但全文只出现"
-                     " 1 次，未自动替换——确认是否要脱")
-                break
-
-    # b) 地名（刑事案卷里村/镇/街道往往能直接定位到人）
-    _skip_org = ORG_JUDICIAL + ORG_GOV + KEEP_BANKS
-    for m in _RE_PLACE.finditer(text):
-        v = m.group(0)
-        if any(k in v for k in _skip_org) or v in known:
-            continue
-        if len(v) < 6:
-            continue
-        push("place", v, text.count(v),
-             "疑似地名，规则默认不脱——刑事/敏感案件建议人工确认")
-
-    # c) 形状像身份证但校验不过的（OCR 错位）
-    for m in re.finditer(r"(?<!\d)\d{17}[\dXx](?!\d)", text):
-        v = m.group(0)
-        if not check_idcard(v):
-            push("idcard", v[:6] + "…" + v[-2:], 1,
-                 "18 位数字但校验位不符，可能是 OCR 错位")
-
-    # d) 姓氏开头、反复出现，却没有任何角色锚点的名字
-    #
-    #    「被告人陈某某伙同吴某某」「被告员工孙某某的微信记录」—— 位置在
-    #    句子中间，前面不是"证人/辩护人"这类角色词，锚点抓不到；而引擎
-    #    为了压误杀，只肯在"角色词后"抽名字。于是这类名字**静默漏脱**：
-    #    正文里原样留着，自检也不报（因为它压根没进"已替换"清单）。
-    #    实测合成集里这类漏检的 suspects 数是 0 —— 一声不吭，最危险。
-    #
-    #    为什么这里敢扫全篇：约束比"2-4 字滑窗"严得多。必须以姓氏表里的
-    #    姓开头、必须全文出现 >=2 次（2 字名要求 >=3 次，压噪音）、
-    #    必须不是已知实体也不是已知实体的片段。当年那版无约束滑窗报出
-    #    「被告人王」「贿赂等非」，噪音率近 100%，就是少了这几道关。
-    #
-    #    另外两道关是实测加上的（不加就会报出「白云区」「陈述你」「于乙方」）：
-    #      · 末字不能是行政区划字 —— 挡地名（白云区）
-    #      · 前一个字必须是"人/工/同"这类人物上下文或标点/行首 ——
-    #        挡跨词碎片（请陈述你方 / 鉴于乙方 / 你方基本情况）
-    cand = {}
-    ent_texts = set()
-    for e in entities:
-        ent_texts.add(e.raw)
-        ent_texts |= set(e.aliases)
-    for i, ch in enumerate(text):
-        if ch not in SURNAMES and not (
-                ch in _SURNAMES2_BY_FIRST
-                and any(text.startswith(s2, i)
-                        for s2 in _SURNAMES2_BY_FIRST[ch])):
-            continue
-        prev = text[i - 1] if i else "\n"
-        if prev not in _SUS_CTX:
-            continue
-        for n in (3, 2):
-            seg = text[i:i + n]
-            if len(seg) < n or not all("\u4e00" <= c <= "\u9fa5" for c in seg):
-                continue
-            if seg in _NOT_NAME or seg in _ROLE_SET or seg[-1] in _HEAD_BAN:
-                continue
-            if any(seg in t for t in ent_texts):
-                continue
-            # 地名长得也像姓名：「白沙」是姓白，「白沙黎族自治县」整体是县名。
-            # 真名后面绝不会紧跟"县/市/族/自治区"，那是行政区划的骨架。
-            if _ADMIN_LOOK.match(text[i:i + 8]):
-                continue
-            cand[seg] = cand.get(seg, 0) + 1
-    kept = []
-    for seg, cnt in sorted(cand.items(), key=lambda x: (-len(x[0]), -x[1])):
-        if (len(seg) == 3 and cnt >= 2) or (len(seg) == 2 and cnt >= 3):
-            # 已经报了「张某甲」就别再报一条「张某」：同一个人的前缀，
-            # 两条并排出现只会让核验的人多犹豫一次。
-            if any(k.startswith(seg) for k in kept):
-                continue
-            kept.append(seg)
-            push("person", seg, cnt,
-                 f"姓氏开头、全文出现 {cnt} 次，但没有角色锚点，未自动替换"
-                 "——很可能就是漏掉的人名")
-
-    return suspects
-
 
 
 # ------------------------------------------------------------------ 输出

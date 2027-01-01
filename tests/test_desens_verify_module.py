@@ -22,7 +22,7 @@ import desensitize_core as core
 _NAMES = (
     "_HIDE_FILL", "_MANUAL_ACTIONS", "_NUMISH", "_kept_by_user",
     "_manual_keep", "_norm_manual", "_still_present", "_tolerant_re",
-    "verify_residual",
+    "find_suspects", "verify_residual",
 )
 
 
@@ -42,7 +42,7 @@ class DesensVerifyModuleTests(unittest.TestCase):
                 mods.extend(alias.name for alias in node.names)
             elif isinstance(node, ast.ImportFrom) and node.module:
                 mods.append(node.module)
-        self.assertEqual(mods, ["re", "functools", "desens_rules"])
+        self.assertEqual(mods, ["re", "functools", "desens_rules", "desens_vocab"])
 
     def test_verify_layer_helpers_smoke(self):
         self.assertEqual(core._HIDE_FILL, "██")

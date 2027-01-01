@@ -2,21 +2,27 @@
 """脱敏「验证 / 自检层」（工程债 P2 ② 第三刀，自 desensitize_core 拆出）。
 
 对外入口：`verify_residual(res, opts)` —— 两层独立验证（原值比对 + 全量重扫分堆），
-是整条流水线唯一的「脱没脱干净」验收凭据。`find_suspects` 仍在 core（它依赖抽取层的
-共享词表，留待后续）。
+是整条流水线唯一的「脱没脱干净」验收凭据；`find_suspects(text, entities)` —— 疑似未脱敏
+提示（第四刀自 core 搬入，依赖 `desens_vocab` 的共享词表）。
 
 连同搬出的共享件（core 顶部显式重导出，同一对象）：
     `_HIDE_FILL` / `_MANUAL_ACTIONS` / `_norm_manual` / `_manual_keep` /
     `_kept_by_user` / `_tolerant_re` / `_NUMISH` / `_still_present`
 
-单向依赖：只 import stdlib（`re` / `functools.lru_cache`）+ `desens_rules.RULES`；
-不 import `desensitize_core`。
+单向依赖：只 import stdlib（`re` / `functools.lru_cache`）+ `desens_rules`
+（`RULES` / `SURNAMES` / `check_idcard`）+ `desens_vocab`；不 import `desensitize_core`。
 """
 
 import re
 from functools import lru_cache
 
-from desens_rules import RULES
+from desens_rules import RULES, SURNAMES, check_idcard
+
+from desens_vocab import (
+    KEEP_BANKS, ORG_GOV, ORG_JUDICIAL, _ADMIN_LOOK, _HEAD_BAN, _NOT_NAME,
+    _RE_PLACE, _RE_ROLE_NC, _ROLE_SET, _SURNAMES2_BY_FIRST, _SUS_CTX,
+    _pick_name,
+)
 
 
 #: 「隐去」用的遮蔽符。长度固定，不随原词长度变。
@@ -274,3 +280,119 @@ def verify_residual(res, opts=None):
     # hard 全量保留；off 只报「纯属关闭规则命中」的部分（不让重叠命中把两边都减空）。
     res.residual_hard = sorted(hard_hit)
     res.residual_off = sorted(off_hit - hard_hit)
+
+
+def find_suspects(text, entities):
+    """找出"长得像敏感信息但没被规则覆盖"的东西，只提示不替换。
+
+    这是补正则短板的关键一环：正则漏掉的东西，让用户自己扫一眼。
+    比黑盒模型强的地方在于——用户知道自己的案子里有谁。
+
+    注意：这里**不再做全篇 2-4 字滑窗统计**。那版实现报出来的全是
+    「被告人王」「福建省建」「贿赂等非」这种跨词边界的碎片，噪音率
+    接近 100%，用户看一眼就再也不看了。现在只报三种有结构信号的东西。
+    """
+    known = {e.raw for e in entities}
+    suspects = []
+    seen = set()
+
+    def push(kind, value, count, why):
+        if value in seen or len(suspects) >= 15:
+            return
+        seen.add(value)
+        suspects.append({"text": value, "count": count, "why": why})
+
+    # a) 角色词后面像人名、但被重复次数门槛挡掉的
+    #    这类是真实漏网风险最高的：位置对、形状对，只是全文只出现一两次
+    for m in _RE_ROLE_NC.finditer(text):
+        seg = text[m.end(): m.end() + 6].lstrip(" 　")
+        run = re.match(r"[\u4e00-\u9fa5]{2,4}", seg)
+        if not run:
+            continue
+        run = run.group(0)
+        if _pick_name(run, text):
+            continue                      # 已识别，不用提示
+        for n in (3, 2):
+            c = run[:n]
+            if len(c) < 2:
+                continue
+            if c[0] in SURNAMES and c not in _NOT_NAME:
+                push("person", c, text.count(c), "角色词后像人名，但全文只出现"
+                     " 1 次，未自动替换——确认是否要脱")
+                break
+
+    # b) 地名（刑事案卷里村/镇/街道往往能直接定位到人）
+    _skip_org = ORG_JUDICIAL + ORG_GOV + KEEP_BANKS
+    for m in _RE_PLACE.finditer(text):
+        v = m.group(0)
+        if any(k in v for k in _skip_org) or v in known:
+            continue
+        if len(v) < 6:
+            continue
+        push("place", v, text.count(v),
+             "疑似地名，规则默认不脱——刑事/敏感案件建议人工确认")
+
+    # c) 形状像身份证但校验不过的（OCR 错位）
+    for m in re.finditer(r"(?<!\d)\d{17}[\dXx](?!\d)", text):
+        v = m.group(0)
+        if not check_idcard(v):
+            push("idcard", v[:6] + "…" + v[-2:], 1,
+                 "18 位数字但校验位不符，可能是 OCR 错位")
+
+    # d) 姓氏开头、反复出现，却没有任何角色锚点的名字
+    #
+    #    「被告人陈某某伙同吴某某」「被告员工孙某某的微信记录」—— 位置在
+    #    句子中间，前面不是"证人/辩护人"这类角色词，锚点抓不到；而引擎
+    #    为了压误杀，只肯在"角色词后"抽名字。于是这类名字**静默漏脱**：
+    #    正文里原样留着，自检也不报（因为它压根没进"已替换"清单）。
+    #    实测合成集里这类漏检的 suspects 数是 0 —— 一声不吭，最危险。
+    #
+    #    为什么这里敢扫全篇：约束比"2-4 字滑窗"严得多。必须以姓氏表里的
+    #    姓开头、必须全文出现 >=2 次（2 字名要求 >=3 次，压噪音）、
+    #    必须不是已知实体也不是已知实体的片段。当年那版无约束滑窗报出
+    #    「被告人王」「贿赂等非」，噪音率近 100%，就是少了这几道关。
+    #
+    #    另外两道关是实测加上的（不加就会报出「白云区」「陈述你」「于乙方」）：
+    #      · 末字不能是行政区划字 —— 挡地名（白云区）
+    #      · 前一个字必须是"人/工/同"这类人物上下文或标点/行首 ——
+    #        挡跨词碎片（请陈述你方 / 鉴于乙方 / 你方基本情况）
+    cand = {}
+    ent_texts = set()
+    for e in entities:
+        ent_texts.add(e.raw)
+        ent_texts |= set(e.aliases)
+    for i, ch in enumerate(text):
+        if ch not in SURNAMES and not (
+                ch in _SURNAMES2_BY_FIRST
+                and any(text.startswith(s2, i)
+                        for s2 in _SURNAMES2_BY_FIRST[ch])):
+            continue
+        prev = text[i - 1] if i else "\n"
+        if prev not in _SUS_CTX:
+            continue
+        for n in (3, 2):
+            seg = text[i:i + n]
+            if len(seg) < n or not all("\u4e00" <= c <= "\u9fa5" for c in seg):
+                continue
+            if seg in _NOT_NAME or seg in _ROLE_SET or seg[-1] in _HEAD_BAN:
+                continue
+            if any(seg in t for t in ent_texts):
+                continue
+            # 地名长得也像姓名：「白沙」是姓白，「白沙黎族自治县」整体是县名。
+            # 真名后面绝不会紧跟"县/市/族/自治区"，那是行政区划的骨架。
+            if _ADMIN_LOOK.match(text[i:i + 8]):
+                continue
+            cand[seg] = cand.get(seg, 0) + 1
+    kept = []
+    for seg, cnt in sorted(cand.items(), key=lambda x: (-len(x[0]), -x[1])):
+        if (len(seg) == 3 and cnt >= 2) or (len(seg) == 2 and cnt >= 3):
+            # 已经报了「张某甲」就别再报一条「张某」：同一个人的前缀，
+            # 两条并排出现只会让核验的人多犹豫一次。
+            if any(k.startswith(seg) for k in kept):
+                continue
+            kept.append(seg)
+            push("person", seg, cnt,
+                 f"姓氏开头、全文出现 {cnt} 次，但没有角色锚点，未自动替换"
+                 "——很可能就是漏掉的人名")
+
+    return suspects
