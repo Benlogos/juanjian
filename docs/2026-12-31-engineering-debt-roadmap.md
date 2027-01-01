@@ -156,7 +156,7 @@
 | 性能基准 | 无 | 有（P4） | 每版对比 | perf_bench |
 | 法务确认 | 未做 | 有结论 | 关闭 | 法务文档 |
 
-**2027-01-01 Batch 23 实测**：进程内覆盖率 **86.26%**（棘轮 overall 86）；覆盖率 ≥90% 的模块：`secure_store` 90.45 / `review_export` 88.55 / `entity_resolution` 92.15 / `quickfind` 89.94 / `mineru_core` 92.38 / `detars_cli` 95.50 / `detars_bridge` 94.99 / `ocr_review` 99.13 / `redact_pdf` 96.26 / `desens_extract` 92.95 / `desens_scan` 90.46 / `ui_qt/quickfind_window_reading` 89.81；**最大文件 1,957（≤2,000 长期目标达成）**；≥200 行函数 0（目标达成）；`except Exception` 441（待 P3）。
+**2027-01-01 Batch 24 实测**：进程内覆盖率 **89.78%**（棘轮 overall 89）；模块 ≥88%：`secure_store` 90.45 / `review_export` 88.55 / `entity_resolution` 92.15 / `quickfind` 89.94 / `mineru_core` 92.38 / `detars_cli` 95.50 / `detars_bridge` 94.99 / `ocr_review` 99.13 / `redact_pdf` 96.26 / `desens_extract` 92.95 / `desens_scan` 90.46 / `quickfind_window_search` 100 / `main_window_tools` 97.62 / `main_window_shell` 99.63 / `main_window_desens` 99.88 / `quickfind_window_library` 97.05 / `quickfind_window_reading` 89.81；**最大文件 1,957（≤2,000 长期目标达成）**；≥200 行函数 0（目标达成）；`except Exception` 441（待 P3）。
 
 ---
 
@@ -246,8 +246,11 @@
 **已交付（Batch 23 / 覆盖率第二批，2027-01-01）**
 - 新增 3 个单测文件 / 40 tests：`tests/test_redact_pdf_units.py`（17，假 pdfium + 合成位图：文字层判定/几何/清单/方案/水印擦除/流式渲染/verify/build_note/redact_pdf 编排）/ `tests/test_desens_scan_extract_edges.py`（14，扫描层 85 名函数边缘分支 + 抽取编排选项矩阵与别名）/ `tests/test_qt_quickfind_reading_units.py`（9，真实 QuickFindWindow 上直接调阅读混入守卫/降级/出错分支）。覆盖率：`redact_pdf` 72→**96%**、`desens_scan` 83→**90%**、`desens_extract` 78→**93%**、`ui_qt/quickfind_window_reading` 73→**90%**；**整体 84.80 → 86.26%**（未命中 3,340→3,020 / 21,977）。棘轮 overall **84 → 86** + 4 新模块阈值（`redact_pdf 95 / desens_scan 89 / desens_extract 92 / ui_qt/quickfind_window_reading 88`；门禁 8→12 项）；`ocr_review` 自动上调 99 后人工回调 98（229 stmts，1 行≈0.44pt，留余量，见报告 §3）。见 `docs/2027-01-01-coverage-batch23.md`。全量 **668 tests OK**；ruff 0；static 176 py / 0。
 
-**下一批（Batch 24，可选）**
-1. **剩余低覆盖模块**：`ui_qt/main_window_tools.py` 66% / `ui_qt/main_window_shell.py` 75% / `ui_qt/main_window_desens.py` 77% / `ui_qt/quickfind_window_search.py` 82% / `ui_qt/quickfind_window_library.py` 85%（主窗三混入可用现有 `MainWindow` 夹具直调方法；速查两混入同 Batch 23 阅读混入写法）；提升后 `--tighten`。
+**已交付（Batch 24 / 覆盖率第三批，2027-01-01）**
+- 新增 5 个单测文件 / 53 tests（离屏真实 `MainWindow` / `QuickFindWindow` 上直接调混入方法 + 打桩）：`test_qt_main_window_tools_units.py`（19）/ `test_qt_main_window_shell_units.py`（7）/ `test_qt_main_window_desens_units.py`（12）/ `test_qt_quickfind_search_units.py`（5）/ `test_qt_quickfind_library_units.py`（10）。覆盖率：`main_window_tools` 66→**98%**、`main_window_shell` 75→**99%**、`main_window_desens` 77→**99%**、`quickfind_window_search` 82→**100%**、`quickfind_window_library` 85→**97%**；**整体 86.26 → 89.78%**（未命中 3,020→2,246 / 21,977）。棘轮 overall **86 → 89** + 5 新模块阈值（`main_window_tools 97 / main_window_shell 98 / main_window_desens 98 / quickfind_window_search 98 / quickfind_window_library 95`；门禁 12→17）；`--tighten` 连带上调 `desens_scan 90 / redact_pdf 96 / quickfind_window_reading 89`；`ocr_review` 自动 99 后人工回调 98（同 Batch 23 理由）。见 `docs/2027-01-01-coverage-batch24.md`。全量 **721 tests OK**；ruff 0；static 181 py / 0。
+
+**下一批（Batch 25，可选）**
+1. **剩余低覆盖**：`ui_qt/quickfind_compare.py` 84% / `ui_qt/tool_window_base.py` 77% / `ui_qt/widgets/{inputs 60, feedback 74, cards 69, buttons 70}` / `ui_qt/app.py` 65% / `desens_rules.py` 75% / `juanjian_app/` 服务层（selfcheck_service 68 / tool_windows 69 / single_instance 76 / detars_service 78）/ 速查混入尾数（reading 90 / shell 91）；提升后 `--tighten`。
 2. **P3 健壮性**：`except Exception` 441 分类（先 `ui_qt` 前 ~150 条）。
 3. **P4 性能**：`tools/perf_bench.py`（启动 / 解析 / 检索 / 脱敏吞吐 / 内存）+ 测试时长治理。
 4. **P5 合规/依赖**：法务确认（62 未加载 Qt DLL / LGPL 要约 / MinerU 条款）+ 依赖升级演练。
