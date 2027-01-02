@@ -30,6 +30,7 @@ import importlib.util
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -78,12 +79,15 @@ def build_cmd(extra, coverage=False):
     return prefix + ["-m", "unittest", "discover", "-s", "tests"]
 
 
-def build_module_cmd(module, coverage=False):
-    """并行模式：单个测试模块（一文件一进程）的命令。"""
+def build_module_cmd(module, coverage=False, verbose=False):
+    """并行模式：单个测试模块（一文件一进程）的命令。verbose=True 时传 ``-v``（逐个打印测试名）。"""
     prefix = [sys.executable]
     if coverage:
         prefix += ["-m", "coverage", "run", "--parallel-mode", "--source=."]
-    return prefix + ["-m", "unittest", module]
+    argv = ["-m", "unittest"]
+    if verbose:
+        argv.append("-v")
+    return prefix + argv + [module]
 
 
 def discover_modules(root=None):
@@ -108,22 +112,57 @@ def _clean_coverage_shards(root=None):
                 pass
 
 
+def _run_capture(cmd, timeout, env, root=None):
+    """跑子进程并把 stdout+stderr 写到临时文件 → (rc, output)。
+
+    用临时文件而不是 PIPE：超时被 kill 时 PIPE 里的既有输出会随 TimeoutExpired 丢掉
+    （exc.output 常为 None），而文件里已经 flush 的内容还能读出来（unittest 每测一个
+    字符就 flush，所以能看到卡住前跑到哪个测试）。
+    """
+    root = root or ROOT
+    fd, log_path = tempfile.mkstemp(prefix="jj_test_", suffix=".log")
+    os.close(fd)
+    try:
+        with open(log_path, "wb") as fh:
+            try:
+                proc = subprocess.run(cmd, cwd=root, env=env, stdout=fh,
+                                      stderr=subprocess.STDOUT, timeout=timeout)
+                rc = proc.returncode
+            except subprocess.TimeoutExpired:
+                rc = TIMEOUT_RC
+        with open(log_path, "r", encoding="utf-8", errors="replace") as fh:
+            out = fh.read()
+    finally:
+        try:
+            os.remove(log_path)
+        except OSError:
+            pass
+    return rc, out
+
+
+def _locate_hang(module, use_cov, env, root=None, probe_timeout=60):
+    """超时定位：带 ``-v`` 短超时重跑该模块，返回最后开始执行的测试名（拿不到返回空串）。"""
+    root = root or ROOT
+    cmd = build_module_cmd(module, coverage=use_cov, verbose=True)
+    _rc, out = _run_capture(cmd, probe_timeout, env, root)
+    lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+    return lines[-1] if lines else ""
+
+
 def _run_module(module, use_cov, timeout, env, root=None):
     """跑一个测试模块子进程 → (module, rc, output, seconds)。超时不抛异常，归为 TIMEOUT_RC。"""
     root = root or ROOT
     cmd = build_module_cmd(module, coverage=use_cov)
     t0 = time.time()
-    try:
-        proc = subprocess.run(cmd, cwd=root, env=env, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, text=True, encoding="utf-8",
-                              errors="replace", timeout=timeout)
-        rc = proc.returncode
-        out = proc.stdout or ""
-    except subprocess.TimeoutExpired as exc:
-        rc = TIMEOUT_RC
-        raw = exc.output or ""
-        out = raw if isinstance(raw, str) else raw.decode("utf-8", "replace")
+    rc, out = _run_capture(cmd, timeout, env, root)
+    if rc == TIMEOUT_RC:
         out += "\n[test_runner] 超时：模块 %s 超过 %ds 未结束（已终止）\n" % (module, timeout)
+        try:
+            hang_line = _locate_hang(module, use_cov, env, root)
+            if hang_line:
+                out += "[test_runner] 超时定位：%s 最后一个输出 → %s\n" % (module, hang_line)
+        except Exception:
+            pass
     return module, rc, out, time.time() - t0
 
 

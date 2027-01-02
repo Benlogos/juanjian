@@ -63,6 +63,16 @@ class TestRunnerCmdTests(unittest.TestCase):
         self.assertEqual(cov[:7], [sys.executable, "-m", "coverage", "run", "--parallel-mode",
                                    "--source=.", "-m"])
         self.assertEqual(cov[7:], ["unittest", "tests.test_paths"])
+        verbose = test_runner.build_module_cmd("tests.test_paths", verbose=True)
+        self.assertEqual(verbose, [sys.executable, "-m", "unittest", "-v", "tests.test_paths"])
+
+    def test_run_capture_keeps_partial_output_on_timeout(self):
+        # 超时被 kill 时 PIPE 输出会丢；临时文件方式要能读到已 flush 的内容
+        cmd = [sys.executable, "-c",
+               "import time; print('partial-line', flush=True); time.sleep(5)"]
+        rc, out = test_runner._run_capture(cmd, 0.8, dict(os.environ))
+        self.assertEqual(rc, test_runner.TIMEOUT_RC)
+        self.assertIn("partial-line", out)
 
     def test_discover_modules_lists_flat_test_files(self):
         mods = test_runner.discover_modules()
