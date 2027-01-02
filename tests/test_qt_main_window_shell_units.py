@@ -470,10 +470,18 @@ class MainWindowShellEdgeTests(unittest.TestCase):
                 time.sleep(0.05)
                 for ev in list(gates):
                     ev.set()                                # 放行：gen1 / gen2 结果都入队
-                time.sleep(0.25)
                 QtWidgets.QApplication.processEvents()      # 取到 gen1 → 过期丢弃
-                time.sleep(0.25)
-                QtWidgets.QApplication.processEvents()      # 取到 gen2 → 正常显示
+                deadline = time.time() + 2.0
+                done = False
+                while time.time() < deadline:
+                    QtWidgets.QApplication.processEvents()  # 取到 gen2 → 正常显示
+                    if any(lab.text() == "全部通过"
+                           for lab in self.findChildren(QtWidgets.QLabel)):
+                        done = True
+                        break
+                    time.sleep(0.02)
+                if not done:
+                    raise AssertionError("第二次自检结果未在超时内显示")
                 return 0
 
         with mock.patch.object(Sh.app_selfcheck, "run_selfcheck", side_effect=slow_run), \

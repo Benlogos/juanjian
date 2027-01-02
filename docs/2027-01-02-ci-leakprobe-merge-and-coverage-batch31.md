@@ -63,11 +63,35 @@
 整体 **93.49% → 94.39%**；全量 93 模块绿灯（50.5s，widget max 158/625）；
 棘轮 overall **93 → 94**，新增模块阈值 `ui_qt/entity_review.py: 98`（门禁 38 → 39 项）。
 
+## 2c. 覆盖率尾数第三批：`ui_qt/ocr_review.py`（+ 修 main_window_shell 自检用例抖动）
+
+新增 `tests/test_qt_ocr_review_units.py`（32 tests，合成 Markdown + FakeRenderer，弹窗全部打桩）：
+- `_ocr_page_lines_for_quality` 包装调用；`ClickableCard/Label` 鼠标/键盘事件、`OcrTextEdit.focusInEvent`；
+- 抽查样本缺失元素、质量线索已存在/元素缺失跳过；视图状态摘要不符、落盘异常；质量线索无提示、
+  异步页不存在、取消事件已置位/计算完发现取消；收藏读写解析脏值、落盘异常、取消收藏、清旧页签 hide 异常；
+- 列表选择越界、选中行触发定位；阅读区 hide 异常与同步尺寸异常；表格已修正单元格显示、伪表格元信息只读卡；
+  表头 labels 与 Shift 滚轮 delta=0；单元格双击守卫/内联编辑分支；`eventFilter` 早退与失效回调；
+  Tab 相邻格缺失/空矩形回退；销毁编辑框两处异常；`_finish_cell_editor` 文本读取失败/正常提交；
+  改回原稿撤销、无法辨认原样确认；`_commit_all_editors` / `_has_unsaved_edits` 读取异常与元素缺失兜底；
+- 热键当前项守卫、`_cell_id_at` 三个早退、`_focus_element` 元信息/同元素、`_advance_to_next_pending`
+  跨页与列表异常、`_goto_first_pending` 跨页/异常、列表标题无控件/无线索、`on_sample` 无元素、
+  `goto_element` 缺失/跨页、`_note_sample` 初始化与统计异常/不抹平已修正结论、`mark_illegible` 守卫、
+  `clear_current` 守卫/编辑框恢复异常；
+- 操作记录无法辨认明细/无变化/写盘异常；导出结果旧窗关闭异常；`open_export_dir` 兜底与失败；
+  轮询质量按钮异常与清理 join/旧导出窗异常；`build_controller` 坐标层异常；`run_app` / `main` 入口。
+
+顺手修 `tests/test_qt_main_window_shell_units.py` 自检用例的固定 sleep 竞态：改为轮询等待
+「全部通过」文案（原 `time.sleep(0.25)` 在并行负载下偶发漏掉 200ms 定时器 tick，导致
+`main_window_shell.py:1035` 偶发未覆盖、100% 阈值门禁抖动）。
+
+结果：`ui_qt/ocr_review.py` **89% → 99%**（仅剩 `if __name__ == "__main__"` 1 行）；
+整体 **94.39% → 95.12%**；全量 94 模块绿灯（52.1s，widget max 158/625）；
+棘轮 overall **94 → 95**，新增模块阈值 `ui_qt/ocr_review.py: 98`（门禁 39 → 40 项）。
+
 ## 3. 下一步（§3 剩余）
 
-1. 覆盖率尾数第三批：`ui_qt/ocr_review`（163 miss）/ `ui_qt/dialogs`（84）/
-   `ui_qt/pdf_redact_dialog`（68）/ `ui_qt/preview`（67）/ `desens_scan`（67）/
-   `entity_resolution`（48，93%）/ `quickfind_window_shell`（50）/
-   `quickfind_window_reading`（43）/ `review_controller` 已 100。
-2. CI 观察：新 run 确认 test job 去掉探针步后耗时（预计再省 ~100s）。
+1. 覆盖率尾数第四批：`ui_qt/dialogs`（84 miss）/ `ui_qt/pdf_redact_dialog`（68）/
+   `ui_qt/preview`（67）/ `desens_scan`（67）/ `entity_resolution`（48，93%）/
+   `quickfind_window_shell`（50）/ `quickfind_window_reading`（43）/ `desens_extract`（28）。
+2. CI 观察：leak probe 合并后 run 已绿（3m32s，原 4m46s）；后续 run 确认新阈值稳定。
 3. P3-5 关键路径失败可见；P4 `perf_bench`；P5 合规演练；未发版（离线包仍 v0.12.0 基线）。
