@@ -38,7 +38,7 @@ def _inner(module: str) -> int:
     """在独立子进程里跑一个测试模块，报告跑完后的 QApplication widget 计数。"""
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
@@ -56,7 +56,7 @@ def _inner(module: str) -> int:
         if app is not None:
             widgets = len(app.allWidgets())
             windows = sum(1 for w in app.allWidgets() if w.isWindow())
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     print(MARK + json.dumps({
         "module": module,
@@ -103,7 +103,7 @@ def main(argv=None) -> int:
         # CI 的 Windows runner 是 cp1252 stdout：打印中文前必须切 UTF-8
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="Qt 测试 widget 泄漏探针（P4 测试时长治理）")
     ap.add_argument("--module", action="append", default=[], help="只测指定模块（可重复）")

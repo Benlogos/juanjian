@@ -176,7 +176,7 @@ class MainWindow(MainWindowShellMixin, MainWindowToolsMixin, MainWindowDesensMix
             return [{"id": str(r.get("id")), "name": str(r.get("name") or r.get("id")),
                      "level": str(r.get("level") or "hard")}
                     for r in desensitize_core.RULES]
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return []
 
     # ============================================================ 工作现场 / 窗口尺寸
@@ -189,7 +189,7 @@ class MainWindow(MainWindowShellMixin, MainWindowToolsMixin, MainWindowDesensMix
         try:
             w = int((self._cfg or {}).get("win_w") or 0)
             h = int((self._cfg or {}).get("win_h") or 0)
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             return
         if w < 1040 or h < 660:
             return
@@ -199,7 +199,7 @@ class MainWindow(MainWindowShellMixin, MainWindowToolsMixin, MainWindowDesensMix
                 avail = scr.availableGeometry()
                 w = min(w, max(1040, avail.width()))
                 h = min(h, max(660, avail.height()))
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             pass
         self.resize(w, h)
 
@@ -209,7 +209,7 @@ class MainWindow(MainWindowShellMixin, MainWindowToolsMixin, MainWindowDesensMix
                 self._cfg["win_w"] = int(self.width())
                 self._cfg["win_h"] = int(self.height())
             app_cfg.save_gui_config(self._cfg)
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             pass
 
     def _save_state(self, *, force: bool = False) -> None:
@@ -227,7 +227,7 @@ class MainWindow(MainWindowShellMixin, MainWindowToolsMixin, MainWindowDesensMix
                 return
             secure_store.write_text(self._state_path(), sig)
             self._state_sig = sig
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             pass
 
     def _restore_state(self) -> None:
@@ -241,7 +241,7 @@ class MainWindow(MainWindowShellMixin, MainWindowToolsMixin, MainWindowDesensMix
             path = self._state_path()
             if os.path.isfile(path):
                 data = secure_store.read_json(path, None)
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             data = None
         if not isinstance(data, dict):
             self._state_ready = True

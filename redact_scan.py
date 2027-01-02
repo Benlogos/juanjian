@@ -878,7 +878,7 @@ class _PageCropCache:
         if self._doc is not None:
             try:
                 self._doc.close()
-            except Exception:
+            except Exception:  # 兜底：关闭/清理失败不阻断主流程
                 pass
             self._doc = None
         self._imgs.clear()
@@ -995,7 +995,7 @@ def has_layout_for(pdf_path: str) -> bool:
     """这份 PDF 是否已有可用的 MinerU 解析结果（扫描件打码的前提）。"""
     try:
         return LayoutDocument.load_for_pdf(pdf_path) is not None
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -1012,7 +1012,7 @@ def needs_parse_guide(pdf_path: str) -> bool:
     try:
         if R.has_real_text_layer(pdf_path):
             return False
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
     return True
 
@@ -1413,7 +1413,7 @@ def redact_scan(src: str, out_pdf: Optional[str] = None, opts: Optional[Dict[str
         try:
             import mineru_core as _core
             base_dir = _core.output_dir_for(src)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             base_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
             os.makedirs(base_dir, exist_ok=True)
         out_pdf = os.path.join(base_dir, stem + suffix)

@@ -108,7 +108,7 @@ def load_rules(path: Optional[str] = None) -> List[Dict[str, str]]:
             if m:
                 out.append(m)
         return normalize_items(out)
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return []
 
 
@@ -142,7 +142,7 @@ def save_rules(items: Iterable[Any], path: Optional[str] = None) -> bool:
             return bool(secure_store.write_text(target, text, encrypt=True))
         fsutil.atomic_write_text(target, text, encoding="utf-8", newline="")
         return True
-    except Exception:
+    except Exception:  # 兜底：保存/写入失败不阻断主流程
         return False
 
 
@@ -160,7 +160,7 @@ def convert_storage(encrypt: bool, path: Optional[str] = None) -> bool:
             return True
         secure_store.write_text(target, text, encrypt=bool(encrypt))
         return True
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -211,13 +211,13 @@ def extract_entity_rows(text: str, *, desens_module: Any = None,
     if desens_module is None:
         try:
             import desensitize_core as desens_module  # type: ignore[no-redef]
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return []
     try:
         ents = desens_module.extract_entities(
             text or "", extra_terms=list(extra_terms or []),
             mask_judicial=bool(mask_judicial), mask_gov=bool(mask_gov))
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return []
     order = {"person": 0, "org": 1, "judicial": 1, "gov": 1, "custom": 2, "addr": 3}
     seen: Dict[str, int] = {}

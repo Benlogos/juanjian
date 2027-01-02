@@ -37,7 +37,7 @@ def load_gui_config() -> Dict[str, Any]:
         with io.open(gui_config_path(), encoding="utf-8") as fh:
             data = json.load(fh)
         return data if isinstance(data, dict) else {}
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return {}
 
 
@@ -47,7 +47,7 @@ def save_gui_config(data: Dict[str, Any]) -> None:
         p = gui_config_path()
         with io.open(p, "w", encoding="utf-8") as fh:
             json.dump(dict(data), fh, ensure_ascii=False, indent=2)
-    except Exception:
+    except Exception:  # 兜底：保存/写入失败不阻断主流程
         pass
 
 
@@ -59,7 +59,7 @@ def get_close_action(cfg: Optional[Dict[str, Any]]) -> str:
     """关闭主窗行为：'tray'（默认，隐藏到系统托盘）或 'exit'（直接退出）。"""
     try:
         value = str((cfg or {}).get("close_action") or "tray")
-    except Exception:
+    except Exception:  # 兜底：关闭/清理失败不阻断主流程
         value = "tray"
     return normalize_close_action(value)
 
@@ -83,7 +83,7 @@ def get_model_prompt(cfg: Optional[Dict[str, Any]]) -> str:
     """读「预览前是否询问开启模型辅助」偏好。"""
     try:
         value = str((cfg or {}).get("model_prompt") or "ask")
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         value = "ask"
     return normalize_model_prompt(value)
 
@@ -113,7 +113,7 @@ def read_theme_setting(default: str = "light") -> str:
             name = str((data or {}).get("theme") or "").strip().lower()
             if name in THEME_NAMES:
                 return name
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     return default
 
@@ -131,7 +131,7 @@ def write_theme_setting(name: str) -> str:
                 old = json.load(fh)
             if isinstance(old, dict):
                 data = old
-    except Exception:
+    except Exception:  # 兜底：保存/写入失败不阻断主流程
         data = {}
     data["theme"] = name
     os.makedirs(os.path.dirname(path), exist_ok=True)

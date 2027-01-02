@@ -161,7 +161,7 @@ def _run_module(module, use_cov, timeout, env, root=None):
             hang_line = _locate_hang(module, use_cov, env, root)
             if hang_line:
                 out += "[test_runner] 超时定位：%s 最后一个输出 → %s\n" % (module, hang_line)
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
     return module, rc, out, time.time() - t0
 
@@ -230,7 +230,7 @@ def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     extra, use_cov, jobs, timeout = parse_args(argv)
     if use_cov and importlib.util.find_spec("coverage") is None:

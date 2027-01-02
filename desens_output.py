@@ -55,7 +55,7 @@ def _write_group_atomic(entries):
         for tmp, path in temps:
             fsutil.replace_with_retry(tmp, path)
             placed.append(path)
-    except Exception:
+    except Exception:  # 兜底：保存/写入失败不阻断主流程
         for tmp, _path in temps:
             try:
                 if os.path.exists(tmp):

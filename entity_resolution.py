@@ -109,7 +109,7 @@ def backup_existing(path: str) -> Optional[str]:
         # 旧明文 + 保护开启：备份转密文；转不了就不留明文备份（宁可没备份）
         try:
             secure_store.write_text(dst, raw.decode("utf-8"), encrypt=True)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             try:
                 if os.path.exists(dst):
                     os.remove(dst)

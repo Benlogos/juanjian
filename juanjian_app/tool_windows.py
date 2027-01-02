@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, List, Optional
 def format_elapsed(sec: Any) -> str:
     try:
         sec = int(round(float(sec)))
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return "?"
     if sec < 60:
         return "%d 秒" % sec
@@ -83,7 +83,7 @@ def poll_windows(procs: Optional[List[Dict[str, Any]]],
             continue
         try:
             code = rec["proc"].poll()
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             code = None
         if code is None:
             continue
@@ -100,13 +100,13 @@ def poll_windows(procs: Optional[List[Dict[str, Any]]],
                         tail = log_tail(str(rec.get("log_path")))
                     else:
                         tail = tail_fn()
-                except Exception:
+                except Exception:  # 兜底：异常降级，继续后续流程
                     tail = ""
                 log_fn("%s 异常退出（退出码 %s，用时 %s）%s" % (
                     rec.get("label", "窗口"), code, el, tail), "err")
         try:
             on_closed(rec)
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         finished.append(rec)
     return finished

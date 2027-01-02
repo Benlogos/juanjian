@@ -177,7 +177,7 @@ def _hex_rgb(color: str) -> Tuple[int, int, int]:
         s = "".join(c * 2 for c in s)
     try:
         return int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return (255, 255, 255)
 
 
@@ -255,7 +255,7 @@ def copy_image_to_clipboard(img: Any) -> Tuple[bool, str]:
             return False, "界面未初始化或剪贴板不可用"
         clipboard.setImage(_pil_to_qimage(img))
         return True, ""
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return False, repr(exc)
 
 
@@ -266,7 +266,7 @@ def _record_oplog(kind: str, title: str, summary: str,
         if not getattr(oplog, "ENABLED", True):
             return
         oplog.record(kind, title, summary, details or {})
-    except Exception:
+    except Exception:  # 兜底：保存/写入失败不阻断主流程
         pass
 
 

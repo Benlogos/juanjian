@@ -50,7 +50,7 @@ def preview_summary(res: Any) -> Dict[str, Any]:
         try:
             import desensitize_core as _core
             gaps = _core.scope_gaps(res)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             gaps = []
         if leaks or residual_hard:
             selfcheck = "fail"
@@ -99,7 +99,7 @@ def suspects_lines(res: Any, limit: int = 6) -> List[str]:
         try:
             out.append("· %s（%s 次）— %s" % (
                 s.get("text", ""), s.get("count", "?"), s.get("why", "")))
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             continue
     return out
 
@@ -123,7 +123,7 @@ def alias_rows(res: Any) -> Tuple[List[str], List[List[Any]]]:
             for item in list(getattr(res, "originals", None) or []):
                 try:
                     key = (str(item[0] or "其他"), str(item[1] or ""))
-                except Exception:
+                except Exception:  # 兜底：失败时走默认分支（返回/继续）
                     continue
                 if not key[1]:
                     continue
@@ -565,7 +565,7 @@ class PreviewDialog(QtWidgets.QDialog):
         if callable(cb):
             try:
                 ok = cb(term, action, repl or "")
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 ok = False
                 err = repr(exc)
         self._fill_entities()

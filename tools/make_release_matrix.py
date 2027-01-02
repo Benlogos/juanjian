@@ -159,7 +159,7 @@ def _model_manifest_info(root: str, component: str, files: dict, env_probe: dict
         try:
             with io.open(mpath, encoding="utf-8") as fh:
                 info["revision"] = json.load(fh).get("revision", "")
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             info["revision"] = ""
     return info
 
@@ -221,12 +221,12 @@ def build_matrix(root: str = ROOT) -> dict:
     try:
         with io.open(os.path.join(root, COMPONENTS["mineru"]["model_manifest"]), encoding="utf-8") as fh:
             mineru_files = json.load(fh).get("files", {})
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     try:
         with io.open(os.path.join(root, COMPONENTS["detars-pii"]["model_manifest"]), encoding="utf-8") as fh:
             detars_files = json.load(fh).get("files", {})
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         detars_files = {}
     matrix["components"]["mineru"] = _model_manifest_info(
         root, "mineru", mineru_files, probe_by_env["env"]["installed"], "env")
@@ -289,7 +289,7 @@ def static_issues(root: str, matrix: dict) -> list:
         try:
             with io.open(mpath, encoding="utf-8") as fh:
                 mdata = json.load(fh)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             add(mrel, "模型清单无法解析")
             continue
         files = mdata.get("files") or {}
@@ -351,7 +351,7 @@ def write_matrix(matrix: dict, root: str = ROOT) -> str:
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="生成/核对发布矩阵 release_matrix.json")
     ap.add_argument("--check", action="store_true", help="实测已装 == 提交矩阵")

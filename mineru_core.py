@@ -104,14 +104,14 @@ def ensure_home_config():
         with open(cfg, "w", encoding="utf-8") as f:
             f.write(t)
         return True
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
 # 模块一加载就把 base_dir 校正一次（便宜：读一个几百字节的 yaml）
 try:
     ensure_home_config()
-except Exception:
+except Exception:  # 兜底：非关键失败忽略
     pass
 
 # 引擎进程的启动特征。**只认本安装目录里的进程**：命令行里必须同时出现
@@ -179,7 +179,7 @@ def _port_listener_pids():
                 if (conn.laddr and conn.laddr.port == PORT
                         and conn.status == psutil.CONN_LISTEN and conn.pid):
                     pids.add(conn.pid)
-            except Exception:
+            except Exception:  # 兜底：失败时走默认分支（返回/继续）
                 continue
     except (psutil.AccessDenied, OSError):
         pass
@@ -329,7 +329,7 @@ def port_in_use():
             if str(PORT) in line and "LISTENING" in line:
                 return True
         return False
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -342,7 +342,7 @@ def status_text(timeout=60):
         if out:
             _last_status = out
         return out
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return ""
 
 
@@ -462,7 +462,7 @@ def _acl_untrusted_writers():
             if any(t in up for t in ("(F)", "(M)", "(W)", "(WD)", "(AD)")):
                 if not _principal_trusted(name):
                     bad.append(name)
-    except Exception:
+    except Exception:  # 兜底：保存/写入失败不阻断主流程
         pass
     return bad
 
@@ -555,7 +555,7 @@ def _tail_lines(path, n=6):
         with open(path, encoding="utf-8", errors="replace") as f:
             lines = [x.rstrip() for x in f if x.strip()]
         return [x[:300] for x in lines[-n:]]
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return []
 
 
@@ -602,7 +602,7 @@ def start(log=print, wait=90):
                         m2 = ((r2.stdout or "") + (r2.stderr or "")).strip()
                         if m2:
                             log(m2.splitlines()[-1][:300])
-                    except Exception:
+                    except Exception:  # 兜底：非关键失败忽略
                         pass
         except subprocess.TimeoutExpired:
             log("启动命令超时，继续等待引擎加载 ...")
@@ -657,7 +657,7 @@ def _kill(pid):
     try:
         r = _run(["taskkill", "/PID", str(pid), "/T", "/F"], encoding="mbcs")
         return r.returncode == 0
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -740,7 +740,7 @@ def custom_output_dir():
     try:
         with open(_OUT_FILE, encoding="utf-8") as f:
             return f.read().strip()
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return ""
 
 
@@ -755,7 +755,7 @@ def set_custom_output_dir(path):
         with open(_OUT_FILE, "w", encoding="utf-8") as f:
             f.write(p)
         return True
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -821,7 +821,7 @@ def open_path(path):
             return False
         os.startfile(path)
         return True
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -1043,7 +1043,7 @@ class ProgressTail(threading.Thread):
                 last_emit = now
                 try:
                     self.on_progress(self.snapshot())
-                except Exception:
+                except Exception:  # 兜底：非关键失败忽略
                     pass
             self._stop_evt.wait(0.1)
 
@@ -1128,7 +1128,7 @@ def parse_file(src, out_md=None, tier="basic", log=print,
             try:
                 for raw_line in iter(stream.readline, ""):
                     sink.put(raw_line)
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
             finally:
                 sink.put(None)
@@ -1172,10 +1172,10 @@ def parse_file(src, out_md=None, tier="basic", log=print,
         if stop_reason:
             try:
                 proc.wait(timeout=10)
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 try:
                     _kill(proc.pid)
-                except Exception:
+                except Exception:  # 兜底：非关键失败忽略
                     pass
             _drop_tmp()
             return False, stop_reason
@@ -1186,7 +1186,7 @@ def parse_file(src, out_md=None, tier="basic", log=print,
             _kill(proc.pid)
             try:
                 proc.wait(timeout=10)
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
             _drop_tmp()
             return False, "解析超时"
@@ -1196,7 +1196,7 @@ def parse_file(src, out_md=None, tier="basic", log=print,
             try:
                 _kill(proc.pid)
                 proc.wait(timeout=10)
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
         _drop_tmp()
         return False, "解析异常"
@@ -1204,12 +1204,12 @@ def parse_file(src, out_md=None, tier="basic", log=print,
         if watcher is not None:
             try:
                 watcher.stop()
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
         if proc is not None and proc.stdout:
             try:
                 proc.stdout.close()
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
 
     cost = time.time() - t0

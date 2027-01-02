@@ -39,7 +39,7 @@ class ClickableFrame(QtWidgets.QFrame):
             self.clicked.emit()
             try:
                 event.accept()
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
             return
         super().mousePressEvent(event)
@@ -92,7 +92,7 @@ class ReadingTextEdit(QtWidgets.QTextEdit):
             if cb is not None:
                 try:
                     cb()
-                except Exception:
+                except Exception:  # 兜底：非关键失败忽略
                     pass
         super().changeEvent(event)
 
@@ -291,7 +291,7 @@ class PageView(QtWidgets.QScrollArea):
         try:
             self.horizontalScrollBar().setValue(0)
             self.verticalScrollBar().setValue(0)
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
 
     def view_anchor(self) -> Tuple[float, float]:

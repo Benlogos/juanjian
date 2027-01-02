@@ -192,7 +192,7 @@ def _decision_stability(case, max_decisions=12):
         try:
             engine.record_review_decision(cand, decision)
             prepared = engine.prepare(docs)
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             continue
         fc2, _ = _code_maps(prepared)
         after = _subject_codes(fc2, truth)
@@ -296,7 +296,7 @@ def main(argv=None):
     try:
         if not sys.stdout.isatty():
             sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="卷见 · 多案件身份级评测（合成基线）")
     ap.add_argument("--cases", default="", help="JSON 案件集（缺省用内置合成案例）")

@@ -157,7 +157,7 @@ class OcrReviewController:
             row = {"timestamp": _now(), "event": event, **data}
             secure_store.append_text(
                 self.events_path, json.dumps(row, ensure_ascii=False) + "\n")
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             pass
 
     def _load(self) -> None:
@@ -275,7 +275,7 @@ class PdfPageRenderer:
         try:
             import page_cache
             page_cache.clean([cache_dir], days=page_cache.DEFAULT_DAYS)
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
 
     def render(self, page_number: int, scale: float = 1.4) -> str:
@@ -295,7 +295,7 @@ class PdfPageRenderer:
             try:
                 image.save(tmp, "PNG")
                 os.replace(tmp, path)
-            except Exception:
+            except Exception:  # 兜底：刷新/绘制失败不阻断响应
                 try:
                     if os.path.exists(tmp):
                         os.remove(tmp)
@@ -310,6 +310,6 @@ class PdfPageRenderer:
             if self.doc is not None:
                 try:
                     self.doc.close()
-                except Exception:
+                except Exception:  # 兜底：关闭/清理失败不阻断主流程
                     pass
                 self.doc = None

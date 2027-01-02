@@ -266,7 +266,7 @@ def verify_residual(res, opts=None):
                 try:
                     if not validator(v):
                         continue
-                except Exception:
+                except Exception:  # 兜底：失败时走默认分支（返回/继续）
                     continue
             if _kept_by_user(v, keep_terms):
                 continue

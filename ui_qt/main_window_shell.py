@@ -487,7 +487,7 @@ class MainWindowShellMixin:
             self.log_panel.setStyleSheet(
                 "QTextEdit#LogPanel{background:%s;border-top:1px solid %s;border-radius:0;padding:6px 10px;}"
                 % (t["CARD"], t["BORDER"]))
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
 
     # ============================================================ 导航 / 命令
@@ -798,7 +798,7 @@ class MainWindowShellMixin:
                 })
             try:
                 dlg.set_extra_items(items)
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
 
         def on_query(text: str) -> None:
@@ -807,7 +807,7 @@ class MainWindowShellMixin:
             debounce.stop()
             try:
                 dlg.set_extra_items([])
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
             if len((text or "").strip()) >= 2:
                 debounce.start()
@@ -914,7 +914,7 @@ class MainWindowShellMixin:
         if not d:
             try:
                 d = core.custom_output_dir() or getattr(core, "OUTPUT_DIR", "")
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 d = getattr(core, "OUTPUT_DIR", "")
         try:
             if d:
@@ -955,7 +955,7 @@ class MainWindowShellMixin:
             for f in coll:
                 try:
                     add_dir((f or {}).get("path") or "")
-                except Exception:
+                except Exception:  # 兜底：失败时走默认分支（返回/继续）
                     continue
         for d in (getattr(core, "OUTPUT_DIR", ""), core.custom_output_dir() or ""):
             add_dir(d)
@@ -973,7 +973,7 @@ class MainWindowShellMixin:
         out_dir = ""
         try:
             out_dir = core.custom_output_dir() or ""
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             out_dir = ""
         dlg = AboutDialog(self, home_dir=paths.home_dir(), out_dir=out_dir)
         dlg.exec()
@@ -1022,7 +1022,7 @@ class MainWindowShellMixin:
                 try:
                     out, code = app_selfcheck.run_selfcheck()
                     q.put((gen, out, code))
-                except Exception as exc:
+                except Exception as exc:  # 兜底：异常降级，继续后续流程
                     q.put((gen, "自检没跑起来：%r" % (exc,), -1))
             threading.Thread(target=worker, daemon=True).start()
 

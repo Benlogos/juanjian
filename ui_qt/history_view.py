@@ -33,7 +33,7 @@ def record_detail_text(rec: Dict[str, Any]) -> str:
         lines.append("明细：")
         try:
             pretty = json.dumps(details, ensure_ascii=False, indent=2, default=str)
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             pretty = str(details)
         lines.extend(pretty.splitlines())
     return "\n".join(lines)
@@ -201,7 +201,7 @@ class HistoryView(QtWidgets.QWidget):
         # 刷新案件下拉（保留当前选择）
         try:
             cases = [str(c) for c in self._log.list_cases()]
-        except Exception:
+        except Exception:  # 兜底：刷新/绘制失败不阻断响应
             cases = []
         cur_case = q["case"]
         self._loading = True
@@ -223,7 +223,7 @@ class HistoryView(QtWidgets.QWidget):
             kw["date_to"] = q["date_to"]
         try:
             self.records = list(self._log.load_records(**kw))
-        except Exception:
+        except Exception:  # 兜底：刷新/绘制失败不阻断响应
             self.records = []
         rows = []
         for rec in self.records:
@@ -282,7 +282,7 @@ class HistoryView(QtWidgets.QWidget):
         """把当前筛选结果写到指定路径（明文）；返回导出条数。"""
         try:
             n = int(self._log.export_records(path, records=self.records))
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self.statusMessage.emit("导出失败：%r" % (exc,))
             return 0
         self.statusMessage.emit("已导出 %d 条到 %s" % (n, os.path.basename(path)))

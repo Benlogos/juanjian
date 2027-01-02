@@ -138,7 +138,7 @@ def _local_imports(func_node):
 def _has_noqa(lines, lineno: int) -> bool:
     try:
         return "noqa" in lines[lineno - 1].lower()
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -196,7 +196,7 @@ def check_file(path: str):
 def main(argv=None):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="卷见静态门禁")
     ap.add_argument("--json", action="store_true", dest="as_json")

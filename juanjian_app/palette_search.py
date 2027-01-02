@@ -124,6 +124,6 @@ def search_worker(query: str, paths: List[str], cache: Dict[Any, str],
     """后台线程入口：结果以 (gen, query, hits) 放进队列（不碰界面）。"""
     try:
         hits = search_text(query, paths, cache, limit=limit)
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         hits = []
     out_q.put((gen, query, hits))

@@ -162,7 +162,7 @@ def tokens(theme: str = "light") -> Dict[str, str]:
 def _available_families() -> set:
     try:
         return set(QtGui.QFontDatabase.families())
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return set()
 
 
@@ -505,7 +505,7 @@ def repolish(widget: QtWidgets.QWidget) -> None:
         style.unpolish(widget)
         style.polish(widget)
         widget.update()
-    except Exception:
+    except Exception:  # 兜底：刷新/绘制失败不阻断响应
         pass
 
 
@@ -524,7 +524,7 @@ class ThemeManager(QtCore.QObject):
         else:
             try:
                 self._theme = app_cfg.read_theme_setting("light")
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 self._theme = "light"
 
     @property
@@ -566,7 +566,7 @@ class ThemeManager(QtCore.QObject):
         if save:
             try:
                 app_cfg.write_theme_setting(name)
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
         if widget is not None:
             repolish(widget)

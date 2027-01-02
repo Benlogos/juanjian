@@ -220,7 +220,7 @@ class CompareWindow(QtWidgets.QMainWindow):
             if self.blocks:
                 render_reading(self.text, self.blocks, self.query)
             self.page_view.refresh_theme()
-        except Exception:
+        except Exception:  # 兜底：刷新/绘制失败不阻断响应
             pass
         finally:
             self._theme_refreshing = False
@@ -253,7 +253,7 @@ class CompareWindow(QtWidgets.QMainWindow):
                 self.splitter.setSizes([left, w - left])
             finally:
                 self._sash_adjusting = False
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             self._sash_adjusting = False
 
     def _on_splitter_moved(self, *_a) -> None:
@@ -269,7 +269,7 @@ class CompareWindow(QtWidgets.QMainWindow):
                 self._split_ratio = ratio
                 self.app.state["compare_split"] = round(ratio, 4)
                 self.app._schedule_save_state()
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
 
     def set_split_ratio(self, ratio: float, save: bool = True) -> float:
@@ -292,7 +292,7 @@ class CompareWindow(QtWidgets.QMainWindow):
         self._text_zoom_px = self._zoom_px()
         try:
             self.text.setFont(theme.app_font(self._text_zoom_px))
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
 
     def set_zoom(self, zoom: float, save: bool = True) -> float:
@@ -350,7 +350,7 @@ class CompareWindow(QtWidgets.QMainWindow):
             self.setWindowFlag(QtCore.Qt.WindowStaysOnTopHint, want)
             if was_visible:
                 self.show()
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         if save:
             self.app.state["compare_topmost"] = want
@@ -393,7 +393,7 @@ class CompareWindow(QtWidgets.QMainWindow):
         try:
             pdf = self.app._pdf_path(hit.doc_id)
             img, boxes, why, note = self.app.page_view_data(hit, self.query, page)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             pdf, img, boxes, why, note = None, None, [], "none", "原页渲染失败"
         if img is None:
             self._photo = None
@@ -403,7 +403,7 @@ class CompareWindow(QtWidgets.QMainWindow):
                 self.page_view.show_image(img, boxes, zoom=self._zoom,
                                           keep_anchor=anchor if keep_view else None)
                 self._photo = self.page_view._photo
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 self._photo = None
                 self.page_view.show_empty("（原页图显示失败）")
         self.caption_label.setText(self.app.page_caption_text(pdf, boxes, why, note))
@@ -460,7 +460,7 @@ class CompareWindow(QtWidgets.QMainWindow):
             self.app.compare = None
         try:
             self.app._save_state()
-        except Exception:
+        except Exception:  # 兜底：关闭/清理失败不阻断主流程
             pass
 
     def close(self) -> bool:

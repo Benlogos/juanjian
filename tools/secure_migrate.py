@@ -113,7 +113,7 @@ def _migrate_part_file(path: str, rel: str, dry_run: bool, res: dict) -> None:
                                      encoding="utf-8", newline="")
         res["encrypted"] += 1
         res["details"].append({"path": rel, "action": "encrypted"})
-    except Exception as exc:
+    except Exception as exc:  # 兜底：异常降级，继续后续流程
         res["errors"] += 1
         res["error_details"].append({"path": rel, "error": str(exc)})
 
@@ -181,7 +181,7 @@ def migrate_plaintext(root_dirs, dry_run: bool = False) -> dict:
                         raise RuntimeError("加密后解密校验不一致")
                 res["encrypted"] += 1
                 res["details"].append({"path": rel, "action": "encrypted"})
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 res["errors"] += 1
                 res["error_details"].append({"path": rel, "error": str(exc)})
     return res
@@ -210,7 +210,7 @@ def purge_quickfind(root_dirs) -> dict:
         candidates = [os.path.join(root_abs, "速查")]
         try:
             candidates.append(page_cache.fallback_cache_dir(root_abs))
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         for qf_dir in candidates:
             if not os.path.isdir(qf_dir) or qf_dir in targets:
@@ -238,7 +238,7 @@ def purge_quickfind(root_dirs) -> dict:
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="卷见：一键加密/清理历史明文敏感产物")
     ap.add_argument("--root", action="append", default=[],

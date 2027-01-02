@@ -43,7 +43,7 @@ def check_export(controller: Any) -> Dict[str, Any]:
     for document in controller.documents:
         try:
             rendered.append((document, controller.render(document.doc_id)))
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             errors.append({"doc_id": document.doc_id, "error": str(exc)})
     details = {"documents": [], "total": {}, "errors": errors}
     totals: Dict[str, int] = {}

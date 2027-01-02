@@ -26,12 +26,12 @@ def acquire(name: str = DEFAULT_MUTEX) -> bool:
         if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
             try:
                 k32.CloseHandle(handle)
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
             return False
         _HANDLE = int(handle)
         return True
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return True
 
 
@@ -41,7 +41,7 @@ def release() -> None:
         try:
             import ctypes
             ctypes.windll.kernel32.CloseHandle(_HANDLE)
-        except Exception:
+        except Exception:  # 兜底：关闭/清理失败不阻断主流程
             pass
     _HANDLE = None
 

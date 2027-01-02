@@ -553,7 +553,7 @@ def render(src, pages, out_pdf, scale=2.0, style="black", color="#000000", stats
                 finally:
                     try:
                         bmp.close()
-                    except Exception:
+                    except Exception:  # 兜底：刷新/绘制失败不阻断响应
                         pass
                 try:
                     wm_entries = p.get("wm") or []
@@ -606,7 +606,7 @@ def render(src, pages, out_pdf, scale=2.0, style="black", color="#000000", stats
                 finally:
                     try:
                         img.close()
-                    except Exception:
+                    except Exception:  # 兜底：刷新/绘制失败不阻断响应
                         pass
                 part = pdfium.PdfDocument(part_path)
                 try:
@@ -625,7 +625,7 @@ def render(src, pages, out_pdf, scale=2.0, style="black", color="#000000", stats
         if out_doc is not None:
             try:
                 out_doc.close()
-            except Exception:
+            except Exception:  # 兜底：刷新/绘制失败不阻断响应
                 pass
         doc.close()
     if stats is not None:
@@ -657,7 +657,7 @@ def redact_pdf(src, out_pdf=None, opts=None, scale=2.0, style="black",
         try:
             import mineru_core as _core
             base_dir = _core.output_dir_for(src)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             base_dir = _OUT_DIR
             os.makedirs(base_dir, exist_ok=True)
         out_pdf = os.path.join(base_dir, stem + suffix)

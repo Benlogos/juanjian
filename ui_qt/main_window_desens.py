@@ -209,14 +209,14 @@ class MainWindowDesensMixin:
         """预览前是否询问开启模型辅助（'ask' 默认 / 'never' 不再提示）。"""
         try:
             return app_cfg.get_model_prompt(self._cfg)
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return "ask"
 
     def _set_model_prompt(self, value: str) -> None:
         try:
             app_cfg.set_model_prompt(self._cfg, value)
             app_cfg.save_gui_config(self._cfg)
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
 
     def _set_model_enabled(self, on: bool) -> None:
@@ -233,13 +233,13 @@ class MainWindowDesensMixin:
         """给询问窗的粗估耗时（按实测 GPU≈1000 字/秒、CPU≈190 字/秒 + 4 秒加载）。"""
         try:
             chars = max(1, int(os.path.getsize(path) / 3))
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return ""
         gpu = False
         try:
             import detars_bridge
             gpu = "GPU" in detars_bridge.runtime_label()
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         sec = chars / (1000.0 if gpu else 190.0) + 4.0
         est = ("约 %d 秒" % max(5, int(round(sec)))) if sec < 60 else (
@@ -257,7 +257,7 @@ class MainWindowDesensMixin:
             return False
         try:
             info = app_detars.candidate_info(path)
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return False
         if not (info.get("has_bridge") and info.get("env_ok")):
             return False
@@ -379,7 +379,7 @@ class MainWindowDesensMixin:
         try:
             if app_detars.candidate_info(self._model_path).get("has_candidates"):
                 return True
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return True
         ret = QtWidgets.QMessageBox.question(
             self, "模型候选还在生成",
@@ -412,7 +412,7 @@ class MainWindowDesensMixin:
             return True
         try:
             cur = app_desens.opts_fingerprint(self._desens_opts(self._pv_target_path))
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return False
         return bool(self._pv_opts_sig) and cur != self._pv_opts_sig
 
@@ -436,7 +436,7 @@ class MainWindowDesensMixin:
         try:
             if index is not None and index.isValid():
                 row = int(index.row())
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         if not (0 <= row < len(self.d_files)):
             return
@@ -486,7 +486,7 @@ class MainWindowDesensMixin:
             return
         try:
             info = app_detars.candidate_info(path)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             info = {}
         key = self._file_key(path)
         if info.get("has_candidates"):
@@ -559,7 +559,7 @@ class MainWindowDesensMixin:
             return False
         try:
             return proc.poll() is None
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return False
 
     def _refresh_model_ui(self) -> None:
@@ -653,7 +653,7 @@ class MainWindowDesensMixin:
             return False
         try:
             info = app_detars.candidate_info(path)
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return False
         if info.get("has_candidates") or not (info.get("has_bridge") and info.get("env_ok")):
             return False
@@ -721,7 +721,7 @@ class MainWindowDesensMixin:
             if kind == "model_progress":
                 try:
                     pct = float((payload or {}).get("pct") or 0)
-                except Exception:
+                except Exception:  # 兜底：异常降级，继续后续流程
                     pct = 0.0
                 self._model_progress = int(max(0, min(100, pct)))
                 self._model_message = ("正在后台补候选… %d%%（可停止，跑完自动刷新预览）"
@@ -753,7 +753,7 @@ class MainWindowDesensMixin:
             elif kind == "model_exit":
                 try:
                     rc = int(payload)
-                except Exception:
+                except Exception:  # 兜底：异常降级，继续后续流程
                     rc = -1
                 self._log("模型进程已退出（code %s）" % rc,
                           "dim" if rc == 0 else "warn")
@@ -878,7 +878,7 @@ class MainWindowDesensMixin:
         if self._view_key == "history":
             try:
                 self.history_view.reload()
-            except Exception:
+            except Exception:  # 兜底：刷新/绘制失败不阻断响应
                 pass
 
     def _drain_desens(self) -> None:
@@ -899,7 +899,7 @@ class MainWindowDesensMixin:
                 if dlg is not None and dlg.isVisible():
                     try:
                         dlg.set_status("预览重算失败：" + str(msg), "danger")
-                    except Exception:
+                    except Exception:  # 兜底：非关键失败忽略
                         pass
                 self.desensing = False
                 self._set_desens_controls()
@@ -918,7 +918,7 @@ class MainWindowDesensMixin:
                                   "模式": out.get("tag") or out.get("mode", "redact"),
                                   "疑似未脱敏": out.get("suspects", 0),
                                   "点名保留": out.get("kept", 0)})
-                except Exception:
+                except Exception:  # 兜底：非关键失败忽略
                     pass
                 self.desens_stat.setText(app_desens.stat_summary(out))
                 self._write_status("脱敏完成：" + name + " → " + os.path.basename(out.get("main", "")))

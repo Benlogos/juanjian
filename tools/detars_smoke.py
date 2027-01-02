@@ -62,7 +62,7 @@ def main_env_has_dml(env_py: str) -> bool:
         capi = os.path.join(env_dir, "Lib", "site-packages", "onnxruntime", "capi")
         return any(os.path.isfile(os.path.join(capi, n)) for n in
                    ("DirectML.dll", "onnxruntime_providers_dml.dll"))
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -75,7 +75,7 @@ def _probe(py: str, code: str, timeout: int = 120, env_extra=None):
                            encoding="utf-8", errors="replace", timeout=timeout, env=env)
         out = (r.stdout or "").strip().splitlines()
         return r.returncode == 0, (out[-1] if out else (r.stderr or "").strip()[-200:])
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return False, repr(exc)
 
 
@@ -135,7 +135,7 @@ def static_checks(root: str = ROOT):
         info["provider_plan"] = plan
         add("provider 计划明确（auto）", plan.get("selected") in ("gpu", "cpu"),
             B.describe_provider_plan(plan))
-    except Exception as exc:
+    except Exception as exc:  # 兜底：异常降级，继续后续流程
         add("provider 计划明确（auto）", False, repr(exc))
 
     # 模型文件齐全（按 tools/detars_sha256.json 的 10 个文件名）
@@ -148,7 +148,7 @@ def static_checks(root: str = ROOT):
         info["model_files"] = len(files) - len(miss)
         add("DeTars 模型文件齐全", bool(files) and not miss,
             ("缺 %s" % ", ".join(miss[:2])) if miss else "%d 个文件" % len(files))
-    except Exception as exc:
+    except Exception as exc:  # 兜底：异常降级，继续后续流程
         add("DeTars 模型文件齐全", False, repr(exc))
     return checks, info
 
@@ -203,7 +203,7 @@ def run_inference(root: str, device: str, workdir: str, timeout: int = 300) -> d
              "--chunk", "800", "--device", device],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
             timeout=timeout, env=env)
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return {"ok": False, "error": repr(exc), "device": device}
     elapsed = round(time.time() - t0, 2)
     if r.returncode != 0 or not os.path.isfile(out):
@@ -211,7 +211,7 @@ def run_inference(root: str, device: str, workdir: str, timeout: int = 300) -> d
                 "device": device, "elapsed_s": elapsed}
     try:
         cand = json.load(open(out, encoding="utf-8"))
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return {"ok": False, "error": "候选文件读不动：%r" % (exc,), "device": device}
     logs = [ln for ln in (r.stdout or "").splitlines() if "provider 计划" in ln or "推理设备" in ln]
     return {"ok": True, "device": device, "elapsed_s": elapsed, "cand": cand,
@@ -221,7 +221,7 @@ def run_inference(root: str, device: str, workdir: str, timeout: int = 300) -> d
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="DeTars 兼容矩阵 + 升级冒烟")
     ap.add_argument("--root", default=ROOT)

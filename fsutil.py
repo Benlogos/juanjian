@@ -56,7 +56,7 @@ def atomic_write_text(path: str, text: str, encoding: str = "utf-8",
         with open(tmp, "w", encoding=encoding, newline=newline) as handle:
             handle.write(text)
         replace_with_retry(tmp, path)
-    except Exception:
+    except Exception:  # 兜底：保存/写入失败不阻断主流程
         try:
             if os.path.exists(tmp):
                 os.remove(tmp)

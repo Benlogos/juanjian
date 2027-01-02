@@ -25,7 +25,7 @@ def hidden_process_kwargs(os_name: Optional[str] = None,
             si.dwFlags |= subprocess_mod.STARTF_USESHOWWINDOW
             si.wShowWindow = 0
             kw["startupinfo"] = si
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             kw.pop("creationflags", None)
     return kw
 
@@ -36,7 +36,7 @@ def selfcheck_command(root: Optional[str] = None,
         try:
             import mineru_core as core
             root = core.MINERU_ROOT
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     return [python_exe or sys.executable, "-u", os.path.join(root, "selfcheck.py")]
 
@@ -52,7 +52,7 @@ def run_selfcheck(root: Optional[str] = None, python_exe: Optional[str] = None,
         try:
             import mineru_core as core
             root = core.MINERU_ROOT
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     child_env = dict(env if env is not None else os.environ)
     child_env["PYTHONIOENCODING"] = "utf-8"

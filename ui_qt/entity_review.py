@@ -776,7 +776,7 @@ class EntityReviewWindow(ToolWindowBase):
                 self._set_status("已确认本次写法按 %s 解释；同属一组，代号不变" % target)
             else:
                 self._set_status("已只改派这一次出现到 %s；其他出现位置不变" % target)
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._error("无法改派本次出现", str(exc))
 
     def create_independent_occurrence(self, sample: Dict[str, Any]) -> None:
@@ -791,7 +791,7 @@ class EntityReviewWindow(ToolWindowBase):
             pair = [self.selected["left"], self.selected["right"]]
             self.refresh(select_pair=pair)
             self._set_status("本次出现已独立为 %s" % subject["code"])
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._error("无法新建主体", str(exc))
 
     def assign_independent_occurrence(self, sample: Dict[str, Any], subject_id: str) -> None:
@@ -802,7 +802,7 @@ class EntityReviewWindow(ToolWindowBase):
             pair = [self.selected["left"], self.selected["right"]]
             self.refresh(select_pair=pair)
             self._set_status("本次出现已归入所选独立主体")
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._error("无法归入独立主体", str(exc))
 
     def clear_occurrence_override(self, sample: Dict[str, Any]) -> None:
@@ -813,7 +813,7 @@ class EntityReviewWindow(ToolWindowBase):
             pair = [self.selected["left"], self.selected["right"]]
             self.refresh(select_pair=pair)
             self._set_status("这一次出现已恢复组级决定")
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._error("无法恢复", str(exc))
 
     # ------------------------------------------------------------ 列表右键菜单
@@ -911,7 +911,7 @@ class EntityReviewWindow(ToolWindowBase):
             try:
                 self.controller.decide(current, "separate")
                 done += 1
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 errors.append("%s ↔ %s：%s" % (left, right, exc))
         self.refresh(select_first=False)
         self._record_oplog("批量保留为不同主体 %d 项" % done)
@@ -947,7 +947,7 @@ class EntityReviewWindow(ToolWindowBase):
                 documents = self.controller.documents_from_paths(list(paths))
                 self.controller.set_documents(documents)
                 self.events.put(("refresh", "已载入 %d 份卷宗" % len(documents)))
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 self.events.put(("error", str(exc)))
         threading.Thread(target=worker, daemon=True).start()
 
@@ -970,7 +970,7 @@ class EntityReviewWindow(ToolWindowBase):
             try:
                 self.controller.load_registry(path)
                 self.events.put(("refresh", "映射已载入"))
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 self.events.put(("error", str(exc)))
         threading.Thread(target=worker, daemon=True).start()
 
@@ -1005,7 +1005,7 @@ class EntityReviewWindow(ToolWindowBase):
                 return
             try:
                 chosen = backups[labels.index(label)]
-            except Exception:
+            except Exception:  # 兜底：保存/写入失败不阻断主流程
                 return
         if not ModalDialog.confirm(
                 self, "确认恢复备份",
@@ -1019,7 +1019,7 @@ class EntityReviewWindow(ToolWindowBase):
             try:
                 self.controller.restore_registry(backup, dst)
                 self.events.put(("restored", backup))
-            except Exception as exc:
+            except Exception as exc:  # 兜底：保存/写入失败不阻断主流程
                 self.events.put(("error", str(exc)))
         threading.Thread(target=worker, daemon=True).start()
 
@@ -1045,7 +1045,7 @@ class EntityReviewWindow(ToolWindowBase):
             try:
                 self.controller.save_registry(dst)
                 self.events.put(("saved", dst))
-            except Exception as exc:
+            except Exception as exc:  # 兜底：保存/写入失败不阻断主流程
                 self.events.put(("error", str(exc)))
         threading.Thread(target=worker, daemon=True).start()
 
@@ -1116,7 +1116,7 @@ class EntityReviewWindow(ToolWindowBase):
             details = {"修改明细": changes, "文书": docs,
                        "主体总数": snap["subjects"], "映射文件": explicit}
             oplog.record("主体复核", title, summary, details)
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             pass
 
     # ------------------------------------------------------------ 复核决定
@@ -1214,7 +1214,7 @@ class EntityReviewWindow(ToolWindowBase):
                       else "已确认·保留冲突，原写法已恢复")
             self._set_status("%s；%s" % (
                 action, "决策已写入映射" if self.controller.registry_path else "决策尚未保存"))
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._error("无法应用决策", str(exc))
 
     # ------------------------------------------------------------ 裁剪前缀
@@ -1256,7 +1256,7 @@ class EntityReviewWindow(ToolWindowBase):
             else:
                 self._set_status(
                     "已保存裁剪规则：合并/导出时只替换保留部分，前缀原样保留；候选状态未变")
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._error("无法裁剪主体", str(exc))
 
     # ------------------------------------------------------------ 预览 / 导出
@@ -1270,7 +1270,7 @@ class EntityReviewWindow(ToolWindowBase):
             try:
                 result = self.controller.render(doc_id)
                 self.events.put(("preview", doc_id, result))
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 self.events.put(("error", str(exc)))
         threading.Thread(target=worker, daemon=True).start()
 
@@ -1281,7 +1281,7 @@ class EntityReviewWindow(ToolWindowBase):
             try:
                 old.close()
                 old.deleteLater()
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
         dlg = PreviewResultDialog(self, doc_id, result)
         self._preview_dialog = dlg
@@ -1289,7 +1289,7 @@ class EntityReviewWindow(ToolWindowBase):
             dlg.destroyed.connect(
                 lambda *_a, d=dlg: setattr(self, "_preview_dialog", None)
                 if getattr(self, "_preview_dialog", None) is d else None)
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         dlg.show()
         dlg.raise_()
@@ -1324,7 +1324,7 @@ class EntityReviewWindow(ToolWindowBase):
                 self.events.put(("export", outdir, manifest))
             except ExportBlockedError as exc:
                 self.events.put(("export_blocked", base, exc))
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 self.events.put(("error", str(exc)))
         threading.Thread(target=worker, daemon=True).start()
 
@@ -1335,7 +1335,7 @@ class EntityReviewWindow(ToolWindowBase):
             else:
                 from mineru_core import open_path
                 open_path(path)
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
 
     # ------------------------------------------------------------ 后台事件轮询
@@ -1389,7 +1389,7 @@ class EntityReviewWindow(ToolWindowBase):
                             manifest = export_case(self.controller, target,
                                                    force_unverified=True)
                             self.events.put(("export", target, manifest))
-                        except Exception as exc2:
+                        except Exception as exc2:  # 兜底：异常降级，继续后续流程
                             self.events.put(("error", str(exc2)))
                     threading.Thread(target=force_worker, daemon=True).start()
             elif kind == "export":
@@ -1436,7 +1436,7 @@ class EntityReviewWindow(ToolWindowBase):
                 self.controller.recorder.finalize(
                     self.controller,
                     "closed_with_unsaved_changes" if self.controller.dirty else "closed")
-            except Exception:
+            except Exception:  # 兜底：关闭/清理失败不阻断主流程
                 pass
             self._finalized = True
 

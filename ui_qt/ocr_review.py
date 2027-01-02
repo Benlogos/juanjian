@@ -485,7 +485,7 @@ class OcrReviewWindow(ToolWindowBase):
             if 0.4 <= zoom <= 2.0:
                 out["zoom"] = zoom
             return out
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return {}
 
     def _save_view_state(self) -> None:
@@ -548,7 +548,7 @@ class OcrReviewWindow(ToolWindowBase):
             return None
         try:
             hints = self._quality_compute(page)
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._set_status("质量线索生成失败：%s" % exc)
             return None
         return self._quality_apply(page, hints)
@@ -575,7 +575,7 @@ class OcrReviewWindow(ToolWindowBase):
                 if cancel.is_set() or gen != self._quality_gen:
                     return          # 已取消/已换页重算/窗口已关：别再回写
                 self.events.put(("quality_ok", page, hints))
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 if not cancel.is_set() and gen == self._quality_gen:
                     self.events.put(("quality_err", page, exc))
 
@@ -649,7 +649,7 @@ class OcrReviewWindow(ToolWindowBase):
                 if p in self.controller.document.pages and p not in pages:
                     pages.append(p)
             self.bookmarks = sorted(pages)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             self.bookmarks = []
 
     def _save_bookmarks(self) -> None:
@@ -1196,7 +1196,7 @@ class OcrReviewWindow(ToolWindowBase):
             return
         try:
             text = editor.text()
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             text = None
         self._destroy_cell_editor()
         if commit and text is not None:
@@ -1307,7 +1307,7 @@ class OcrReviewWindow(ToolWindowBase):
         if editor is not None and info:
             try:
                 text = editor.text()
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 text = None
             self._destroy_cell_editor()
             cell_id = info.get("cell_id")
@@ -1335,7 +1335,7 @@ class OcrReviewWindow(ToolWindowBase):
                 continue
             try:
                 text = ed.toPlainText()
-            except Exception:
+            except Exception:  # 兜底：失败时走默认分支（返回/继续）
                 continue
             cur = self.controller.decisions.get(element_id)
             if text != element["display"]:
@@ -1371,7 +1371,7 @@ class OcrReviewWindow(ToolWindowBase):
                 continue
             try:
                 text = ed.toPlainText()
-            except Exception:
+            except Exception:  # 兜底：保存/写入失败不阻断主流程
                 continue
             current = (self.controller.decisions.get(element_id) or {}).get(
                 "corrected", element["display"])
@@ -1816,7 +1816,7 @@ class OcrReviewWindow(ToolWindowBase):
             return
         try:
             self._commit_all_editors()
-        except Exception as exc:
+        except Exception as exc:  # 兜底：关闭/清理失败不阻断主流程
             if not ModalDialog.confirm(
                     self, "保存失败，仍要关闭吗？",
                     "当前页有修改未能保存到校阅记录：%s\n\n"

@@ -220,7 +220,7 @@ def _header_for(which: str) -> list:
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="生成/校验带 hash 的依赖锁")
     ap.add_argument("--from-freeze", help="从 pip freeze 输出（含 == 固定行）生成指定 --out 锁")

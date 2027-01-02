@@ -87,7 +87,7 @@ def _win_err() -> str:
     try:
         code = ctypes.get_last_error()
         return "%s（错误码 %s）" % (ctypes.FormatError(code).strip(), code)
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return "未知错误"
 
 
@@ -149,7 +149,7 @@ def unwrap_text(text: str) -> str:
     payload = "".join(text[len(MAGIC_TEXT):].split())
     try:
         blob = base64.b64decode(payload, validate=True)
-    except Exception as exc:
+    except Exception as exc:  # 兜底：先记一笔再继续抛
         raise SecureStoreError("加密敏感文件格式损坏：%s" % exc) from exc
     return unprotect_bytes(blob).decode("utf-8")
 
@@ -169,7 +169,7 @@ def _read_settings() -> dict:
         with open(settings_path(), encoding="utf-8") as fh:
             data = json.load(fh)
         return data if isinstance(data, dict) else {}
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return {}
 
 
@@ -192,7 +192,7 @@ def set_enabled(flag: bool) -> bool:
             fsutil.atomic_write_text(
                 path, json.dumps(data, ensure_ascii=False, indent=2))
         return True
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -213,7 +213,7 @@ def set_user_keep_encrypted(flag: bool) -> bool:
             fsutil.atomic_write_text(
                 path, json.dumps(data, ensure_ascii=False, indent=2))
         return True
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 

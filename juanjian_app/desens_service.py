@@ -18,7 +18,7 @@ def opts_fingerprint(opts: Any) -> str:
     """脱敏选项指纹：异步预览校验「结果对应的是哪份选项」。"""
     try:
         raw = json.dumps(opts, ensure_ascii=False, sort_keys=True, default=str)
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         raw = repr(opts)
     return hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest()[:16]
 
@@ -100,7 +100,7 @@ def preview_result_decision(item: Tuple[Any, ...], *, current_req_id: Any,
     if sig is not None and path == target_path:
         try:
             cur_sig = current_sig_fn(path)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             cur_sig = sig
         if cur_sig != sig:
             return "recompute", path

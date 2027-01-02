@@ -50,7 +50,7 @@ def _log_boot_error(text: str) -> None:
         with open(os.path.join(folder, "boot_error.log"), "a", encoding="utf-8") as handle:
             handle.write("[%s] %s\n" % (
                 datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), text))
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
 
 
@@ -59,7 +59,7 @@ def _show_boot_failure(message: str) -> None:
     _log_boot_error(message)
     try:
         sys.stderr.write(message + "\n")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     if os.environ.get("JUANJIAN_QT_NO_DIALOG") == "1":
         return
@@ -71,7 +71,7 @@ def _show_boot_failure(message: str) -> None:
                 "卷见界面启动失败：\n%s\n\n请重新安装依赖或查看日志后重试。\n"
                 "（旧 Tk 界面已退役，不再自动回退）" % str(message)[:1200],
                 "卷见启动失败", 0x10)
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
 
 
@@ -87,13 +87,13 @@ def run(argv=None) -> int:
             sys.stderr.write(
                 "提示：旧 Tk 界面已退役，--ui tk / JUANJIAN_UI=tk / JUANJIAN_TOOL_UI=tk "
                 "不再生效；本次仍启动 Qt 界面。\n")
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
     try:
         return int(_run_qt(args))
     except SystemExit:
         raise
-    except Exception as exc:
+    except Exception as exc:  # 兜底：异常降级，继续后续流程
         import traceback
         _show_boot_failure(
             "Qt 界面启动失败：" + repr(exc) + "\n" + traceback.format_exc())

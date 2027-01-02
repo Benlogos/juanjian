@@ -336,7 +336,7 @@ def write_text_secure(path, text):
         try:
             payload = secure_store.wrap_text(text)
             encrypted = True
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             payload = text
             encrypted = False
     fsutil.atomic_write_text(path, payload, encoding="utf-8", newline="")
@@ -386,7 +386,7 @@ def load(path):
         if text is None:
             return None
         return json.loads(text)
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return None
 
 
@@ -454,7 +454,7 @@ def ascii_safe_path(p, *, is_dir=False):
         n = ctypes.windll.kernel32.GetShortPathNameW(p, buf, 1024)
         if n and buf.value and _is_ascii(buf.value):
             return buf.value
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     # 8.3 短路径拿不到（卷禁用了 8dot3）→ 复制一份模型到纯 ASCII 目录
     try:
@@ -475,7 +475,7 @@ def ascii_safe_path(p, *, is_dir=False):
         if not os.path.isfile(d) or os.path.getsize(d) != os.path.getsize(src):
             shutil.copy2(src, d)
         return d
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return p
 
 
@@ -545,7 +545,7 @@ def main_env_has_dml(main_py=None):
         return (os.path.isdir(pkg)
                 and any(os.path.isfile(os.path.join(capi, n))
                         for n in ("DirectML.dll", "onnxruntime_providers_dml.dll")))
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -609,12 +609,12 @@ def provider_plan(device="auto", ort_module=None) -> dict:
         ort = ort_module
         if ort is None:
             import onnxruntime as ort
-    except Exception as exc:
+    except Exception as exc:  # 兜底：异常降级，继续后续流程
         plan["reason"] = "未找到 onnxruntime（%r）" % (exc,)
         return plan
     try:
         avail = list(ort.get_available_providers())
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         avail = []
     plan["available"] = avail
     if "DmlExecutionProvider" in avail:
@@ -644,7 +644,7 @@ def configure_device(device="auto", ort_module=None, log=None):
         if log:
             try:
                 log(msg)
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
 
     if device == "cpu":
@@ -658,7 +658,7 @@ def configure_device(device="auto", ort_module=None, log=None):
         return "cpu"
     try:
         avail = list(ort.get_available_providers())
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         avail = []
     if "DmlExecutionProvider" not in avail:
         if device == "gpu":
@@ -673,7 +673,7 @@ def configure_device(device="auto", ort_module=None, log=None):
             return original(path, sess_options,
                             ["DmlExecutionProvider", "CPUExecutionProvider"],
                             *args, **kwargs)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             if providers is None:
                 return original(path, sess_options, *args, **kwargs)
             return original(path, sess_options, providers, *args, **kwargs)
@@ -701,7 +701,7 @@ def env_status():
         if miss:
             return False, "模型权重不完整（缺 %d/%d：%s），请重新下载" % (
                 len(miss), len(_FILES), ", ".join(miss[:3]))
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         if not os.path.isfile(os.path.join(model, "encoder.onnx.data")):
             return False, "模型权重不完整（%s），请重新下载" % model
     return True, "就绪"

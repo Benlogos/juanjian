@@ -94,7 +94,7 @@ class MainWindowToolsMixin:
             d = core.OUTPUT_DIR
             if d and os.path.isdir(d):
                 return d
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         return ""
 
@@ -114,7 +114,7 @@ class MainWindowToolsMixin:
         """选完 PDF 先试着打开一下；打不开返回原因（空串 = 正常）。"""
         try:
             import pypdfium2 as pdfium
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return ""
         try:
             doc = pdfium.PdfDocument(pdf_path)
@@ -123,12 +123,12 @@ class MainWindowToolsMixin:
             finally:
                 try:
                     doc.close()
-                except Exception:
+                except Exception:  # 兜底：非关键失败忽略
                     pass
             if pages < 1:
                 return "PDF 里没有页面"
             return ""
-        except Exception as exc:
+        except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
             return str(exc) or repr(exc)
 
     def _start_ocr_review(self) -> None:
@@ -270,7 +270,7 @@ class MainWindowToolsMixin:
         if scan_mod is None and self._redact_module is None:
             try:
                 import redact_scan as scan_mod  # type: ignore[no-redef]
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 scan_mod = None
         if path is None:
             path, _ = QtWidgets.QFileDialog.getOpenFileName(
@@ -287,7 +287,7 @@ class MainWindowToolsMixin:
         if scan_mod is not None:
             try:
                 needs_guide = bool(scan_mod.needs_parse_guide(path))
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 needs_guide = False
             if needs_guide:
                 ok = ModalDialog.confirm(
@@ -532,7 +532,7 @@ class MainWindowToolsMixin:
                                 oplog.record("解析", os.path.basename(path),
                                              f.get("status", "解析完成"),
                                              {"源文件": path, "产出原稿": out})
-                            except Exception:
+                            except Exception:  # 兜底：非关键失败忽略
                                 pass
                 changed = True
             elif kind == "done":
@@ -730,7 +730,7 @@ class MainWindowToolsMixin:
         try:
             app_tools.poll_windows(self._review_procs, self._log_cb,
                                    lambda: "", lambda rec: self._on_tool_closed(rec))
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         self._flush_log()
 
@@ -748,7 +748,7 @@ class MainWindowToolsMixin:
                 "at": dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             }
             self._save_state()
-        except Exception:
+        except Exception:  # 兜底：关闭/清理失败不阻断主流程
             pass
 
     # ============================================================ 关闭 / 托盘
@@ -810,19 +810,19 @@ class MainWindowToolsMixin:
         try:
             self._save_state(force=True)
             self._save_window_size()
-        except Exception:
+        except Exception:  # 兜底：关闭/清理失败不阻断主流程
             pass
         for timer in (getattr(self, "_poll_timer", None), getattr(self, "_engine_timer", None)):
             try:
                 if timer is not None:
                     timer.stop()
-            except Exception:
+            except Exception:  # 兜底：关闭/清理失败不阻断主流程
                 pass
         tray = self._tray
         if tray is not None:
             try:
                 tray.hide()
-            except Exception:
+            except Exception:  # 兜底：关闭/清理失败不阻断主流程
                 pass
             # 交给后台线程的 cleanup_for_close 之前先摘掉：QSystemTrayIcon 不能在
             # 非 GUI 线程里操作。
@@ -837,20 +837,20 @@ class MainWindowToolsMixin:
         """
         try:
             warnings = app_lifecycle.cleanup_for_close(self, stop_tools=True) or []
-        except Exception as exc:
+        except Exception as exc:  # 兜底：关闭/清理失败不阻断主流程
             warnings = ["关闭工具窗口时出错：%r" % (exc,)]
         thread = getattr(self, "_parse_thread", None)
         if thread is not None and thread.is_alive():
             try:
                 thread.join(timeout=10.0)
-            except Exception:
+            except Exception:  # 兜底：关闭/清理失败不阻断主流程
                 pass
             if thread.is_alive():
                 warnings.append("解析线程未在 10 秒内退出（后台仍在收尾，已尽力取消）")
         if stop_engine:
             try:
                 core.stop()
-            except Exception as exc:
+            except Exception as exc:  # 兜底：关闭/清理失败不阻断主流程
                 warnings.append("停止引擎时出错：%r" % (exc,))
         self._shutdown_warnings = list(warnings)
         if warnings:
@@ -889,7 +889,7 @@ class MainWindowToolsMixin:
         if app is not None:
             try:
                 app.setQuitOnLastWindowClosed(False)
-            except Exception:
+            except Exception:  # 兜底：关闭/清理失败不阻断主流程
                 pass
         self._shutdown_finished = threading.Event()
         thread = threading.Thread(target=self._run_shutdown_thread,
@@ -919,7 +919,7 @@ class MainWindowToolsMixin:
         if timer is not None:
             try:
                 timer.stop()
-            except Exception:
+            except Exception:  # 兜底：关闭/清理失败不阻断主流程
                 pass
         self._finish_quit()
 

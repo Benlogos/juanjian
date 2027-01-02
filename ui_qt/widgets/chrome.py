@@ -29,7 +29,7 @@ def apply_brand_pixmap(label: QtWidgets.QLabel, logical: int = BRAND_LOGO_PX) ->
                 label.setPixmap(pm)
                 label.setAlignment(QtCore.Qt.AlignCenter)
                 return True
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     return False
 
@@ -65,7 +65,7 @@ class Sidebar(QtWidgets.QFrame):
         try:
             import version as _app_version
             _tag_text = str(getattr(_app_version, "__version__", "") or "")
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             _tag_text = ""
         tag = QtWidgets.QLabel(_tag_text)
         tag.setObjectName("BrandVersion")
@@ -143,7 +143,7 @@ class Sidebar(QtWidgets.QFrame):
             self._logo.setStyleSheet(
                 "QLabel{background:%s;color:%s;border-radius:6px;font-weight:700;font-size:12px;}"
                 % (t["ACCENT"], t["ON_ACCENT"]))
-        except Exception:
+        except Exception:  # 兜底：刷新/绘制失败不阻断响应
             pass
 
     def changeEvent(self, event) -> None:

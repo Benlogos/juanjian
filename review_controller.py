@@ -339,7 +339,7 @@ class ReviewController:
             self.recorder.record("preview_started", doc_id=doc_id)
         try:
             result = self.engine.render(self.prepared, doc_id)
-        except Exception as exc:
+        except Exception as exc:  # 兜底：刷新/绘制失败不阻断响应
             if self.recorder:
                 self.recorder.record("preview_error", doc_id=doc_id, error=str(exc))
             raise

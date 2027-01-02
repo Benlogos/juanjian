@@ -26,7 +26,7 @@ def busy_description(app: Any) -> str:
         parts.append("引擎操作进行中")
     try:
         n_tool = len(app.active_review_windows())
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         n_tool = 0
     if n_tool:
         parts.append("有 %d 个工具窗口在运行" % n_tool)
@@ -48,7 +48,7 @@ def request_graceful_tool_close(proc: Any, timeout: float = 6.0) -> bool:
     try:
         if proc.poll() is not None:
             return True
-    except Exception:
+    except Exception:  # 兜底：关闭/清理失败不阻断主流程
         return True
     try:
         if os.name == "nt":
@@ -59,12 +59,12 @@ def request_graceful_tool_close(proc: Any, timeout: float = 6.0) -> bool:
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         else:
             proc.terminate()
-    except Exception:
+    except Exception:  # 兜底：关闭/清理失败不阻断主流程
         return False
     try:
         proc.wait(timeout=timeout)
         return True
-    except Exception:
+    except Exception:  # 兜底：关闭/清理失败不阻断主流程
         return False
 
 
@@ -78,17 +78,17 @@ def cleanup_for_close(app: Any, stop_tools: bool = True) -> list:
     if evt is not None and getattr(app, "parsing", False):
         try:
             evt.set()
-        except Exception:
+        except Exception:  # 兜底：关闭/清理失败不阻断主流程
             pass
     proc = getattr(app, "_model_proc", None)
     if proc is not None and proc.poll() is None:
         try:
             core._kill(proc.pid)
             proc.wait(timeout=10)
-        except Exception:
+        except Exception:  # 兜底：关闭/清理失败不阻断主流程
             try:
                 proc.terminate()
-            except Exception:
+            except Exception:  # 兜底：关闭/清理失败不阻断主流程
                 pass
     if stop_tools:
         grace = float(getattr(app, "_tool_close_grace", 6.0) or 6.0)
@@ -107,13 +107,13 @@ def cleanup_for_close(app: Any, stop_tools: bool = True) -> list:
                     % (label, grace))
                 try:
                     core._kill(p.pid)
-                except Exception:
+                except Exception:  # 兜底：关闭/清理失败不阻断主流程
                     pass
     tray = getattr(app, "_tray", None)
     if tray is not None:
         try:
             tray.stop()
-        except Exception:
+        except Exception:  # 兜底：关闭/清理失败不阻断主流程
             pass
         app._tray = None
     return warnings
@@ -136,6 +136,6 @@ def persist_close_action(cfg: dict, action: Any, save_fn: Callable[[dict], Any])
     set_close_action(cfg, chosen)
     try:
         save_fn(cfg)
-    except Exception:
+    except Exception:  # 兜底：关闭/清理失败不阻断主流程
         pass
     return chosen

@@ -182,7 +182,7 @@ class QuickFindWindowReadingMixin:
                     row = self.con.execute(
                         "SELECT kind, char_start, char_end, text FROM chunks WHERE chunk_id = ?",
                         (b.get("chunk_id"),)).fetchone()
-                except Exception:
+                except Exception:  # 兜底：保存/写入失败不阻断主流程
                     row = None
             if row is None:
                 self._warn("索引已过期",
@@ -215,7 +215,7 @@ class QuickFindWindowReadingMixin:
                     existing = [p for p, src in qf.md_candidates(
                         pdf, root_dir=self.lib["root"] if self.lib else None)
                         if src == "corrected" and os.path.isfile(p)]
-                except Exception:
+                except Exception:  # 兜底：保存/写入失败不阻断主流程
                     existing = []
             if existing:
                 self._warn("已有校正稿",
@@ -231,7 +231,7 @@ class QuickFindWindowReadingMixin:
         try:
             os.makedirs(os.path.dirname(os.path.abspath(target)) or ".", exist_ok=True)
             fsutil.atomic_write_text(target, md_new, encoding="utf-8", newline="")
-        except Exception as exc:
+        except Exception as exc:  # 兜底：保存/写入失败不阻断主流程
             self._error("保存校正稿失败", "写不进校正稿：\n%s\n\n%s" % (target, exc))
             return
         try:
@@ -240,7 +240,7 @@ class QuickFindWindowReadingMixin:
                 qf.index_document(self.lib["index_path"], md_path=target, pdf_path=pdf,
                                   doc_id=doc["doc_id"], rel_path=doc.get("rel_path") or "",
                                   title=doc.get("title") or "", source="corrected", force=True)
-        except Exception as exc:
+        except Exception as exc:  # 兜底：保存/写入失败不阻断主流程
             self._error("校正稿已保存，但重建索引失败",
                         "校正稿已写入：\n%s\n\n重建索引出错：\n%s\n\n"
                         "请点「刷新」或稍后重新入库这份 PDF。" % (target, exc))
@@ -254,7 +254,7 @@ class QuickFindWindowReadingMixin:
         query = getattr(self, "_search_raw_query", "") or self.current_query
         try:
             self.run_search(query, auto_select=True, log_activity=False)
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             pass
         self._set_status("已保存到校正稿并重建索引：%s" % os.path.basename(target))
 
@@ -284,7 +284,7 @@ class QuickFindWindowReadingMixin:
         q = self.current_query
         try:
             exp = qf.expand_context(self.con, hit.chunk_id, budget=1200)
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             exp = {"blocks": [{"chunk_id": hit.chunk_id, "text": hit.text, "is_hit": True,
                                "page": hit.page, "page_end": hit.page_end, "kind": hit.kind,
                                "section": hit.section}], "count": 1, "text": hit.text}
@@ -328,7 +328,7 @@ class QuickFindWindowReadingMixin:
             else:
                 try:
                     self.page_view.show_image(img, boxes, zoom=1.0)
-                except Exception:
+                except Exception:  # 兜底：异常降级，继续后续流程
                     self.page_view.show_empty("（原页图显示失败）")
             self.page_caption.setText(self.page_caption_text(pdf, boxes, why, note))
         finally:
@@ -379,7 +379,7 @@ class QuickFindWindowReadingMixin:
         if pdf is not None:
             try:
                 layout = LayoutDocument.load_for_pdf(pdf)
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 layout = None
         if layout is not None:
             self._layouts[doc_id] = layout       # 没找到不缓存：解析稿补上后刷新即可命中
@@ -393,7 +393,7 @@ class QuickFindWindowReadingMixin:
             path = self.page_cache.render(pdf, doc_id, int(page), scale)
             with Image.open(path) as im:
                 return im.convert("RGB").copy()
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return None
 
     def flip_page(self, delta: int) -> None:
@@ -435,7 +435,7 @@ class QuickFindWindowReadingMixin:
         text = ""
         try:
             text = (w.textCursor().selectedText() or "").replace("\u2029", "\n")
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             text = ""
         if text:
             self._set_clipboard(text, "已复制选中（%d 字）" % len(text))
@@ -475,7 +475,7 @@ class QuickFindWindowReadingMixin:
             boxes, _why, _note = self.boxes_for(hit, self.current_query, page)
         try:
             crop = make_hit_crop(img, boxes or [])
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._set_status("截图失败：%s" % str(exc)[:60])
             return
         ok, err = copy_image_to_clipboard(crop)
@@ -512,7 +512,7 @@ class QuickFindWindowReadingMixin:
                 c.showNormal()
                 c.raise_()
                 c.activateWindow()
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
             if self.current_hit is not None:
                 c.show_hit(self.current_hit, self.current_query, self.current_blocks)

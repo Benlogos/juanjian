@@ -24,7 +24,7 @@ OK, BAD = [], []
 if not sys.stdout.isatty():
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
 
 
@@ -48,7 +48,7 @@ def probe_py(py, code, timeout=90):
         r = subprocess.run([py, "-c", code], capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=timeout)
         return r.returncode == 0, (r.stdout or "").strip()
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return False, repr(exc)
 
 
@@ -125,7 +125,7 @@ def _mineru_model_ok():
         if bad:
             return False, "不完整：" + ", ".join(bad[:3])
         return True, "4.4 旧布局 %d 个文件" % len(files)
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return False, "清单读不动：%r" % (exc,)
 
 
@@ -290,7 +290,7 @@ _matrix = None
 if os.path.isfile(_matrix_path):
     try:
         _matrix = json.load(io.open(_matrix_path, encoding="utf-8"))
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         _matrix = None
 check("发布矩阵 release_matrix.json", isinstance(_matrix, dict) and _matrix.get("schema") == 1)
 
@@ -311,7 +311,7 @@ else:
         import re as _re
         _ver = _re.search(r'__version__\s*=\s*["\']([^"\']+)["\']',
                           io.open(_vpath, encoding="utf-8").read()).group(1)
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         _ver = ""
     check("矩阵版本 == version.py", _matrix.get("juanjian_version") == _ver,
           "矩阵=%s version.py=%s" % (_matrix.get("juanjian_version"), _ver))
@@ -334,7 +334,7 @@ else:
     try:
         _m45_got = set(json.load(io.open(
             os.path.join(HERE, "tools", "mineru_sha256.json"), encoding="utf-8")).get("files") or {})
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     _m45_missing = sorted(_m45_expected - _m45_got)
     check("MinerU 模型清单覆盖自检清单", not _m45_missing,
@@ -349,7 +349,7 @@ else:
             continue
         try:
             _probe = _M.probe_env(_py)
-        except Exception as _exc:
+        except Exception as _exc:  # 兜底：异常降级，继续后续流程
             for _n in ("直接依赖 == 矩阵", "Python 版本 == 矩阵（同 major.minor 系列）", "已装 == 锁文件",
                        "onnxruntime provider == 矩阵", "pip check"):
                 check("%s: %s" % (_env, _n), False, "探测失败：%r" % (_exc,))
@@ -390,7 +390,7 @@ if CHECK_HASHES:
         _hbad = _VM.verify("mineru", HERE) + _VM.verify("detars", HERE)
         check("模型文件 SHA-256 全量校验（--check-hashes）", not _hbad,
               ("%d 项不一致：%s" % (len(_hbad), _hbad[0]["path"])) if _hbad else "17+10 文件")
-    except Exception as _exc:
+    except Exception as _exc:  # 兜底：异常降级，继续后续流程
         check("模型文件 SHA-256 全量校验（--check-hashes）", False, repr(_exc))
 
 print()
@@ -415,7 +415,7 @@ try:
     buf = ctypes.create_unicode_buffer(260)
     if ctypes.windll.shell32.SHGetFolderPathW(0, 0x10, 0, 0, buf) == 0:
         desk_candidates.append(buf.value)
-except Exception:
+except Exception:  # 兜底：非关键失败忽略
     pass
 desk_candidates.append(os.path.join(os.path.expanduser("~"), "Desktop"))
 found = any(os.path.isfile(os.path.join(d, "卷见.lnk"))

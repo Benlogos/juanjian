@@ -1115,7 +1115,7 @@ def ingest_pdf(pdf_path: str, root_dir: Optional[str] = None, *, db_path: Option
     def _cancelled() -> bool:
         try:
             return bool(cancel is not None and cancel.is_set())
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return False
 
     # 1) 已入库且 PDF 未变 → 跳过（不取稿、不解析）
@@ -1136,7 +1136,7 @@ def ingest_pdf(pdf_path: str, root_dir: Optional[str] = None, *, db_path: Option
             return
         try:
             progress({"phase": phase, "done": 0, "total": 0, **extra})
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
 
     # 2) 取稿：现成稿 > 现场 OCR
@@ -1813,7 +1813,7 @@ class PageImageCache:
         for doc in list(self._docs.values()):
             try:
                 doc.close()
-            except Exception:
+            except Exception:  # 兜底：关闭/清理失败不阻断主流程
                 pass
         self._docs.clear()
 

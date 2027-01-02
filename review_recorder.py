@@ -47,14 +47,14 @@ class TrialRecorder:
             # 事件与快照含候选原文/写法：走 secure_store（默认 DPAPI 密文）
             secure_store.append_jsonl(
                 self.events_path, json.dumps(row, ensure_ascii=False, default=str))
-        except Exception as exc:
+        except Exception as exc:  # 兜底：保存/写入失败不阻断主流程
             self._note_error(exc)
 
     def snapshot(self, name: str, data: Any) -> str:
         path = os.path.join(self.reports_dir, name + ".json")
         try:
             secure_store.write_json(path, data, indent=2, default=str)
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._note_error(exc)
         return path
 
@@ -86,7 +86,7 @@ class TrialRecorder:
                         "pending": controller.candidates,
                         "confirmed": controller.confirmed_candidates,
                     })
-        except Exception as exc:
+        except Exception as exc:  # 兜底：保存/写入失败不阻断主流程
             self._note_error(exc)
 
     def finalize(self, controller: Any, status: str) -> None:
@@ -100,5 +100,5 @@ class TrialRecorder:
                 "summary": summary,
                 "registry_path": controller.registry_path,
             })
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self._note_error(exc)

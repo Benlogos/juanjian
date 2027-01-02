@@ -36,7 +36,7 @@ def _desktop_dir():
         # CSIDL_DESKTOPDIRECTORY = 0x10
         if ctypes.windll.shell32.SHGetFolderPathW(0, 0x10, 0, 0, buf) == 0:
             return buf.value
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     return os.path.join(os.path.expanduser("~"), "Desktop")
 
@@ -137,7 +137,7 @@ def make_ico(path):
             try:
                 font = ImageFont.truetype(cand, 132)
                 break
-            except Exception:
+            except Exception:  # 兜底：失败时走默认分支（返回/继续）
                 continue
     if font:
         bb = d.textbbox((0, 0), letter, font=font)
@@ -170,7 +170,7 @@ def create_shortcut(spec, runner=subprocess.run):
 def main(argv=None):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="在桌面创建「卷见」快捷方式")
     ap.add_argument("--root", default=None, help="安装根目录（默认本文件所在目录）")

@@ -25,7 +25,7 @@ def bridge_module() -> Any:
     try:
         import detars_bridge  # type: ignore
         return detars_bridge
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return None
 
 
@@ -36,7 +36,7 @@ def env_status(bridge_obj: Any = None) -> Tuple[bool, str]:
     try:
         ok, why = b.env_status()
         return bool(ok), str(why or "")
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return False, "模型环境检查失败：%r" % (exc,)
 
 
@@ -57,16 +57,16 @@ def candidate_info(md_path: str, bridge_obj: Any = None) -> Dict[str, Any]:
         return out
     try:
         out["candidate_path"] = str(b.candidate_path(md_path))
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         out["candidate_path"] = ""
     try:
         cand = b.load_for(md_path)
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         cand = None
     if cand:
         try:
             auto = list(b.auto_only(cand))
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             auto = []
         review = list(cand.get("review") or []) if isinstance(cand, dict) else []
         out["has_candidates"] = True
@@ -88,7 +88,7 @@ def candidate_info(md_path: str, bridge_obj: Any = None) -> Dict[str, Any]:
                 elif raw:
                     pct = int(raw)          # 旧版纯数字断点（只读兼容）
                 out["progress_pct"] = pct
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             out["progress_pct"] = 0
     return out
 
@@ -103,7 +103,7 @@ def model_candidates(md_path: str, bridge_obj: Any = None) -> List[Dict[str, Any
     try:
         cand = b.load_for(md_path)
         return list(b.auto_only(cand)) if cand else []
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return []
 
 
@@ -117,7 +117,7 @@ def build_generate_command(md_path: str, bridge_obj: Any = None) -> Tuple[List[s
         return [], why or "模型运行环境未就绪"
     try:
         py = b.runtime_python()
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         py = None
     if not py:
         return [], "没找到模型运行环境（%s）" % getattr(b, "PII_ENV", "pii-env")
@@ -125,7 +125,7 @@ def build_generate_command(md_path: str, bridge_obj: Any = None) -> Tuple[List[s
         return [], "先在列表里选中一个 md 文件，再生成模型候选"
     try:
         out = b.candidate_path(md_path)
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return [], "无法确定候选文件路径：%r" % (exc,)
     cli = os.path.join(paths.root_dir(), CLI_NAME)
     if not os.path.isfile(cli):
@@ -145,7 +145,7 @@ def parse_event_line(line: str) -> Tuple[str, Any]:
         return "log", raw
     try:
         obj = json.loads(raw)
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return "log", raw
     # raw 以 "{" 开头且 json.loads 成功 ⇒ 必为 JSON 对象（dict），不需要再判类型
     t = obj.get("t")
@@ -184,7 +184,7 @@ def start_generation(md_path: str, out_q: Any, *,
         kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
     try:
         proc = runner(cmd, **kw)
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return None, "启动模型进程失败：%r" % (exc,)
 
     def reader() -> None:
@@ -202,12 +202,12 @@ def start_generation(md_path: str, out_q: Any, *,
                         out_q.put(("model_ok", payload))
                     elif kind == "err":
                         out_q.put(("model_err", payload))
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             out_q.put(("model_line", "读取进程输出失败：%r" % (exc,)))
         finally:
             try:
                 rc = proc.wait()
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 rc = -1
             out_q.put(("model_exit", rc))
 
@@ -223,5 +223,5 @@ def stop_process(proc: Any) -> bool:
             return False
         proc.terminate()
         return True
-    except Exception:
+    except Exception:  # 兜底：关闭/清理失败不阻断主流程
         return False

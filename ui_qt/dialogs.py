@@ -404,7 +404,7 @@ class OutputDirDialog(QtWidgets.QDialog):
         cur = ""
         try:
             cur = str(self._core.custom_output_dir() or "")
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             cur = ""
 
         root = QtWidgets.QVBoxLayout(self)
@@ -481,7 +481,7 @@ class OutputDirDialog(QtWidgets.QDialog):
             p = ""
         try:
             ok = bool(self._core.set_custom_output_dir(p))
-        except Exception:
+        except Exception:  # 兜底：保存/写入失败不阻断主流程
             ok = False
         if not ok:
             self.msg_label.setStyleSheet("color:%s;" % theme.active_tokens()["DANGER"])
@@ -551,7 +551,7 @@ class PrivacyDialog(QtWidgets.QDialog):
         try:
             if hasattr(self._secure, "is_user_keep_encrypted"):
                 cur_uk = bool(self._secure.is_user_keep_encrypted())
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             cur_uk = False
         self._uk_supported = hasattr(self._secure, "set_user_keep_encrypted")
         self.user_keep_check = CheckBox(
@@ -631,7 +631,7 @@ class PrivacyDialog(QtWidgets.QDialog):
             return
         try:
             on = bool(self._secure.is_user_keep_encrypted())
-        except Exception:
+        except Exception:  # 兜底：刷新/绘制失败不阻断响应
             on = False
         if msg:
             self.user_keep_state.setStyleSheet(
@@ -653,18 +653,18 @@ class PrivacyDialog(QtWidgets.QDialog):
         ok = False
         try:
             ok = bool(self._secure.set_user_keep_encrypted(want))
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             ok = False
         if ok:
             # 已有文件立即原地转换（缺文件视为成功）；失败回退开关，避免半开状态
             try:
                 ok = bool(manual_rules.convert_storage(want))
-            except Exception:
+            except Exception:  # 兜底：异常降级，继续后续流程
                 ok = False
             if not ok:
                 try:
                     self._secure.set_user_keep_encrypted(not want)
-                except Exception:
+                except Exception:  # 兜底：非关键失败忽略
                     pass
         if not ok:
             self.user_keep_check.blockSignals(True)
@@ -704,7 +704,7 @@ class PrivacyDialog(QtWidgets.QDialog):
         want = bool(self.dpapi_check.isChecked())
         try:
             ok = bool(self._secure.set_enabled(want))
-        except Exception:
+        except Exception:  # 兜底：异常降级，继续后续流程
             ok = False
         if not ok:
             self.dpapi_check.blockSignals(True)
@@ -724,7 +724,7 @@ class PrivacyDialog(QtWidgets.QDialog):
     def cache_dirs(self) -> List[str]:
         try:
             return list(self._cache.find_cache_dirs(self._roots_fn()))
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return []
 
     def refresh_cache(self, msg: Optional[str] = None) -> Dict[str, Any]:
@@ -797,7 +797,7 @@ class PrivacyDialog(QtWidgets.QDialog):
             self.msg_label.setText(msg)
             self.msg_label.setStyleSheet("color:%s;" % theme.active_tokens()[
                 "SUCCESS" if not res.get("errors") else "DANGER"])
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             self.msg_label.setStyleSheet("color:%s;" % theme.active_tokens()["DANGER"])
             self.msg_label.setText("加密失败：%r" % (exc,))
 
@@ -906,13 +906,13 @@ class AboutDialog(QtWidgets.QDialog):
         """只放行 http/https 外链（作者主页 / 仓库 / 问题反馈）。"""
         try:
             text = url.toString() if hasattr(url, "toString") else str(url)
-        except Exception:
+        except Exception:  # 兜底：失败时走默认分支（返回/继续）
             return
         if str(text).startswith(("https://", "http://")):
             import webbrowser
             try:
                 webbrowser.open(str(text))
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
 
     @staticmethod

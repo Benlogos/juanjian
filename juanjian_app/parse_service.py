@@ -70,7 +70,7 @@ def run_parse_batch(todo: Sequence[str], tier: str, cancel_evt: threading.Event,
         if on_file_start is not None:
             try:
                 on_file_start(path)
-            except Exception:
+            except Exception:  # 兜底：非关键失败忽略
                 pass
         parse_q.put(("status", path, "解析中"))
         if total > 1:

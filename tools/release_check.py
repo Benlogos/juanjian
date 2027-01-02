@@ -127,7 +127,7 @@ def _matrix_issues(target: str, require: bool, issues, seen) -> None:
     try:
         with open(mpath, encoding="utf-8") as handle:
             matrix = json.load(handle)
-    except Exception as exc:
+    except Exception as exc:  # 兜底：异常降级，继续后续流程
         _add(issues, seen, _matrix.MATRIX_FILE, "发布矩阵无法解析：%r" % (exc,))
         return
     for item in _matrix.static_issues(target, matrix):
@@ -235,7 +235,7 @@ def check_package(target: str, notes=None, require_matrix: bool = False) -> list
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     parser = argparse.ArgumentParser(description="卷见发布前敏感产物检查")
     parser.add_argument("--profile", choices=("repo", "package"), default="repo")

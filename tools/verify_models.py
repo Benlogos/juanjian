@@ -57,7 +57,7 @@ def verify(kind: str, root: str = ROOT, *, basic: bool = False, hasher=sha256_fi
         return [{"path": str(kind), "reason": "未知模型清单（可选 mineru / detars）"}]
     try:
         base, files = load_manifest(kind, root)
-    except Exception as exc:
+    except Exception as exc:  # 兜底：失败时走默认分支（返回/继续）
         return [{"path": MANIFESTS[kind][0], "reason": "读不动清单：%r" % (exc,)}]
     problems = []
     for rel, want in files.items():
@@ -77,7 +77,7 @@ def verify(kind: str, root: str = ROOT, *, basic: bool = False, hasher=sha256_fi
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="模型文件 SHA-256 校验")
     ap.add_argument("--check", choices=("mineru", "detars", "all"), default="all")

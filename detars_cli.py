@@ -66,7 +66,7 @@ _MODEL_DIR = os.path.join(
 for _stream in (sys.stdout, sys.stderr, sys.stdin):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
 
 
@@ -132,7 +132,7 @@ def _read_progress(prog):
         if raw is None:
             return None
         data = json.loads(raw)
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return None
     return data if isinstance(data, dict) else None
 
@@ -254,17 +254,17 @@ def main():
             _site = _B.pii_site_packages()
             if _site and os.path.isdir(_site) and _site not in sys.path:
                 sys.path.append(_site)
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     _dev_mode = _B.configure_device(
         args.device, log=lambda m: emit({"t": "log", "msg": m}))
     try:
         emit({"t": "log", "msg": _B.describe_provider_plan(_B.provider_plan(args.device))})
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
     try:
         from detars_pii import Detector
-    except Exception as exc:
+    except Exception as exc:  # 兜底：异常降级，继续后续流程
         emit({"t": "err",
               "msg": "加载 detars_pii 失败（是不是用了错误的解释器？需要 pii-env）：%r"
                      % (exc,)})
@@ -277,7 +277,7 @@ def main():
         _model_path = _B.ascii_safe_path(args.model, is_dir=True)
         if _model_path != args.model:
             emit({"t": "log", "msg": "模型目录含非 ASCII 字符，改用 ASCII 副本：%s" % _model_path})
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         _model_path = args.model
     det = Detector.from_pretrained(_model_path, threads=args.threads)
     load_s = time.time() - t0
@@ -287,7 +287,7 @@ def main():
         _provs = det._engine.session.get_providers()
         if _provs and _provs[0] == "DmlExecutionProvider":
             used_dev = "GPU（DirectML）"
-    except Exception:
+    except Exception:  # 兜底：异常降级，继续后续流程
         if _dev_mode == "gpu":
             used_dev = "GPU（DirectML）"
     emit({"t": "log", "msg": "推理设备：%s" % used_dev})

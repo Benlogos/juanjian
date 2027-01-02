@@ -33,7 +33,7 @@ def log_error(text: str) -> None:
         with open(p, "a", encoding="utf-8") as fh:
             import time
             fh.write("\n===== %s =====\n%s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), text))
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
 
 
@@ -46,7 +46,7 @@ def _qt_excepthook(exc_type, exc, tb) -> None:
                 None, "界面操作出错",
                 "界面操作出错：%s: %s\n\n完整堆栈已写入日志。\n规则脱敏等核心功能不受影响。"
                 % (getattr(exc_type, "__name__", exc_type), exc))
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
 
 
@@ -59,7 +59,7 @@ def setup_high_dpi() -> None:
     try:
         QtGui.QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
             QtCore.Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
-    except Exception:
+    except Exception:  # 兜底：非关键失败忽略
         pass
 
 
@@ -70,7 +70,7 @@ def apply_app_identity(app: QtWidgets.QApplication) -> None:
     if os.path.isfile(APP_ICON):
         try:
             app.setWindowIcon(QtGui.QIcon(APP_ICON))
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
     app.setFont(app_font(13))
 

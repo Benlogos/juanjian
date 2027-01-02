@@ -31,7 +31,7 @@ def _load_hashes():
             data = json.load(fh)
         files = data.get("files") if isinstance(data, dict) else None
         return files if isinstance(files, dict) and files else {}
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return {}
 
 
@@ -80,7 +80,7 @@ def _reachable(url, timeout=8):
         req = urllib.request.Request(url, method="HEAD")
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return 200 <= r.status < 400
-    except Exception:
+    except Exception:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -105,7 +105,7 @@ def _download(target, repo, revision, files):
                 hf_hub_download(repo_id=repo, filename=f, revision=revision,
                                 local_dir=target, token=False)
             return True, ""
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             last = repr(exc)
             if i < 2:
                 time.sleep(2 ** i)

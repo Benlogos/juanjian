@@ -144,7 +144,7 @@ class PdfRedactDialog(QtWidgets.QDialog):
         def runner() -> None:
             try:
                 fn()
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 self.q.put(("fail", gen, repr(exc)))
         threading.Thread(target=runner, daemon=True).start()
 
@@ -153,14 +153,14 @@ class PdfRedactDialog(QtWidgets.QDialog):
         scan_mode = False
         try:
             cands = self._redact.candidates(self.pdf_path, self.opts)
-        except Exception as exc:
+        except Exception as exc:  # 兜底：异常降级，继续后续流程
             no_text = isinstance(exc, getattr(self._redact, "NoTextLayer", ()))
             if no_text and self._scan is not None:
                 self.q.put(("scan_mode", gen, True))
                 try:
                     cands = self._scan.scan_candidates(self.pdf_path, self.opts)
                     scan_mode = True
-                except Exception as exc2:
+                except Exception as exc2:  # 兜底：异常降级，继续后续流程
                     self.q.put(("fail", gen, str(exc2) or repr(exc2)))
                     return
             else:
@@ -266,7 +266,7 @@ class PdfRedactDialog(QtWidgets.QDialog):
                 else:
                     res = self._redact.redact_pdf(self.pdf_path, opts=opts)
                 self.q.put(("done", gen, res))
-            except Exception as exc:
+            except Exception as exc:  # 兜底：异常降级，继续后续流程
                 self.q.put(("fail", gen, str(exc) or repr(exc)))
         self.busy = True
         self._rendering = True
@@ -332,7 +332,7 @@ class PdfRedactDialog(QtWidgets.QDialog):
         if callable(self._on_done):
             try:
                 self._on_done(self.result)
-            except Exception:
+            except Exception:  # 兜底：刷新/绘制失败不阻断响应
                 pass
         if self._hide_on_done:
             self._allow_close = True
@@ -353,7 +353,7 @@ class PdfRedactDialog(QtWidgets.QDialog):
                 try:
                     self._on_done({"pdf": "", "note": "", "safe": False,
                                    "msg": "打码未完成：" + str(msg), "pages": [], "res": None})
-                except Exception:
+                except Exception:  # 兜底：刷新/绘制失败不阻断响应
                     pass
             self._allow_close = True
             self.done(QtWidgets.QDialog.Rejected)
@@ -384,7 +384,7 @@ class PdfRedactDialog(QtWidgets.QDialog):
         self.result_bar.setProperty("variant", "success" if safe else "danger")
         try:
             theme.repolish(self.result_bar)
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         if safe:
             self.result_bar.set_text("自检通过：文字层已清空，成品可外发前复核。", title="打码完成")
@@ -411,7 +411,7 @@ class PdfRedactDialog(QtWidgets.QDialog):
     def done(self, result: int) -> None:
         try:
             self._poll_timer.stop()
-        except Exception:
+        except Exception:  # 兜底：非关键失败忽略
             pass
         super().done(result)
 
