@@ -259,10 +259,14 @@
 **已交付（Batch 26 / 覆盖率第五批 · 服务层，2027-01-02）**
 - 扩展 `test_app_services.py`（+18）+ 新增 `test_app_services_edges.py`（16），34 tests 把 `juanjian_app/` 12 模块从 68–97% 全部拉到 **100%**（未命中 179→0）：`config 88→100 / desens_service 88→100 / detars_service 78→100 / engine_service 97→100 / lifecycle 79→100 / manual_rules 88→100 / palette_search 91→100 / parse_service 87→100 / selfcheck_service 68→100 / single_instance 76→100 / tool_windows 69→100`；**整体 91.17 → 91.98%**（未命中 1,941→1,762 / 21,973）。`detars_service.parse_event_line` 删 2 行不可达分支。棘轮 overall 保持 **91**（91.98 未跨整点）+ 7 个服务层阈值（`config 92 / desens_service 94 / detars_service 94 / lifecycle 93 / manual_rules 93 / palette_search 90 / parse_service 93`；门禁 21→28）；`--tighten` 再次把 100% 模块推到 100/99，按口径人工回调保持留余量值。见 `docs/2027-01-02-coverage-batch26-services.md`。全量 **796 tests OK**（587.5s）；ruff 0；static 186 py / 0；敏感门禁 315 文件 / 0。
 
-**下一批（Batch 27，可选）**
-1. **覆盖率尾数（收益递减，可选）**：`quickfind_window_reading 90 / shell 91 / desens_scan 90 / desens_extract 93 / main_window_tools 98 / quickfind_window_library 97 / ui_qt/widgets/{chrome 95, progress 95, table 96} / ui_qt/theme 88`（未设门禁）；`make_shortcut.py 52%` 评审 omit。
-2. **P3 健壮性（下一项主线）**：`except Exception` 441 分类（先 `ui_qt` 前 ~150 条）。
-3. **P4 性能**：`tools/perf_bench.py`（启动 / 解析 / 检索 / 脱敏吞吐 / 内存）+ 测试时长治理。
+**已交付（Batch 27 / 覆盖率尾数 + P3 开篇，2027-01-02）**
+- 覆盖率尾数：`ui_qt/theme 88→100、widgets/{chrome,progress,table} 95/95/96→100、desens_report 99→100、ocr_review 99→100、main_window_desens/shell→100、ui_qt/quickfind 93→98.95`；整体 **91.98 → 92.24%**（1,706 miss / 21,975）；棘轮 overall 91→92 + 6 个新模块阈值（`desens_report/ui_qt_theme/quickfind/chrome/progress/table`）→ **门禁 34 模块**。新 `tests/test_theme_widgets_edges.py`（22 例）+ 多处小补丁。
+- **P3 开篇**：新增 `tools/except_audit.py`（分类 `annotated_log/annotated_comment/unannotated_{pass,exit,other}`；`--check` 棘轮；`--write-baseline`）+ `tools/except_baseline.json`（total 443 / unannotated 374）+ CI static job 步 `except_audit.py --check`；清掉 `ui_qt/ocr_review.py` 19 + `ui_qt/tool_window_base.py` 13 的未注记（未注记 **406→374**，pass **179→149**）；`tests/test_except_audit.py` 4 例。报告 `docs/2027-01-02-coverage-tail-and-p3-except-audit.md`。
+
+**下一批（Batch 28）**
+1. **P3-2**：其余未注记按文件批清理（Top：`mineru_core 20 / entity_review 20 / main_window_tools 17 / quickfind_window_library 17 / main_window_desens 16 / detars_service 14 …`），每批 `--write-baseline` 下调；**P3-3** 总数 443 → ≤250（能改窄的 `except Exception` 改具体异常）。
+2. **覆盖率尾数（剩余大模块，可选）**：`quickfind_window_reading 90 / quickfind_window_shell 92 / desens_scan 90 / desens_extract 93 / main_window_tools 98 / quickfind_window_library 97` 等；`make_shortcut.py 52%` 评审 omit。
+3. **P4 性能**：`tools/perf_bench.py`（启动 / 解析 / 检索 / 脱敏吞吐 / 内存）；P4-T 测试时长治理已完成（CI 单测 60s、test job 4m03s）。
 4. **P5 合规/依赖**：法务确认（62 未加载 Qt DLL / LGPL 要约 / MinerU 条款）+ 依赖升级演练。
 5. **未发版提醒**：本轮改动全在 `master`，未打 tag、未改 `version.py`；`O:\release\` 离线包仍是 v0.12.0 基线 `7a4a7ed`；仓库根 `user_keep.txt` 仍在；真实卷宗走查未跑。
 

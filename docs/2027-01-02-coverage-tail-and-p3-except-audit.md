@@ -1,0 +1,105 @@
+# Batch 27：覆盖率尾数收口 + P3 开工（except Exception 审计与棘轮）
+
+> 2027-01-02 下午。两件事：① 覆盖率尾数（上轮交接列出的高值小模块）；② P3 健壮性/可观测 —— 先把
+> `except Exception` 的账造出来并接上棘轮门禁，再清掉第一批静默吞异常。
+> 上一批：`docs/2027-01-02-ci-test-runtime-optimization.md`（P4-T）与 `docs/2027-01-02-coverage-batch26-services.md`。
+
+## 1. 覆盖率尾数
+
+起点：整体 **91.98%**（21,975 stmts / 1,762 miss）；门禁 overall 91 + 28 模块。
+
+| 模块 | 起点 | 终点 | 怎么补的 |
+|---|---:|---:|---|
+| `ui_qt/theme.py` | 88.44%（17 miss） | **100%** | `_hex_to_rgb` 3 位/非法值、`_available_families` 异常回退、`font_family`/`mono_family` 回退、`repolish` 吞异常、`ThemeManager(initial=None)` 读失败、`tokens/color/toggle`、`apply(save=True)` 写失败、`apply(widget=...)` 调 repolish、`wcag_pass` 阈值 |
+| `ui_qt/widgets/chrome.py` | 94.68%（10） | **100%** | `apply_brand_pixmap` 异常、Sidebar 无品牌图文字占位、`version` 导入失败、`add_footer_section` 无 `footer_layout` 兜底、`refresh_theme` 吞异常、`active_key` 空 |
+| `ui_qt/widgets/progress.py` | 94.54%（10） | **100%** | `LinearProgress.set_variant`、StagePipeline 空 steps（`_move_focus` / `paintEvent`）、鼠标未命中、← 键 / 其它键、聚焦态 focus ring |
+| `ui_qt/widgets/table.py` | 95.83%（4） | **100%** | `TableModel.data` 无效索引 / 越界行、`DataTable.set_empty_text` |
+| `desens_report.py` | 98.79%（3） | **100%** | `scope_text`、`build_map` 带 entities |
+| `ocr_review.py` | 99.13%（2） | **100%** | 渲染失败清理 tmp 时 `os.remove` 抛 OSError 被吞 |
+| `ui_qt/main_window_desens.py` | 99.88%（1） | **100%** | 双击行 `index.row()` 越界 → 直接返回 |
+| `ui_qt/main_window_shell.py` | 99.63%（3） | **100%** | 自检对话框 `poll()`：空队列（worker 未出结果）与重跑后的过期代际 |
+| `ui_qt/quickfind.py` | 92.63%（7） | **98.95%**（剩 1 行 `__main__`） | `run_app` / `main` 入口（mock `create_application` / `QuickFindWindow`） |
+
+- 新文件 `tests/test_theme_widgets_edges.py`（22 例；用 `tests/qt_cleanup.py` 快照清理，净留 widget 0）+ 四处小补丁
+  （`test_desens_report_module` +2、`test_ocr_review_units` +1、`test_qt_main_window_desens_units` 1 行、
+  `test_qt_main_window_shell_units` +1、`test_qt_quickfind` +2）。
+- **整体 91.98% → 92.24%**（1,706 miss / 21,975）；100% 覆盖文件 27 → 35。
+- 棘轮：`--tighten` → overall **91→92**、8 个模块上调（`main_window_desens/shell` 100、`quickfind_compare` 100、
+  `quickfind_window_search` 100、`tool_window_base` 100、`widgets/feedback` 100、`ocr_review` 100 等）；
+  人工新增 6 个模块阈值（`desens_report 95 / ui_qt/quickfind 95 / ui_qt/theme 95 / chrome 95 / progress 95 / table 95`）→
+  **门禁 34 模块**。
+- 未做（收益递减，留待后续）：`quickfind_window_reading 90 / shell 92 / desens_scan 90 / desens_extract 93 /
+  main_window_tools 98 / quickfind_window_library 97 / quickfind_util 90 / quickfind_view 92 / redact_scan 82 /
+  review_controller 82 / ui_qt/entity_review 83 / ui_qt/ocr_review 89` 等；`make_shortcut.py 52%` 仍待评审是否 omit。
+
+## 2. P3 开工：except Exception 审计与棘轮
+
+### 2.1 基线（`python tools/except_audit.py`）
+
+范围同 `tools/debt_report.py` 的生产口径（根目录 + `ui_qt/` + `juanjian_app/` + `tools/`，AST 计数）：
+
+| 分类 | 定义 | 本轮前 | 本轮后 |
+|---|---|---:|---:|
+| `annotated_log` | handler 内有日志/状态调用 | 23 | 23 |
+| `annotated_comment` | handler 源码内有注释（行尾或内部） | 14 | **46** |
+| `unannotated_pass` | 只有 `pass`（静默吞） | 179 | **149** |
+| `unannotated_exit` | 首语句 `return/continue/break`（静默） | 84 | **82** |
+| `unannotated_other` | 其它无注记形状 | 143 | 143 |
+| **合计 / 未注记** | | **443 / 406** | **443 / 374** |
+
+- 注：`debt_report` 的文本正则计数是 445（含字符串/注释里的字样），AST 口径 443；bare except 0。
+- 分类判定（`tools/except_audit.py`）：handler 内存在日志调用（`_log/log/warning/warn/debug/info/error/exception/
+  critical/_write_status/write_status/print` 等）→ `annotated_log`；源码行区间里有 `#` → `annotated_comment`；
+  其余按 body 形状分 `pass` / `exit` / `other`，都算**未注记**。
+
+### 2.2 工具：`tools/except_audit.py`（零依赖，stdlib）
+
+```
+python tools/except_audit.py                 # 分类汇总 + 未注记 Top 文件
+python tools/except_audit.py --top 20 --json
+python tools/except_audit.py --list --file ui_qt/ocr_review.py [--category unannotated_pass]
+python tools/except_audit.py --check         # 棘轮门禁（读 tools/except_baseline.json）
+python tools/except_audit.py --write-baseline  # 清理后把基线调低（只降不升）
+```
+
+- 基线文件 `tools/except_baseline.json`：`total 443 / unannotated 374 / unannotated_by_file{...}`。
+- `--check` 规则：**总数、未注记总数、每文件未注记数**任一高于基线 → 退出 1 并列出超限项；
+  等于或低于基线 → 通过。新人新增一条无注释/无日志的 `except Exception` 会被拦下（"新增未注记 = 0"）。
+- 已接入 CI `static` job（`Except audit (except Exception annotation ratchet; P3)` 步，位于 Mypy 之后）。
+
+### 2.3 本轮清理（第一批）
+
+- `ui_qt/ocr_review.py` 19 条 `except Exception: pass` → 行尾加 `# 兜底：…` 注记（逐条核对上下文：状态/书签落盘失败、
+  清旧控件 hide 失败、编辑框移除过滤器失败、操作记录写失败、定位列表行失败、统计标签刷新失败、关闭对话框失败…）。
+- `ui_qt/tool_window_base.py` 13 条未注记（11 pass + 2 exit）→ 行尾 `# 兜底：…`（停定时器、取剪贴板、关等待框、
+  切控件 enabled、轮询回调异常、主题刷新回调…）。
+- 结果：未注记 **406 → 374**；`unannotated_pass` **179 → 149**；基线随之下调到 374（`--write-baseline`）。
+- 回归 `tests/test_except_audit.py`（4 例）：当前树通过基线、超基线报三类问题、临时项目分类正确、汇总形状。
+
+### 2.4 现状与下一步（P3 路线）
+
+未注记 Top（`--top 20`，本轮后）：`mineru_core.py 20 / ui_qt/entity_review.py 20 / ui_qt/main_window_tools.py 17 /
+ui_qt/quickfind_window_library.py 17 / ui_qt/main_window_desens.py 16 / juanjian_app/detars_service.py 14 /
+ui_qt/dialogs.py 12 / ui_qt/quickfind_window_reading.py 12 / detars_bridge.py 11 / activity_log.py 10 /
+juanjian_app/lifecycle.py 10 / ui_qt/quickfind_window_shell.py 10 / selfcheck.py 9 / ui_qt/ocr_review.py 9 / …`。
+
+| 阶段 | 内容 | 状态 |
+|---|---|---|
+| **P3-1** | 审计工具 + 分类口径 + 基线 + CI 棘轮；首批静默 pass 注记（ocr_review / tool_window_base，32 条） | ✅ 本轮 |
+| **P3-2** | 其余未注记按文件批清理（Top 12 文件 ≈ 180 条；每批 `--write-baseline` 下调） | ⏳ |
+| **P3-3** | 总数从 443 收窄到 **≤250**：能改具体异常类型的 `except Exception` 改窄（`OSError/ValueError/RuntimeError/KeyError`…），确属边界兜底的保留并注记 | ⏳ |
+| **P3-4** | 统一错误日志路径 / 轮转（当前 `home/logs/` 下按模块各自的 log 文件，无轮转） | ⏳ |
+| **P3-5** | 关键路径失败可见（状态栏/日志——已有多处 `_write_status`；补「吞异常→状态栏提示」盘点） | ⏳ |
+
+## 3. 验证
+
+- 全量单测：88 模块 / **0 失败**；ResourceWarning 0；`qt_leak_probe` 总净留 628（新测试 0）。
+- 覆盖率：**92.24%**（overall 阈值 92 通过）；**34 模块**阈值全过。
+- `ruff` 0；`static_checks` 190 py 0；`except_audit --check` 通过（443 / 374 = 基线）。
+- CI：待 push 后核对（static 新增 except 审计步；test job 不变）。
+
+## 4. 相关
+
+- 覆盖率阈值：`tools/coverage_thresholds.json`（overall 92 + 34 模块）
+- P3 账：`tools/except_baseline.json`、`tools/except_audit.py`、`tests/test_except_audit.py`
+- 路线图母本：`docs/2026-12-31-engineering-debt-roadmap.md` §4 P3 / §6
