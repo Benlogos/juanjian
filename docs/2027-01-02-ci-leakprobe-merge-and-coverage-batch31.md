@@ -117,10 +117,25 @@
 结果：`ui_qt/pdf_redact_dialog.py` **81% → 100%**；整体 **95.50% → 95.81%**；
 全量 96 模块绿灯（60.4s，widget max 158/625）；新增模块阈值 `ui_qt/pdf_redact_dialog.py: 100`（门禁 41 → 42 项）。
 
+## 2f. 覆盖率尾数第六批：`ui_qt/preview.py`
+
+新增 `tests/test_qt_preview_units.py`（12 tests）：
+- `preview_summary`：desensitize_core 导入失败兜底、scope_gaps 非空（仅限当前范围 + 范围未全覆盖）；
+  `suspects_lines` 跳过坏条目；`alias_rows` 标注模式 spans 不足/空原文/回退 originals（含坏条目、
+  空原文、×n 计数）；`preview_markers` 零宽命中与重复命中去重；`cell_text` 非空元组；
+  `locate_in_edit` / `locate_any` 空针与未命中守卫；
+- `PreviewDialog`：非 dict 疑似条目归一化、实体/疑似选中守卫、`apply_rule_action` 空词、
+  疑似菜单（无控件/无命中/空词/正常 exec 收尾）、实体菜单空 raw 与右键事件（无效索引/菜单空/正常）、
+  编辑规则回调与无回调。
+
+结果：`ui_qt/preview.py` **87% → 100%**；整体 **95.81% → 96.11%**；
+全量 97 模块绿灯（61.5s，widget max 158/631）；
+棘轮 overall **95 → 96**，新增 `ui_qt/preview.py: 100`（门禁 42 → 43 项）。
+
 ## 3. 下一步（§3 剩余）
 
-1. 覆盖率尾数第六批：`ui_qt/preview`（67 miss）/ `desens_scan`（67）/
-   `entity_resolution`（48，93%）/ `quickfind_window_shell`（50）/
-   `quickfind_window_reading`（43）/ `desens_extract`（28）/ `review_export`（19）。
+1. 覆盖率尾数第七批：`desens_scan`（67 miss）/ `entity_resolution`（48，93%）/
+   `quickfind_window_shell`（50）/ `quickfind_window_reading`（43）/
+   `desens_extract`（28）/ `review_export`（19）。
 2. CI 观察：leak probe 合并后 run 已绿（3m32s，原 4m46s）；后续 run 确认新阈值稳定。
 3. P3-5 关键路径失败可见；P4 `perf_bench`；P5 合规演练；未发版（离线包仍 v0.12.0 基线）。
