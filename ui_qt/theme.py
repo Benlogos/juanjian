@@ -547,7 +547,12 @@ class ThemeManager(QtCore.QObject):
         _ACTIVE_THEME = name
         app = self.app or QtWidgets.QApplication.instance()
         if app is not None:
-            app.setStyleSheet(build_qss(name))
+            qss = build_qss(name)
+            # 幂等短路：QSS 与当前 app 上的完全一致时跳过 setStyleSheet。
+            # 实测重复 setStyleSheet 与首次同样贵（成本 ∝ 存活的 widget 数：数万个时 ~16s/次），
+            # 而 create_application / 每个测试类 setUpClass / tearDown 复位都会 apply 同一主题。
+            if app.styleSheet() != qss:
+                app.setStyleSheet(qss)
             app.setFont(app_font(13))
             pal = app.palette()
             t = tokens(name)

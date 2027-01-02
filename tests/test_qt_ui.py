@@ -109,6 +109,21 @@ class QtThemeTests(unittest.TestCase):
         fm = QtGui.QFontMetrics(theme.app_font(13))
         self.assertGreater(fm.horizontalAdvance("今日书案"), 20)
 
+    def test_apply_same_theme_skips_setstylesheet(self):
+        """幂等短路：QSS 与 app 上已一致时不再 setStyleSheet（重复设样式表代价 ∝ 存活 widget 数）。"""
+        from ui_qt import theme
+        app = self.app
+        mgr = theme.ThemeManager(None, initial="light")
+        mgr.apply("light", save=False)
+        self.assertEqual(app.styleSheet(), theme.build_qss("light"))
+        with mock.patch.object(app, "setStyleSheet") as ss:
+            mgr.apply("light", save=False)
+        self.assertFalse(ss.called, "同主题重复 apply 不应重设样式表")
+        with mock.patch.object(app, "setStyleSheet") as ss2:
+            mgr.apply("dark", save=False)
+        self.assertEqual(ss2.call_count, 1, "切主题必须真正重设样式表")
+        mgr.apply("light", save=False)
+
 
 @unittest.skipUnless(HAS_QT, "未安装 PySide6")
 class QtWidgetTests(unittest.TestCase):
