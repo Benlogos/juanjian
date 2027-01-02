@@ -414,11 +414,19 @@ class MineruAclTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             with open(os.path.join(td, "a.log"), "w", encoding="utf-8") as fh:
                 fh.write("x")
+            with open(os.path.join(td, "a.log.1"), "w", encoding="utf-8") as fh:
+                fh.write("rotated")
             with open(os.path.join(td, "b.txt"), "w", encoding="utf-8") as fh:
                 fh.write("keep")
+            tools = os.path.join(td, "tools")
+            os.makedirs(tools, exist_ok=True)
+            with open(os.path.join(tools, "qd-1.log"), "w", encoding="utf-8") as fh:
+                fh.write("tool")
             with patch.object(core, "LOG_DIR", td):
                 core.clear_logs()
             self.assertEqual(os.path.getsize(os.path.join(td, "a.log")), 0)
+            self.assertEqual(os.path.getsize(os.path.join(td, "a.log.1")), 0)
+            self.assertEqual(os.path.getsize(os.path.join(tools, "qd-1.log")), 0)
             self.assertEqual(os.path.getsize(os.path.join(td, "b.txt")), 4)
             with patch.object(core, "LOG_DIR", os.path.join(td, "missing")):
                 core.clear_logs()      # 不报错

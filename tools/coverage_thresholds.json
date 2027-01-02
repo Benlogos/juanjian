@@ -17,6 +17,7 @@
     "juanjian_app/manual_rules.py": 100.0,
     "juanjian_app/palette_search.py": 100.0,
     "juanjian_app/parse_service.py": 100.0,
+    "log_files.py": 95.0,
     "mineru_core.py": 92.0,
     "ocr_review.py": 100.0,
     "quickfind.py": 89.0,

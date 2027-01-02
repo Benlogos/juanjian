@@ -24,8 +24,8 @@ from typing import Any, Dict, List, Optional
 from PySide6 import QtCore, QtGui, QtWidgets
 
 import activity_log as oplog
+import log_files
 import mineru_core as core
-import paths
 from juanjian_app import config as app_cfg
 from juanjian_app import lifecycle as app_lifecycle
 from juanjian_app import parse_service as app_parse
@@ -49,8 +49,9 @@ class MainWindowToolsMixin:
             # stderr 落日志文件：工具窗启动即崩时不能只留一句「异常退出（退出码 1）」，
             # 要能把最后一行 traceback 带进日志/状态栏（第二轮审查 L2）。
             try:
-                log_dir = os.path.join(paths.log_dir(), "tools")
+                log_dir = log_files.tools_log_dir()
                 os.makedirs(log_dir, exist_ok=True)
+                log_files.prune_old_logs(log_dir)
                 stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
                 log_path = os.path.join(log_dir, "%s-%s.log" % (
                     os.path.splitext(script)[0] or "tool", stamp))
@@ -854,15 +855,9 @@ class MainWindowToolsMixin:
                 warnings.append("停止引擎时出错：%r" % (exc,))
         self._shutdown_warnings = list(warnings)
         if warnings:
-            try:
-                os.makedirs(paths.log_dir(), exist_ok=True)
-                with open(os.path.join(paths.log_dir(), "shutdown.log"), "a",
-                          encoding="utf-8") as handle:
-                    stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                    for text in warnings:
-                        handle.write("[%s] %s\n" % (stamp, text))
-            except OSError:
-                pass
+            stamp = dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            log_files.append_log(
+                "shutdown", "".join("[%s] %s\n" % (stamp, text) for text in warnings))
         self._shutdown_done = True
 
     def _shutdown(self, stop_engine: bool = True) -> None:

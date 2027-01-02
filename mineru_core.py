@@ -512,15 +512,19 @@ def fix_acl(log=print):
 
 
 def clear_logs():
-    """截断旧日志（不删除文件，避免沙箱 safe-delete 拦截）"""
+    """截断旧日志（不删除文件，避免沙箱 safe-delete 拦截）；含轮转备份 .log.N 与 tools/ 子目录"""
     if not os.path.isdir(LOG_DIR):
         return
-    for name in os.listdir(LOG_DIR):
-        if name.endswith(".log"):
+    for folder in (LOG_DIR, os.path.join(LOG_DIR, "tools")):
+        if not os.path.isdir(folder):
+            continue
+        for name in os.listdir(folder):
+            if ".log" not in name:
+                continue
             try:
-                with open(os.path.join(LOG_DIR, name), "w", encoding="utf-8"):
+                with open(os.path.join(folder, name), "w", encoding="utf-8"):
                     pass
-            except OSError:
+            except OSError:  # 兜底：非关键失败忽略
                 pass
 
 

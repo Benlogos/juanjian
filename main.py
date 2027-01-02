@@ -43,14 +43,9 @@ def choose_ui(argv=None) -> str:
 def _log_boot_error(text: str) -> None:
     """启动失败写 home/logs/boot_error.log（pythonw 无控制台，不留痕用户只会以为双击没反应）。"""
     try:
-        import datetime
-        import paths
-        folder = paths.log_dir()
-        os.makedirs(folder, exist_ok=True)
-        with open(os.path.join(folder, "boot_error.log"), "a", encoding="utf-8") as handle:
-            handle.write("[%s] %s\n" % (
-                datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), text))
-    except OSError:  # 兜底：非关键失败忽略
+        import log_files
+        log_files.append_log("boot", str(text), stamp=True)
+    except (OSError, ImportError):  # 兜底：非关键失败忽略
         pass
 
 

@@ -271,8 +271,11 @@
 **已交付（Batch 29 / P3-3 except Exception 收窄，2027-01-02）**
 - **P3-3**：`except Exception` **443 → 248**（-195，达 ≤250 目标）：精确型 120 条（import→ImportError；int/float→(ValueError, TypeError)；json→ValueError/(TypeError, ValueError)；文件→OSError/(OSError, ValueError)；subprocess→(OSError, subprocess.SubprocessError)；ctypes→(ImportError, OSError, AttributeError)…）；聚类型 42 条（`sys.stdout/stderr.reconfigure` ×22 → `(AttributeError, OSError, ValueError)`；Qt 对象操作 → `(RuntimeError, AttributeError)`；theme 配置 → `(OSError, ValueError)`）；quickfind 四混入 35 条（`qf.sqlite3.Error` / Qt RuntimeError / 布局数值等）。返工：11 处测试 side_effect 改用被捕获类型、8 处元组补 RuntimeError、1 处（page_image 包 pypdfium2 渲染）回退 Exception。基线 `tools/except_baseline.json` = total **248** / unannotated 0。全量 89 模块 0 失败；ruff 0；static 193 py 0；覆盖率 92.48% / 35 模块门禁过。报告 §6：`docs/2027-01-02-coverage-tail-and-p3-except-audit.md`。
 
-**下一批（Batch 30）**
-1. **P3-3 续**：剩余 248 条（UI 回调里包自有/第三方方法）按文件继续确认降级语义；**P3-4** 统一错误日志路径/轮转；**P3-5** 关键路径失败可见（状态栏/日志）。
+**已交付（Batch 30 / P3-4 统一错误日志路径 + 轮转，2027-01-02）**
+- 新增根模块 `log_files.py`：`NAMES` 登记（gui/boot/oplog/shutdown）+ `log_path`；`append_log(name, text, stamp=, max_bytes=512KiB, backups=3)`（写前 `rotate`，`x.log→.1→…→.backups`）；`tools_log_dir()` + `prune_old_logs(keep=30)`；全函数不抛异常。接入 4 个写入方（`ui_qt/app.py` log_error / `main.py` boot / `activity_log._note_error` / `main_window_tools` 工具日志+shutdown）；`mineru_core.clear_logs` 扩到 `.log.N` 与 `tools/`。新 `tests/test_log_files.py` 8 例。覆盖率 92.48%、阈值 35→36（新增 log_files 95）。全量 90 模块 0 失败；ruff 0；static 195 py 0。报告 §7：`docs/2027-01-02-coverage-tail-and-p3-except-audit.md`。
+
+**下一批（Batch 31）**
+1. **P3-5** 关键路径失败可见（状态栏/日志）；**P3-3 续**：剩余 248 条（UI 回调里包自有/第三方方法）按文件继续确认降级语义。
 2. **覆盖率尾数（剩余大模块）**：`quickfind_window_reading 90 / quickfind_window_shell 92 / desens_extract 93 / desens_scan 90 / quickfind_view 92 / review_controller 82 / entity_review 83 / ui_qt/ocr_review 89 / redact_scan 82` 等；`make_shortcut.py 52%` 评审 omit。
 3. **P4 性能**：`tools/perf_bench.py`（启动 / 解析 / 检索 / 脱敏吞吐 / 内存）；P4-T 测试时长治理已完成（CI 单测 60s、test job 4m03s）。
 4. **P5 合规/依赖**：法务确认（62 未加载 Qt DLL / LGPL 要约 / MinerU 条款）+ 依赖升级演练。

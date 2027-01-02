@@ -109,7 +109,7 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         win = self._make_window()
         with mock.patch.object(T.subprocess, "Popen",
                                return_value=SimpleNamespace(pid=99)) as popen, \
-                mock.patch.object(T.paths, "log_dir", return_value=self.root):
+                mock.patch("paths.log_dir", return_value=self.root):
             proc = win._launch_tool("quickfind_qt.py", ["--x"], "卷宗速查")
         self.assertIsNotNone(proc)
         self.assertEqual(win._review_procs[-1]["label"], "卷宗速查")
@@ -119,13 +119,13 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         # 日志目录不可写 → 退回 DEVNULL 照常启动
         with mock.patch.object(T.subprocess, "Popen",
                                return_value=SimpleNamespace(pid=100)) as popen2, \
-                mock.patch.object(T.paths, "log_dir", side_effect=OSError("ro")):
+                mock.patch("paths.log_dir", side_effect=OSError("ro")):
             proc2 = win._launch_tool("quickfind_qt.py", [], "卷宗速查")
         self.assertIsNotNone(proc2)
         self.assertIs(popen2.call_args.kwargs["stderr"], T.subprocess.DEVNULL)
         # Popen 抛错 → 返回 None + 日志
         with mock.patch.object(T.subprocess, "Popen", side_effect=OSError("no exe")), \
-                mock.patch.object(T.paths, "log_dir", return_value=self.root):
+                mock.patch("paths.log_dir", return_value=self.root):
             self.assertIsNone(win._launch_tool("quickfind_qt.py", [], "卷宗速查"))
         win._flush_log()
         self.assertIn("启动卷宗速查失败", win.log_panel.toPlainText())
@@ -137,7 +137,7 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
 
         with mock.patch.object(T.subprocess, "Popen",
                                return_value=SimpleNamespace(pid=101)) as popen3, \
-                mock.patch.object(T.paths, "log_dir", return_value=self.root), \
+                mock.patch("paths.log_dir", return_value=self.root), \
                 mock.patch("builtins.open", return_value=_BadFile()):
             proc3 = win._launch_tool("quickfind_qt.py", [], "卷宗速查")
         self.assertIsNotNone(proc3)
@@ -769,7 +769,7 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         win._parse_thread = alive_thread
         with mock.patch.object(T.app_lifecycle, "cleanup_for_close", return_value=["w1"]), \
                 mock.patch.object(T.core, "stop", side_effect=RuntimeError("eng")), \
-                mock.patch.object(T.paths, "log_dir", return_value=self.root):
+                mock.patch("paths.log_dir", return_value=self.root):
             win._cleanup_blocking(stop_engine=True)
         self.assertTrue(win._shutdown_done)
         self.assertTrue(win._shutdown_warnings)
@@ -779,7 +779,7 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         win2 = self._make_window()
         with mock.patch.object(T.app_lifecycle, "cleanup_for_close",
                                side_effect=RuntimeError("x")), \
-                mock.patch.object(T.paths, "log_dir", return_value=self.root), \
+                mock.patch("paths.log_dir", return_value=self.root), \
                 mock.patch("builtins.open", side_effect=OSError("ro")):
             win2._cleanup_blocking(stop_engine=False)
         self.assertTrue(win2._shutdown_warnings)

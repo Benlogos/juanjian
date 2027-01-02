@@ -163,3 +163,40 @@ juanjian_app/lifecycle.py 10 / ui_qt/quickfind_window_shell.py 10 / selfcheck.py
 - 全量 **89 模块 / 0 失败**；`ruff check .` 0；`static_checks` 193 py 0；覆盖率仍 **92.48%**（1,653 miss）、35 模块门禁全过。
 - 余下 248 条：主要是 UI 回调/边界里包着「自有方法或第三方调用（可抛任意异常）」的兜底；
   下一步可按文件继续确认降级语义（P3-3 续），以及 **P3-4** 日志轮转、**P3-5** 失败可见性。
+
+## 7. Batch 30：P3-4 统一错误日志路径 / 轮转
+
+### 7.1 改前现状
+
+卷见自己的文本日志散在 `paths.log_dir()`（= `<home>/logs`）下，各自 `open(..., "a")`，无轮转：
+
+| 日志 | 写入方 | 问题 |
+|---|---|---|
+| `gui_errors.log` | `ui_qt.app.log_error` | Qt 未捕获异常，只增不减 |
+| `boot_error.log` | `main._log_boot_error` | 启动失败，只增不减 |
+| `oplog_errors.log` | `activity_log._note_error` | 操作记录写失败，只增不减 |
+| `shutdown.log` | `main_window_tools._cleanup_blocking` | 关闭告警，只增不减 |
+| `tools/<script>-<stamp>.log` | `main_window_tools._launch_tool` | 每次开工具窗新建一个，从不清理 |
+
+### 7.2 做法
+
+新增根模块 `log_files.py`（零依赖，只 import `paths`）：
+
+- `NAMES` 登记表（gui / boot / oplog / shutdown）+ `log_path(name)` → `<home>/logs/<file>`；
+- `append_log(name, text, *, stamp=False, max_bytes=512 KiB, backups=3)`：写前 `rotate()`
+  （`x.log` → `.1` → … → `.backups`，最老丢弃），UTF-8 追加；`stamp=True` 每行加 `[YYYY-mm-dd HH:MM:SS] `；
+- `tools_log_dir()` + `prune_old_logs(folder, keep=30)`：工具窗 stderr 日志只留最新 30 个（按 mtime）；
+- 所有函数不抛异常（日志失败绝不影响主流程）。
+
+接入：`ui_qt/app.py`（`log_error` / `_error_log_path`）、`main.py`（`_log_boot_error`）、
+`activity_log.py`（`_note_error`）、`ui_qt/main_window_tools.py`（工具日志目录 + `shutdown` 写日志）；
+`mineru_core.clear_logs` 扩展：同时截断 `.log.N` 轮转备份与 `logs/tools/` 子目录。
+
+### 7.3 验证
+
+- 新 `tests/test_log_files.py` 8 例（路径/追加+时间戳/轮转与备份/超限自动轮转/异常吞/工具日志保留与异常）；
+  `test_mineru_core_units.test_clear_logs` 增补轮转备份与 tools 用例；
+  `test_qt_main_window_tools_units` 的 `T.paths.log_dir` patch 改为 `mock.patch("paths.log_dir")`（模块顶层不再 import paths）。
+- 全量 **90 模块 / 0 失败**；`ruff check .` 0；`static_checks` 195 py 0；
+  覆盖率 **92.48%**（22,031 stmts / 1,656 miss），`log_files.py` 100%；
+  阈值 35 → **36 模块**（新增 `log_files 95`）；`except_audit --check` 通过（248）。

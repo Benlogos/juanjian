@@ -16,6 +16,7 @@ P2 增强：
 """
 from __future__ import annotations
 
+import log_files
 import paths
 
 import datetime as dt
@@ -111,10 +112,7 @@ def _note_error(message: str) -> None:
     global LAST_ERROR
     LAST_ERROR = str(message or "")
     try:
-        logp = os.path.join(paths.log_dir(), "oplog_errors.log")
-        os.makedirs(os.path.dirname(logp), exist_ok=True)
-        with open(logp, "a", encoding="utf-8") as fh:
-            fh.write("%s  %s\n" % (_now(), LAST_ERROR))
+        log_files.append_log("oplog", "%s  %s" % (_now(), LAST_ERROR))
     except OSError:  # 兜底：非关键失败忽略
         pass
 

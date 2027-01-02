@@ -9,7 +9,7 @@ from typing import List, Optional
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-import paths
+import log_files
 import version
 from juanjian_app import single_instance as _single
 
@@ -22,17 +22,15 @@ APP_ICON = os.path.join(REPO_ROOT, "juanjian.ico")
 
 
 def _error_log_path() -> str:
-    return os.path.join(paths.home_dir(), "logs", "gui_errors.log")
+    return log_files.log_path("gui")
 
 
 def log_error(text: str) -> None:
-    """把 Qt/界面异常写进 gui_errors.log（与旧 Tk 壳同一位置约定）。"""
+    """把 Qt/界面异常写进 gui_errors.log（与旧 Tk 壳同一位置约定；统一走 log_files 轮转）。"""
     try:
-        p = _error_log_path()
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "a", encoding="utf-8") as fh:
-            import time
-            fh.write("\n===== %s =====\n%s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), text))
+        import time
+        stamp = time.strftime("%Y-%m-%d %H:%M:%S")
+        log_files.append_log("gui", "\n===== %s =====\n%s\n" % (stamp, text))
     except (OSError, ImportError):  # 兜底：非关键失败忽略
         pass
 
