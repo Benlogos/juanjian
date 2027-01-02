@@ -2,6 +2,8 @@
 """CI 单测入口 tools/test_runner.py：命令组装 / --coverage 参数 / CI 接线回归。"""
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import sys
 import unittest
@@ -26,8 +28,10 @@ class TestRunnerCmdTests(unittest.TestCase):
         self.assertNotIn("coverage", " ".join(cmd))
 
     def test_coverage_flag_wraps_unittest(self):
-        extra, use_cov = test_runner.parse_args(["--coverage", "--", "tests.test_paths"])
+        extra, use_cov, jobs, _timeout = test_runner.parse_args(
+            ["--coverage", "--", "tests.test_paths"])
         self.assertTrue(use_cov)
+        self.assertEqual(jobs, 1)
         self.assertEqual(extra, ["tests.test_paths"])
         cmd = test_runner.build_cmd(extra, coverage=True)
         self.assertEqual(cmd[:6], [sys.executable, "-m", "coverage", "run", "--source=.", "-m"])
@@ -36,9 +40,81 @@ class TestRunnerCmdTests(unittest.TestCase):
         self.assertEqual(cmd_all[-3:], ["discover", "-s", "tests"])
 
     def test_parse_args_without_coverage(self):
-        extra, use_cov = test_runner.parse_args(["tests.test_paths"])
+        extra, use_cov, jobs, _timeout = test_runner.parse_args(["tests.test_paths"])
         self.assertFalse(use_cov)
+        self.assertEqual(jobs, 1)
         self.assertEqual(extra, ["tests.test_paths"])
+
+    def test_parse_args_jobs_and_timeout(self):
+        extra, use_cov, jobs, timeout = test_runner.parse_args(
+            ["--coverage", "--jobs", "4", "--timeout=120"])
+        self.assertTrue(use_cov)
+        self.assertEqual(jobs, 4)
+        self.assertEqual(timeout, 120)
+        self.assertEqual(extra, [])
+        # 三种写法都认
+        for argv in (["-j", "3"], ["--jobs=3"], ["--jobs", "3"]):
+            self.assertEqual(test_runner.parse_args(argv)[2], 3)
+
+    def test_build_module_cmd_parallel_and_coverage(self):
+        cmd = test_runner.build_module_cmd("tests.test_paths")
+        self.assertEqual(cmd, [sys.executable, "-m", "unittest", "tests.test_paths"])
+        cov = test_runner.build_module_cmd("tests.test_paths", coverage=True)
+        self.assertEqual(cov[:7], [sys.executable, "-m", "coverage", "run", "--parallel-mode",
+                                   "--source=.", "-m"])
+        self.assertEqual(cov[7:], ["unittest", "tests.test_paths"])
+
+    def test_discover_modules_lists_flat_test_files(self):
+        mods = test_runner.discover_modules()
+        self.assertIn("tests.test_paths", mods)
+        self.assertIn("tests.test_test_runner", mods)
+        self.assertTrue(all(m.startswith("tests.test_") for m in mods))
+        self.assertEqual(mods, sorted(mods))
+
+    def test_parallel_runner_reports_failures(self):
+        # 并行路径：单模块失败要回显完整输出并让整体退出码为 1（不能静默吞掉）。
+        calls = []
+        real = test_runner._run_module
+
+        def fake(module, use_cov, timeout, env, root=None):
+            calls.append(module)
+            if module.endswith("test_bad"):
+                return module, 1, "Traceback ... boom", 0.1
+            return module, 0, "ok", 0.1
+
+        orig_discover = test_runner.discover_modules
+        test_runner.discover_modules = lambda root=None: ["tests.test_a", "tests.test_bad"]
+        test_runner._run_module = fake
+        buf = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+                rc = test_runner.run_parallel(2, False, 30, {})
+        finally:
+            test_runner._run_module = real
+            test_runner.discover_modules = orig_discover
+        self.assertEqual(rc, 1)
+        self.assertEqual(sorted(calls), ["tests.test_a", "tests.test_bad"])
+        # 失败模块必须回显完整输出，不能静默吞掉
+        self.assertIn("FAILED: tests.test_bad", buf.getvalue())
+        self.assertIn("Traceback ... boom", buf.getvalue())
+
+    def test_parallel_runner_flags_resource_warnings(self):
+        real = test_runner._run_module
+        orig_discover = test_runner.discover_modules
+
+        def fake(module, use_cov, timeout, env, root=None):
+            return module, 0, "ResourceWarning: unclosed file", 0.1
+
+        test_runner.discover_modules = lambda root=None: ["tests.test_a"]
+        test_runner._run_module = fake
+        try:
+            # 门禁会打印 "ResourceWarning" 字样；stdout/stderr 都重定向，避免被外层 runner 误计一条
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc = test_runner.run_parallel(1, False, 30, {})
+        finally:
+            test_runner._run_module = real
+            test_runner.discover_modules = orig_discover
+        self.assertEqual(rc, 1)
 
     def test_ci_test_job_runs_coverage_and_reports(self):
         with open(os.path.join(ROOT, ".github", "workflows", "ci.yml"), encoding="utf-8") as fh:

@@ -5,15 +5,24 @@
 
     python tools/test_runner.py                 # 全量：python -m unittest discover -s tests
     python tools/test_runner.py --coverage      # 同上，另套 coverage 记录（先装 requirements-dev）
+    python tools/test_runner.py --coverage --jobs 4
+                                                # 并行：每个测试文件一个隔离进程（4 路并发）
     python tools/test_runner.py tests.test_paths  # 可选：只跑指定模块/测试（透传给 unittest）
 
 规则：
-- 子进程跑测试，输出原样转出（CI 日志里能看到每一条失败详情）；
+- 单进程模式：子进程跑测试，输出原样转出（CI 日志里能看到每一条失败详情）；
 - 测试失败/出错 → 退出码 1；
 - 输出里出现 ``ResourceWarning``（未关闭的文件/连接句柄）→ 退出码 1。
   「测试全绿但刷屏 16 条 ResourceWarning」会淹没真实失败，这里当硬门禁。
 - ``--coverage``：在 unittest 前套一层 ``python -m coverage run --source=.``（口径读
   pyproject ``[tool.coverage.*]``；报告用 ``python -m coverage report``）。只记录不判阈值。
+- ``--jobs N``（CI 用）：把 ``tests/test_*.py`` 按「一文件一进程」丢进 N 路线程池并行跑，
+  每个子进程独立解释器（互相不共享 Qt/全局状态），全部结束后 ``coverage combine`` 合成
+  一份 ``.coverage``。为什么要进程隔离：单进程全量 discover 时 Qt 测试存在严重的累积
+  性能退化（同一批用例单进程 ~580s，逐文件隔离合计 ~120s，差 ~5 倍；如 test_qt_ui
+  单跑 1.4s、在全量序列里 131s）——每个文件拿到干净的 QApplication 后回归真实成本。
+  任一子进程失败/超时 → 退出码 1（并回显该模块完整输出）。
+- ``--timeout S``：单模块软超时（默认 900s），防止个别用例挂死拖垮整个 CI job。
 """
 from __future__ import annotations
 
@@ -21,16 +30,42 @@ import importlib.util
 import os
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_TIMEOUT = 900
+TIMEOUT_RC = 124
 
 
 def parse_args(argv):
-    """拆出 --coverage 与透传给 unittest 的参数（``--`` 也丢掉）。"""
+    """拆出 --coverage / --jobs / --timeout 与透传给 unittest 的参数（``--`` 也丢掉）。
+
+    返回 ``(extra, coverage, jobs, timeout)``。
+    """
     args = list(argv if argv is not None else sys.argv[1:])
-    coverage = "--coverage" in args
-    extra = [a for a in args if a not in ("--", "--coverage")]
-    return extra, coverage
+    coverage = False
+    jobs = 1
+    timeout = DEFAULT_TIMEOUT
+    extra = []
+    it = iter(args)
+    for a in it:
+        if a == "--":
+            extra.extend(list(it))
+            break
+        if a == "--coverage":
+            coverage = True
+        elif a in ("-j", "--jobs"):
+            jobs = max(1, int(next(it)))
+        elif a.startswith("--jobs="):
+            jobs = max(1, int(a.split("=", 1)[1]))
+        elif a == "--timeout":
+            timeout = max(1, int(next(it)))
+        elif a.startswith("--timeout="):
+            timeout = max(1, int(a.split("=", 1)[1]))
+        else:
+            extra.append(a)
+    return extra, coverage, jobs, timeout
 
 
 def build_cmd(extra, coverage=False):
@@ -43,18 +78,130 @@ def build_cmd(extra, coverage=False):
     return prefix + ["-m", "unittest", "discover", "-s", "tests"]
 
 
+def build_module_cmd(module, coverage=False):
+    """并行模式：单个测试模块（一文件一进程）的命令。"""
+    prefix = [sys.executable]
+    if coverage:
+        prefix += ["-m", "coverage", "run", "--parallel-mode", "--source=."]
+    return prefix + ["-m", "unittest", module]
+
+
+def discover_modules(root=None):
+    """列出 ``tests/test_*.py`` → 模块名列表（与 unittest discover 的扁平布局一致）。"""
+    root = root or ROOT
+    tests_dir = os.path.join(root, "tests")
+    mods = []
+    for name in sorted(os.listdir(tests_dir)):
+        if name.startswith("test_") and name.endswith(".py"):
+            mods.append("tests." + name[:-3])
+    return mods
+
+
+def _clean_coverage_shards(root=None):
+    """删掉旧的 .coverage 与 .coverage.<host>.<pid>.<rand> 分片（并行 combine 前）。"""
+    root = root or ROOT
+    for name in os.listdir(root):
+        if name == ".coverage" or name.startswith(".coverage."):
+            try:
+                os.remove(os.path.join(root, name))
+            except OSError:
+                pass
+
+
+def _run_module(module, use_cov, timeout, env, root=None):
+    """跑一个测试模块子进程 → (module, rc, output, seconds)。超时不抛异常，归为 TIMEOUT_RC。"""
+    root = root or ROOT
+    cmd = build_module_cmd(module, coverage=use_cov)
+    t0 = time.time()
+    try:
+        proc = subprocess.run(cmd, cwd=root, env=env, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                              errors="replace", timeout=timeout)
+        rc = proc.returncode
+        out = proc.stdout or ""
+    except subprocess.TimeoutExpired as exc:
+        rc = TIMEOUT_RC
+        raw = exc.output or ""
+        out = raw if isinstance(raw, str) else raw.decode("utf-8", "replace")
+        out += "\n[test_runner] 超时：模块 %s 超过 %ds 未结束（已终止）\n" % (module, timeout)
+    return module, rc, out, time.time() - t0
+
+
+def run_parallel(jobs, use_cov, timeout, env, root=None):
+    """并行跑全部测试模块（一文件一进程）→ 退出码。"""
+    root = root or ROOT
+    modules = discover_modules(root)
+    if not modules:
+        sys.stderr.write("[test_runner] tests/ 下没有 test_*.py\n")
+        return 10
+    if use_cov:
+        _clean_coverage_shards(root)
+    t0 = time.time()
+    results = []
+    done = 0
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futs = [pool.submit(_run_module, m, use_cov, timeout, env, root) for m in modules]
+        for fut in as_completed(futs):
+            module, rc, out, dt = fut.result()
+            results.append((module, rc, out, dt))
+            done += 1
+            print("[test_runner] %2d/%2d %-4s %6.1fs %s"
+                  % (done, len(modules), "ok" if rc == 0 else "FAIL", dt, module), flush=True)
+    wall = time.time() - t0
+    results.sort()
+    for module, rc, out, _dt in results:
+        if rc != 0:
+            print("\n" + "=" * 70)
+            print("FAILED: %s (rc=%s)" % (module, rc))
+            print(out)
+    bad = [m for m, rc, _o, _d in results if rc != 0]
+    timed_out = [m for m, rc, _o, _d in results if rc == TIMEOUT_RC]
+    warn_shards = [(m, o.count("ResourceWarning")) for m, _rc, o, _d in results if "ResourceWarning" in o]
+    warn_n = sum(n for _m, n in warn_shards)
+    summary = ("[test_runner] 并行完成：%d 模块 / %d 失败 / %d 超时 / %d 路并发 / 墙钟 %.1fs"
+               % (len(modules), len(bad), len(timed_out), jobs, wall))
+    print(summary)
+
+    if use_cov:
+        cproc = subprocess.run([sys.executable, "-m", "coverage", "combine"], cwd=root,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                               encoding="utf-8", errors="replace")
+        if cproc.stdout:
+            sys.stdout.write(cproc.stdout)
+        if cproc.returncode != 0:
+            bad.append("coverage combine")
+            sys.stderr.write("[test_runner] coverage combine 失败（rc=%d）\n" % cproc.returncode)
+        else:
+            print("[test_runner] 覆盖率数据已合并到 .coverage（报告：python -m coverage report）")
+
+    problems = []
+    if bad:
+        problems.append("%d 个模块未通过：%s" % (len(bad), ", ".join(bad)))
+    if warn_n:
+        problems.append("输出里有 %d 处 ResourceWarning：%s"
+                        % (warn_n, ", ".join("%s×%d" % (m, n) for m, n in warn_shards)))
+    if problems:
+        sys.stderr.write("\n[test_runner] 未通过：" + "；".join(problems) + "\n")
+        return 1
+    print("[test_runner] 通过（ResourceWarning 0）")
+    return 0
+
+
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
     except Exception:
         pass
-    extra, use_cov = parse_args(argv)
+    extra, use_cov, jobs, timeout = parse_args(argv)
     if use_cov and importlib.util.find_spec("coverage") is None:
         sys.stderr.write("[test_runner] 未安装 coverage：pip install -r requirements-dev.txt\n")
         return 2
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    if jobs > 1 and not extra:
+        return run_parallel(jobs, use_cov, timeout, env)
     cmd = build_cmd(extra, coverage=use_cov)
     proc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, encoding="utf-8",

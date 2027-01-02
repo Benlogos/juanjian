@@ -15,6 +15,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: |
+            requirements-dev.txt
       - name: Install dev tools
         run: python -m pip install -r requirements-dev.txt
       - name: pip check (dev env)
@@ -49,14 +52,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: |
+            requirements-env.lock.txt
+            requirements-dev.txt
       - name: Install locked runtime deps (hashed lock; no engines/models)
         run: python -m pip install --require-hashes -r requirements-env.lock.txt
       - name: pip check (locked runtime env)
         run: python -m pip check
       - name: Install dev tools (coverage; same range as requirements-dev.txt)
         run: python -m pip install -r requirements-dev.txt
-      - name: Unit tests under coverage (full suite; ResourceWarning gate)
-        run: python tools/test_runner.py --coverage
+      - name: Unit tests under coverage (per-file isolated workers; ResourceWarning gate)
+        run: python tools/test_runner.py --coverage --jobs 4
       - name: Coverage report (informational; fail_under=0 for now)
         run: python -m coverage report
       - name: Coverage gate (ratchet; overall + key modules; fail under threshold)
