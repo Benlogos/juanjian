@@ -25,7 +25,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 try:
     import version
-except Exception:  # 兜底：异常降级，继续后续流程
+except ImportError:  # 兜底：异常降级，继续后续流程
     version = None
 
 #: 顶层真白名单（第二轮审查 P1-11）：只复制这些目录，其余一概不带。
@@ -112,7 +112,7 @@ def _copy_one_dir(s, d):
         rc = subprocess.call(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if rc is not None and rc < 8:
             return True
-    except Exception:  # 兜底：非关键失败忽略
+    except (OSError, subprocess.SubprocessError):  # 兜底：非关键失败忽略
         pass
 
     def _ignore(folder, names):
@@ -122,7 +122,7 @@ def _copy_one_dir(s, d):
     try:
         shutil.copytree(s, d, dirs_exist_ok=True, ignore=_ignore)
         return True
-    except Exception as exc:  # 兜底：异常降级，继续后续流程
+    except OSError as exc:  # 兜底：异常降级，继续后续流程
         say("[错误] 复制 %s 失败：%r" % (s, exc))
         return False
 
@@ -216,7 +216,7 @@ def _write_config(dest):
         try:
             with open(cfg, encoding="utf-8", errors="replace") as f:
                 t = f.read()
-        except Exception:  # 兜底：保存/写入失败不阻断主流程
+        except OSError:  # 兜底：保存/写入失败不阻断主流程
             t = ""
     if re.search(r"(?m)^\s*base_dir\s*:", t):
         t = re.sub(r"(?m)^\s*base_dir\s*:.*$", "  base_dir: " + want, t)
@@ -251,7 +251,7 @@ def _tighten_home_acl(dest):
                          "NT AUTHORITY\\SYSTEM:(OI)(CI)F",
                          "BUILTIN\\Administrators:(OI)(CI)F"],
                         stdout=dn, stderr=dn)
-    except Exception:  # 兜底：非关键失败忽略
+    except (OSError, subprocess.SubprocessError):  # 兜底：非关键失败忽略
         pass
 
 
@@ -301,7 +301,7 @@ def main():
         try:
             subprocess.call([py, os.path.join(dest, "make_shortcut.py")],
                             cwd=dest)
-        except Exception as exc:  # 兜底：异常降级，继续后续流程
+        except (OSError, subprocess.SubprocessError) as exc:  # 兜底：异常降级，继续后续流程
             say("[提示] 建快捷方式失败（不影响使用）：%r" % (exc,))
     else:
         say("[警告] 找不到 %s" % py)
@@ -310,7 +310,7 @@ def main():
     pyw = _find_py(dest, "pythonw.exe")
     try:
         rc = subprocess.call([py, os.path.join(dest, "selfcheck.py")], cwd=dest)
-    except Exception as exc:  # 兜底：异常降级，继续后续流程
+    except (OSError, subprocess.SubprocessError) as exc:  # 兜底：异常降级，继续后续流程
         say("[错误] 自检没能运行：%r" % (exc,))
         rc = 1
     if rc != 0:
@@ -329,7 +329,7 @@ def main():
             try:
                 subprocess.Popen([pyw, entry], cwd=dest)
                 say("已启动界面。")
-            except Exception as exc:  # 兜底：异常降级，继续后续流程
+            except (OSError, subprocess.SubprocessError) as exc:  # 兜底：异常降级，继续后续流程
                 say("启动界面失败：%r" % (exc,))
         else:
             say("没找到界面程序（main.py），请双击桌面快捷方式重试。")

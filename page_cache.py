@@ -37,7 +37,7 @@ def fallback_cache_root(cache_root=None) -> str:
     try:
         import paths
         home = paths.home_dir()
-    except Exception:  # 兜底：异常降级，继续后续流程
+    except ImportError:  # 兜底：异常降级，继续后续流程
         home = os.path.join(os.path.dirname(os.path.abspath(__file__)), "home")
     return os.path.join(home, "cache", "quickfind")
 

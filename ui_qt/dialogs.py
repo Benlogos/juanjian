@@ -797,7 +797,7 @@ class PrivacyDialog(QtWidgets.QDialog):
             self.msg_label.setText(msg)
             self.msg_label.setStyleSheet("color:%s;" % theme.active_tokens()[
                 "SUCCESS" if not res.get("errors") else "DANGER"])
-        except Exception as exc:  # 兜底：异常降级，继续后续流程
+        except (ImportError, OSError) as exc:  # 兜底：异常降级，继续后续流程
             self.msg_label.setStyleSheet("color:%s;" % theme.active_tokens()["DANGER"])
             self.msg_label.setText("加密失败：%r" % (exc,))
 

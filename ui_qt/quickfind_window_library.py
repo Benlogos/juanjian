@@ -54,7 +54,7 @@ class QuickFindWindowLibraryMixin:
         if self.con is not None:
             try:
                 self.con.close()
-            except Exception:  # 兜底：关闭/清理失败不阻断主流程
+            except (qf.sqlite3.Error, AttributeError, RuntimeError):  # 兜底：关闭/清理失败不阻断主流程
                 pass
             self.con = None
 
@@ -113,13 +113,13 @@ class QuickFindWindowLibraryMixin:
             try:
                 self.compare._handle_close()
                 self.compare.close()
-            except Exception:  # 兜底：非关键失败忽略
+            except (RuntimeError, AttributeError):  # 兜底：非关键失败忽略
                 pass
         self.compare = None
         if self.page_cache is not None:
             try:
                 self.page_cache.close()
-            except Exception:  # 兜底：非关键失败忽略
+            except (OSError, RuntimeError, AttributeError):  # 兜底：非关键失败忽略
                 pass
         self.lib = qf.library_paths(root, cache_root=self.cache_root)
         self._touch_recent(root)
@@ -128,12 +128,12 @@ class QuickFindWindowLibraryMixin:
         # 页面缓存自动过期清理（防长期堆积；删了下次看图重渲染，不影响索引）
         try:
             page_cache.clean(page_cache.find_cache_dirs([root]), days=page_cache.DEFAULT_DAYS)
-        except Exception:  # 兜底：非关键失败忽略
+        except (OSError, ValueError, RuntimeError, AttributeError):  # 兜底：非关键失败忽略
             pass
         if os.path.isfile(self.lib["index_path"]):
             try:
                 self.con = qf.open_index(self.lib["index_path"])
-            except Exception:  # 兜底：异常降级，继续后续流程
+            except (OSError, qf.sqlite3.Error, RuntimeError):  # 兜底：异常降级，继续后续流程
                 self.con = None
         self.stack.setCurrentWidget(self.main_frame)
         QtCore.QTimer.singleShot(0, self._apply_main_split)
@@ -160,7 +160,7 @@ class QuickFindWindowLibraryMixin:
         if self.lib and self.con is None and os.path.isfile(self.lib["index_path"]):
             try:
                 self.con = qf.open_index(self.lib["index_path"])
-            except Exception:  # 兜底：刷新/绘制失败不阻断响应
+            except (OSError, qf.sqlite3.Error, RuntimeError):  # 兜底：刷新/绘制失败不阻断响应
                 self.con = None
         self.docs = []
         self.doc_status = []
@@ -168,12 +168,12 @@ class QuickFindWindowLibraryMixin:
             try:
                 self.docs = qf.list_docs(self.con)
                 self.doc_status = qf.doc_status(self.con, self.lib["root"]) if self.lib else []
-            except Exception:  # 兜底：刷新/绘制失败不阻断响应
+            except (OSError, qf.sqlite3.Error, RuntimeError):  # 兜底：刷新/绘制失败不阻断响应
                 self.docs, self.doc_status = [], []
             if self.con is not None:
                 try:
                     self.con.execute("PRAGMA busy_timeout = 3000")
-                except Exception:  # 兜底：刷新/绘制失败不阻断响应
+                except (qf.sqlite3.Error, RuntimeError):  # 兜底：刷新/绘制失败不阻断响应
                     pass
         # 卷下拉用 itemData 存 doc_id：不同子目录下的同名卷（卷一/讯问笔录.pdf、
         # 卷二/讯问笔录.pdf）以前按显示名取第一个，选卷二实际查到卷一（P1-8）。
@@ -319,7 +319,7 @@ class QuickFindWindowLibraryMixin:
         root = self.lib.get("root") or ""
         try:
             statuses = {d.get("doc_id"): d for d in qf.doc_status(self.con, root)}
-        except Exception:  # 兜底：异常降级，继续后续流程
+        except (OSError, qf.sqlite3.Error, RuntimeError):  # 兜底：异常降级，继续后续流程
             statuses = {}
         for doc in self.docs:
             doc_id = str(doc.get("doc_id") or "")
@@ -332,7 +332,7 @@ class QuickFindWindowLibraryMixin:
             target_md, target_src = md_path, md_src
             try:
                 found = qf.resolve_source_md(pdf, root_dir=root or None)
-            except Exception:  # 兜底：异常降级，继续后续流程
+            except (OSError, qf.sqlite3.Error, RuntimeError):  # 兜底：异常降级，继续后续流程
                 found = None
             if found and found.get("md_path"):
                 target_md, target_src = str(found["md_path"]), str(found.get("source") or "")
@@ -375,7 +375,7 @@ class QuickFindWindowLibraryMixin:
                         doc_id=doc["doc_id"], rel_path=doc.get("rel_path") or "",
                         title=doc.get("title") or "", source=item["source"], force=True)
                 rebuilt.append(doc)
-            except Exception as exc:  # 兜底：异常降级，继续后续流程
+            except (OSError, qf.sqlite3.Error, RuntimeError) as exc:  # 兜底：异常降级，继续后续流程
                 failed.append((doc, "%s: %s" % (type(exc).__name__, exc)))
         return rebuilt, failed
 
@@ -630,7 +630,7 @@ class QuickFindWindowLibraryMixin:
             if w is not None:
                 try:
                     w.hide()
-                except Exception:  # 兜底：非关键失败忽略
+                except (RuntimeError, AttributeError):  # 兜底：非关键失败忽略
                     pass
                 w.setParent(None)
                 w.deleteLater()
@@ -641,7 +641,7 @@ class QuickFindWindowLibraryMixin:
                 try:
                     child.setParent(None)
                     child.deleteLater()
-                except Exception:  # 兜底：非关键失败忽略
+                except (RuntimeError, AttributeError):  # 兜底：非关键失败忽略
                     pass
 
     def _refresh_jobs_ui(self) -> None:

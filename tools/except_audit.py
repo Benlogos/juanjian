@@ -196,7 +196,7 @@ def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="except Exception 审计与棘轮门禁（P3）")
     ap.add_argument("--json", action="store_true", help="输出机器可读汇总")

@@ -85,7 +85,7 @@ def fetch_hashes(name: str, version: str, timeout: float = 20.0, retries: int = 
             if not hashes:
                 raise LockError("%s==%s 在 PyPI 上没有可用 hash" % (name, version))
             return sorted(hashes), names
-        except Exception as exc:  # 网络抖动重试
+        except (OSError, ValueError) as exc:  # 网络抖动重试
             last = exc
             time.sleep(0.6 * (attempt + 1))
     raise LockError("查询 %s==%s 失败：%r" % (name, version, last))
@@ -220,7 +220,7 @@ def _header_for(which: str) -> list:
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="生成/校验带 hash 的依赖锁")
     ap.add_argument("--from-freeze", help="从 pip freeze 输出（含 == 固定行）生成指定 --out 锁")

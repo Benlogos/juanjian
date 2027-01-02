@@ -230,7 +230,7 @@ def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     extra, use_cov, jobs, timeout = parse_args(argv)
     if use_cov and importlib.util.find_spec("coverage") is None:

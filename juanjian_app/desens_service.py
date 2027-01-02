@@ -18,7 +18,7 @@ def opts_fingerprint(opts: Any) -> str:
     """脱敏选项指纹：异步预览校验「结果对应的是哪份选项」。"""
     try:
         raw = json.dumps(opts, ensure_ascii=False, sort_keys=True, default=str)
-    except Exception:  # 兜底：异常降级，继续后续流程
+    except (TypeError, ValueError):  # 兜底：异常降级，继续后续流程
         raw = repr(opts)
     return hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest()[:16]
 

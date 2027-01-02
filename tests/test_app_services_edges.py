@@ -148,7 +148,7 @@ class SingleInstanceEdgeTests(unittest.TestCase):
         single_instance._HANDLE = 4321
         self.assertEqual(single_instance.handle(), 4321)
         fake_windll = SimpleNamespace(kernel32=SimpleNamespace(
-            CloseHandle=mock.Mock(side_effect=RuntimeError("x"))))
+            CloseHandle=mock.Mock(side_effect=OSError("x"))))
         with mock.patch("ctypes.windll", fake_windll):
             single_instance.release()
         self.assertIsNone(single_instance.handle())

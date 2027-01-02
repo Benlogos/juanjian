@@ -112,7 +112,7 @@ def ocr_available() -> Tuple[bool, str]:
     try:
         import mineru.model.ocr.pp_ocr_v6_onnx  # noqa: F401
         from mineru.model.ocr.resources import PPOCRV6_DICT_PATH  # noqa: F401
-    except Exception as exc:  # pragma: no cover - 环境差异
+    except ImportError as exc:  # pragma: no cover - 环境差异
         return False, "mineru OCR 不可导入：%r" % (exc,)
     det, rec = _model_paths()
     if not (os.path.isfile(det) and os.path.isfile(rec)):
@@ -1413,7 +1413,7 @@ def redact_scan(src: str, out_pdf: Optional[str] = None, opts: Optional[Dict[str
         try:
             import mineru_core as _core
             base_dir = _core.output_dir_for(src)
-        except Exception:  # 兜底：异常降级，继续后续流程
+        except (ImportError, AttributeError):  # 兜底：异常降级，继续后续流程
             base_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
             os.makedirs(base_dir, exist_ok=True)
         out_pdf = os.path.join(base_dir, stem + suffix)

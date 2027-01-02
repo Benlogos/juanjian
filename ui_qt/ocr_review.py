@@ -485,7 +485,7 @@ class OcrReviewWindow(ToolWindowBase):
             if 0.4 <= zoom <= 2.0:
                 out["zoom"] = zoom
             return out
-        except Exception:  # 兜底：失败时走默认分支（返回/继续）
+        except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
             return {}
 
     def _save_view_state(self) -> None:
@@ -498,7 +498,7 @@ class OcrReviewWindow(ToolWindowBase):
                 "zoom": round(float(getattr(self, "zoom", 0.8)), 2),
             }, ensure_ascii=False, indent=2)
             fsutil.atomic_write_text(path, payload, encoding="utf-8", newline="")
-        except Exception:  # 兜底：界面状态落盘失败不影响校阅
+        except (OSError, TypeError, ValueError):  # 兜底：界面状态落盘失败不影响校阅
             pass
 
     # ------------------------------------------------------------ 质量线索（低置信 / 双读不一致，只提示不改字）
@@ -649,7 +649,7 @@ class OcrReviewWindow(ToolWindowBase):
                 if p in self.controller.document.pages and p not in pages:
                     pages.append(p)
             self.bookmarks = sorted(pages)
-        except Exception:  # 兜底：异常降级，继续后续流程
+        except (OSError, ValueError):  # 兜底：异常降级，继续后续流程
             self.bookmarks = []
 
     def _save_bookmarks(self) -> None:
@@ -661,7 +661,7 @@ class OcrReviewWindow(ToolWindowBase):
                 "pages": sorted(self.bookmarks),
             }, ensure_ascii=False, indent=2)
             fsutil.atomic_write_text(path, payload, encoding="utf-8", newline="")
-        except Exception:  # 兜底：书签落盘失败不影响阅读
+        except (OSError, TypeError, ValueError):  # 兜底：书签落盘失败不影响阅读
             pass
 
     def toggle_bookmark_page(self) -> None:
@@ -1762,7 +1762,7 @@ class OcrReviewWindow(ToolWindowBase):
                 else:
                     from mineru_core import open_path
                     open_path(folder)
-            except Exception:  # 兜底：打开文件所在目录失败（仅提示路径）
+            except (OSError, ImportError):  # 兜底：打开文件所在目录失败（仅提示路径）
                 pass
 
     # ------------------------------------------------------------ 后台事件轮询（质量线索）

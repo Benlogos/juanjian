@@ -76,11 +76,11 @@ class QuickFindWindowShellMixin:
                 self.state["compare_follow"] = bool(c.follow_cb.isChecked())
                 self.state["compare_topmost"] = bool(c.topmost_cb.isChecked())
                 self.state["compare_zoom"] = round(float(c._zoom), 3)
-            except Exception:  # 兜底：保存/写入失败不阻断主流程
+            except (RuntimeError, AttributeError):  # 兜底：保存/写入失败不阻断主流程
                 pass
         try:
             secure_store.write_json(self.state_path, self.state, indent=1)
-        except Exception:  # 兜底：保存/写入失败不阻断主流程
+        except (OSError, TypeError, ValueError):  # 兜底：保存/写入失败不阻断主流程
             pass
 
     def _schedule_save_state(self, delay_ms: int = 250) -> None:
@@ -93,7 +93,7 @@ class QuickFindWindowShellMixin:
             self._save_state_timer = timer
         try:
             timer.start(int(delay_ms))
-        except Exception:  # 兜底：保存/写入失败不阻断主流程
+        except (TypeError, ValueError):  # 兜底：保存/写入失败不阻断主流程
             self._save_state()
 
     # ------------------------------------------------------------ 构建
@@ -249,7 +249,7 @@ class QuickFindWindowShellMixin:
                 # 变成「没被显式隐藏」的顶层小窗弹出来
                 try:
                     w.hide()
-                except Exception:  # 兜底：刷新/绘制失败不阻断响应
+                except (RuntimeError, AttributeError):  # 兜底：刷新/绘制失败不阻断响应
                     pass
                 w.setParent(None)
                 w.deleteLater()
@@ -549,7 +549,7 @@ class QuickFindWindowShellMixin:
                 self.main_splitter.setSizes(sizes)
             finally:
                 self._main_split_adjusting = False
-        except Exception:  # 兜底：异常降级，继续后续流程
+        except (AttributeError, RuntimeError, TypeError, ValueError):  # 兜底：异常降级，继续后续流程
             self._main_split_adjusting = False
 
     def _on_main_splitter_moved(self, *_a) -> None:
@@ -565,7 +565,7 @@ class QuickFindWindowShellMixin:
                 self._main_split = ratios
                 self.state["main_split"] = [round(r, 4) for r in ratios]
                 self._schedule_save_state()
-        except Exception:  # 兜底：非关键失败忽略
+        except (AttributeError, RuntimeError, TypeError, ValueError):  # 兜底：非关键失败忽略
             pass
 
     def set_main_split(self, values: Any, save: bool = True) -> Tuple[float, float, float]:
@@ -698,21 +698,21 @@ class QuickFindWindowShellMixin:
             try:
                 self.state["compare_split"] = round(
                     self.compare._clamp_split(self.compare._split_ratio), 4)
-            except Exception:  # 兜底：关闭/清理失败不阻断主流程
+            except (AttributeError, TypeError, ValueError):  # 兜底：关闭/清理失败不阻断主流程
                 pass
         self._save_state()
         if self.compare_alive():
             try:
                 self.compare._handle_close()
                 self.compare.close()
-            except Exception:  # 兜底：关闭/清理失败不阻断主流程
+            except (RuntimeError, AttributeError):  # 兜底：关闭/清理失败不阻断主流程
                 pass
         self.compare = None
         self._close_con()
         if self.page_cache is not None:
             try:
                 self.page_cache.close()
-            except Exception:  # 兜底：关闭/清理失败不阻断主流程
+            except (OSError, RuntimeError, AttributeError):  # 兜底：关闭/清理失败不阻断主流程
                 pass
             self.page_cache = None
         self._cleanup()

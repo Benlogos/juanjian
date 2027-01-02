@@ -43,7 +43,7 @@ def run_probe(png_path: str = "") -> dict:
         scr = app.primaryScreen()
         info["screen_dpr"] = round(float(scr.devicePixelRatio()), 3)
         info["screen_logical_dpi"] = round(float(scr.logicalDotsPerInch()), 1)
-    except Exception:  # 兜底：异常降级，继续后续流程
+    except (AttributeError, TypeError, ValueError):  # 兜底：异常降级，继续后续流程
         info["screen_dpr"] = 0
         info["screen_logical_dpi"] = 0
     info["msyh_ttc_exists"] = os.path.isfile(r"C:\Windows\Fonts\msyh.ttc")
@@ -104,7 +104,7 @@ def run_probe(png_path: str = "") -> dict:
     try:
         from PySide6 import QtWebEngineWidgets  # noqa: F401
         info["webengine_absent"] = False
-    except Exception:  # 兜底：异常降级，继续后续流程
+    except ImportError:  # 兜底：异常降级，继续后续流程
         info["webengine_absent"] = True
 
     if png_path:
@@ -118,7 +118,7 @@ def run_probe(png_path: str = "") -> dict:
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="PySide6 / Qt 最小探针")
     ap.add_argument("--png", default="", help="把探针渲染图保存到该路径")

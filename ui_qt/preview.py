@@ -50,7 +50,7 @@ def preview_summary(res: Any) -> Dict[str, Any]:
         try:
             import desensitize_core as _core
             gaps = _core.scope_gaps(res)
-        except Exception:  # 兜底：异常降级，继续后续流程
+        except (ImportError, AttributeError):  # 兜底：异常降级，继续后续流程
             gaps = []
         if leaks or residual_hard:
             selfcheck = "fail"

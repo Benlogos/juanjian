@@ -637,7 +637,7 @@ class MainWindowShellMixin:
                 core.open_path(d)
                 self._write_status("已打开日志目录：" + d)
                 return
-        except Exception as exc:
+        except OSError as exc:
             self._write_status("打不开日志目录：%r" % (exc,))
             return
         self._write_status("没有可打开的日志目录")
@@ -922,7 +922,7 @@ class MainWindowShellMixin:
                 core.open_path(d)
                 self._write_status("已打开输出目录：" + d)
                 return
-        except Exception as exc:
+        except OSError as exc:
             self._write_status("打不开输出目录：%r" % (exc,))
             return
         self._write_status("还没有可打开的输出目录")

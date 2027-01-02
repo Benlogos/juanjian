@@ -657,7 +657,7 @@ def redact_pdf(src, out_pdf=None, opts=None, scale=2.0, style="black",
         try:
             import mineru_core as _core
             base_dir = _core.output_dir_for(src)
-        except Exception:  # 兜底：异常降级，继续后续流程
+        except (ImportError, AttributeError, OSError):  # 兜底：异常降级，继续后续流程
             base_dir = _OUT_DIR
             os.makedirs(base_dir, exist_ok=True)
         out_pdf = os.path.join(base_dir, stem + suffix)

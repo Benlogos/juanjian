@@ -66,7 +66,7 @@ _MODEL_DIR = os.path.join(
 for _stream in (sys.stdout, sys.stderr, sys.stdin):
     try:
         _stream.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
 
 
@@ -132,7 +132,7 @@ def _read_progress(prog):
         if raw is None:
             return None
         data = json.loads(raw)
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
         return None
     return data if isinstance(data, dict) else None
 
@@ -264,7 +264,7 @@ def main():
         pass
     try:
         from detars_pii import Detector
-    except Exception as exc:  # 兜底：异常降级，继续后续流程
+    except ImportError as exc:  # 兜底：异常降级，继续后续流程
         emit({"t": "err",
               "msg": "加载 detars_pii 失败（是不是用了错误的解释器？需要 pii-env）：%r"
                      % (exc,)})

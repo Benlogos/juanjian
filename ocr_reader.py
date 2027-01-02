@@ -169,7 +169,7 @@ class _TableParser(HTMLParser):
         try:
             n = int(str(value).strip())
             return n if n > 1 else 1
-        except Exception:  # 兜底：失败时走默认分支（返回/继续）
+        except (ValueError, TypeError):  # 兜底：失败时走默认分支（返回/继续）
             return 1
 
     def _close_cell(self, st: Dict[str, Any], pos: int) -> None:
@@ -323,7 +323,7 @@ def quality_hints_for_page(elements, ocr_lines, low_score: float = 0.82,
             continue
         try:
             sc = float(score)
-        except Exception:  # 兜底：异常降级，继续后续流程
+        except (ValueError, TypeError):  # 兜底：异常降级，继续后续流程
             sc = 0.0
         lines.append((tn, sc))
     hints: Dict[str, Dict[str, Any]] = {}

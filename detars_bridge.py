@@ -386,7 +386,7 @@ def load(path):
         if text is None:
             return None
         return json.loads(text)
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
         return None
 
 
@@ -454,7 +454,7 @@ def ascii_safe_path(p, *, is_dir=False):
         n = ctypes.windll.kernel32.GetShortPathNameW(p, buf, 1024)
         if n and buf.value and _is_ascii(buf.value):
             return buf.value
-    except Exception:  # 兜底：非关键失败忽略
+    except (ImportError, OSError, AttributeError):  # 兜底：非关键失败忽略
         pass
     # 8.3 短路径拿不到（卷禁用了 8dot3）→ 复制一份模型到纯 ASCII 目录
     try:
@@ -475,7 +475,7 @@ def ascii_safe_path(p, *, is_dir=False):
         if not os.path.isfile(d) or os.path.getsize(d) != os.path.getsize(src):
             shutil.copy2(src, d)
         return d
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (ImportError, OSError):  # 兜底：失败时走默认分支（返回/继续）
         return p
 
 
@@ -609,7 +609,7 @@ def provider_plan(device="auto", ort_module=None) -> dict:
         ort = ort_module
         if ort is None:
             import onnxruntime as ort
-    except Exception as exc:  # 兜底：异常降级，继续后续流程
+    except ImportError as exc:  # 兜底：异常降级，继续后续流程
         plan["reason"] = "未找到 onnxruntime（%r）" % (exc,)
         return plan
     try:
@@ -653,7 +653,7 @@ def configure_device(device="auto", ort_module=None, log=None):
         ort = ort_module
         if ort is None:
             import onnxruntime as ort
-    except Exception as exc:
+    except ImportError as exc:
         _log("未找到 onnxruntime（%r），改用 CPU" % (exc,))
         return "cpu"
     try:
@@ -701,7 +701,7 @@ def env_status():
         if miss:
             return False, "模型权重不完整（缺 %d/%d：%s），请重新下载" % (
                 len(miss), len(_FILES), ", ".join(miss[:3]))
-    except Exception:  # 兜底：异常降级，继续后续流程
+    except (ImportError, OSError):  # 兜底：异常降级，继续后续流程
         if not os.path.isfile(os.path.join(model, "encoder.onnx.data")):
             return False, "模型权重不完整（%s），请重新下载" % model
     return True, "就绪"

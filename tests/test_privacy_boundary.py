@@ -77,7 +77,7 @@ class OcrEventsProtectionTests(unittest.TestCase):
                 self.assertIn("block_decision", text)
                 # 事件日志写失败不影响已经完成的决策（decide/save 成功）
                 with patch.object(secure_store, "append_text",
-                                  side_effect=RuntimeError("disk full")):
+                                  side_effect=OSError("disk full")):
                     controller.decide(first, "accepted")
                 self.assertEqual(controller.decisions[first]["status"], "accepted")
                 self.assertTrue(os.path.isfile(store))

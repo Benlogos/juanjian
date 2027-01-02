@@ -50,7 +50,7 @@ def _log_boot_error(text: str) -> None:
         with open(os.path.join(folder, "boot_error.log"), "a", encoding="utf-8") as handle:
             handle.write("[%s] %s\n" % (
                 datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), text))
-    except Exception:  # 兜底：非关键失败忽略
+    except OSError:  # 兜底：非关键失败忽略
         pass
 
 
@@ -71,7 +71,7 @@ def _show_boot_failure(message: str) -> None:
                 "卷见界面启动失败：\n%s\n\n请重新安装依赖或查看日志后重试。\n"
                 "（旧 Tk 界面已退役，不再自动回退）" % str(message)[:1200],
                 "卷见启动失败", 0x10)
-        except Exception:  # 兜底：非关键失败忽略
+        except (ImportError, OSError, AttributeError):  # 兜底：非关键失败忽略
             pass
 
 

@@ -142,7 +142,7 @@ def save_rules(items: Iterable[Any], path: Optional[str] = None) -> bool:
             return bool(secure_store.write_text(target, text, encrypt=True))
         fsutil.atomic_write_text(target, text, encoding="utf-8", newline="")
         return True
-    except Exception:  # 兜底：保存/写入失败不阻断主流程
+    except OSError:  # 兜底：保存/写入失败不阻断主流程
         return False
 
 
@@ -211,7 +211,7 @@ def extract_entity_rows(text: str, *, desens_module: Any = None,
     if desens_module is None:
         try:
             import desensitize_core as desens_module  # type: ignore[no-redef]
-        except Exception:  # 兜底：失败时走默认分支（返回/继续）
+        except ImportError:  # 兜底：失败时走默认分支（返回/继续）
             return []
     try:
         ents = desens_module.extract_entities(

@@ -296,7 +296,7 @@ def main(argv=None):
     try:
         if not sys.stdout.isatty():
             sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="卷见 · 多案件身份级评测（合成基线）")
     ap.add_argument("--cases", default="", help="JSON 案件集（缺省用内置合成案例）")

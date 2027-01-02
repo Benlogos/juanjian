@@ -738,7 +738,7 @@ class ToolWindowAndLifecycleTests(unittest.TestCase):
             self.assertFalse(lifecycle.request_graceful_tool_close(
                 P(wait_err=RuntimeError("timeout")), timeout=1.0))
         # taskkill 自身抛错 → False
-        with mock.patch.object(lifecycle.subprocess, "run", side_effect=RuntimeError("no")):
+        with mock.patch.object(lifecycle.subprocess, "run", side_effect=OSError("no")):
             self.assertFalse(lifecycle.request_graceful_tool_close(P(), timeout=1.0))
         # 非 Windows：terminate + wait；terminate 抛错 → False
         with mock.patch.object(lifecycle.os, "name", "posix"):
@@ -746,7 +746,7 @@ class ToolWindowAndLifecycleTests(unittest.TestCase):
             self.assertTrue(lifecycle.request_graceful_tool_close(p, timeout=1.0))
             self.assertTrue(p.terminated)
             self.assertFalse(lifecycle.request_graceful_tool_close(
-                P(term_err=RuntimeError("term")), timeout=1.0))
+                P(term_err=OSError("term")), timeout=1.0))
 
     def test_cleanup_edge_paths(self):
         class BadEvt:

@@ -47,7 +47,7 @@ class InfoBar(QtWidgets.QFrame):
             self._dot.setStyleSheet(
                 "QLabel{background:%s;color:%s;border-radius:9px;font-size:11px;font-weight:700;}"
                 % (color, t["ON_ACCENT"]))
-        except Exception:  # 兜底：刷新/绘制失败不阻断响应
+        except (RuntimeError, AttributeError):  # 兜底：刷新/绘制失败不阻断响应
             pass
 
     def changeEvent(self, event) -> None:
@@ -92,7 +92,7 @@ class EmptyState(QtWidgets.QWidget):
     def _refresh_icon(self) -> None:
         try:
             self._icon.setPixmap(icons.pixmap("file-text", theme.active_tokens()["MUTED"], 36, dpr=2.0))
-        except Exception:  # 兜底：刷新/绘制失败不阻断响应
+        except (RuntimeError, AttributeError):  # 兜底：刷新/绘制失败不阻断响应
             pass
 
     def changeEvent(self, event) -> None:

@@ -203,7 +203,7 @@ class MainWindowShellEdgeTests(unittest.TestCase):
         self.assertTrue(op.called)
         self.assertIn("已打开日志目录", win.status.left.text())
         with mock.patch.object(Sh.core, "LOG_DIR", d), \
-                mock.patch.object(Sh.core, "open_path", side_effect=RuntimeError("denied")):
+                mock.patch.object(Sh.core, "open_path", side_effect=OSError("denied")):
             win._open_log_dir()
         self.assertIn("打不开日志目录", win.status.left.text())
         # _clear_log
@@ -355,7 +355,7 @@ class MainWindowShellEdgeTests(unittest.TestCase):
         # custom_output_dir 抛错 → 回退 OUTPUT_DIR；打不开
         with mock.patch.object(Sh.core, "custom_output_dir", side_effect=RuntimeError("x")), \
                 mock.patch.object(Sh.core, "OUTPUT_DIR", out_dir), \
-                mock.patch.object(Sh.core, "open_path", side_effect=RuntimeError("denied")):
+                mock.patch.object(Sh.core, "open_path", side_effect=OSError("denied")):
             win._open_output_dir()
         self.assertIn("打不开输出目录", win.status.left.text())
         # 都为空 → 提示

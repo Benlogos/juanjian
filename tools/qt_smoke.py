@@ -303,7 +303,7 @@ def _run_case(name: str, platform: str, out_dir: str) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     rec = _Rec(name)
     base = os.path.abspath(out_dir or _default_base())
@@ -320,7 +320,7 @@ def _run_case(name: str, platform: str, out_dir: str) -> int:
         from PySide6 import QtCore
         from ui_qt import app as qt_app
         app = qt_app.create_application([sys.argv[0]], enable_exception_hook=False)
-    except Exception as exc:  # 兜底：异常降级，继续后续流程
+    except ImportError as exc:  # 兜底：异常降级，继续后续流程
         rec.check("Qt 环境可用（PySide6 + QApplication）", False, repr(exc))
         return rec.summary()
     rec.check("Qt 平台插件：%s" % os.environ.get("QT_QPA_PLATFORM"), True)
@@ -331,7 +331,7 @@ def _run_case(name: str, platform: str, out_dir: str) -> int:
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="卷见 Qt 自动冒烟（离屏）")
     ap.add_argument("--case", default="all", choices=("all",) + CASES)

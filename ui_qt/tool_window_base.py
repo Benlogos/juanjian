@@ -84,7 +84,7 @@ class BusyDialog(QtWidgets.QDialog):
         self.closed = True
         try:
             self._timer.stop()
-        except Exception:  # 兜底：关闭时停轮询定时器失败不影响关闭
+        except (RuntimeError, AttributeError):  # 兜底：关闭时停轮询定时器失败不影响关闭
             pass
         super().closeEvent(event)
 
@@ -99,7 +99,7 @@ def get_clipboard() -> Optional[QtWidgets.QClipboard]:
         try:
             clip = app.clipboard()
             app._jj_clipboard = clip  # type: ignore[attr-defined]
-        except Exception:  # 兜底：取系统剪贴板失败 → 当作不可用
+        except (RuntimeError, AttributeError):  # 兜底：取系统剪贴板失败 → 当作不可用
             return None
     return clip
 
@@ -133,7 +133,7 @@ class ToolWindowBase(QtWidgets.QMainWindow):
         if timer is not None:
             try:
                 timer.stop()
-            except Exception:  # 兜底：销毁时停轮询定时器失败不影响退出
+            except (RuntimeError, AttributeError):  # 兜底：销毁时停轮询定时器失败不影响退出
                 pass
 
     def _poll_events(self) -> None:
@@ -141,7 +141,7 @@ class ToolWindowBase(QtWidgets.QMainWindow):
             return
         try:
             self._on_poll()
-        except Exception:  # 兜底：轮询回调异常不打断事件循环
+        except (RuntimeError, AttributeError):  # 兜底：轮询回调异常不打断事件循环
             pass
 
     def _on_poll(self) -> None:
@@ -158,12 +158,12 @@ class ToolWindowBase(QtWidgets.QMainWindow):
             try:
                 dlg.allow_close()
                 dlg.close()
-            except Exception:  # 兜底：关闭等待对话框失败（即将销毁）
+            except (RuntimeError, AttributeError):  # 兜底：关闭等待对话框失败（即将销毁）
                 pass
             self.wait_dialog = None
         try:
             self.setCursor(QtCore.Qt.ArrowCursor)
-        except Exception:  # 兜底：恢复鼠标指针失败
+        except (RuntimeError, AttributeError):  # 兜底：恢复鼠标指针失败
             pass
         self._on_cleanup()
 
@@ -176,7 +176,7 @@ class ToolWindowBase(QtWidgets.QMainWindow):
         if label is not None:
             try:
                 label.setText(str(text or ""))
-            except Exception:  # 兜底：更新状态栏文字失败（控件可能已销毁）
+            except (RuntimeError, AttributeError):  # 兜底：更新状态栏文字失败（控件可能已销毁）
                 pass
 
     def _clipboard_instance(self) -> Optional[QtWidgets.QClipboard]:
@@ -188,7 +188,7 @@ class ToolWindowBase(QtWidgets.QMainWindow):
             if clip is None:
                 return
             clip.setText(str(text or ""))
-        except Exception:  # 兜底：写系统剪贴板失败
+        except (RuntimeError, AttributeError):  # 兜底：写系统剪贴板失败
             return
         if note:
             self._set_status(note)
@@ -198,13 +198,13 @@ class ToolWindowBase(QtWidgets.QMainWindow):
         for control in getattr(self, "_busy_controls", []) or []:
             try:
                 control.setEnabled(not busy)
-            except Exception:  # 兜底：切换忙碌态控件 enabled 失败（控件已销毁）
+            except (RuntimeError, AttributeError):  # 兜底：切换忙碌态控件 enabled 失败（控件已销毁）
                 pass
         table = getattr(self, "table", None)
         if table is not None:
             try:
                 table.setEnabled(not busy)
-            except Exception:  # 兜底：切换表格 enabled 失败（控件已销毁）
+            except (RuntimeError, AttributeError):  # 兜底：切换表格 enabled 失败（控件已销毁）
                 pass
 
     def _on_busy_changed(self, busy: bool) -> None:
@@ -227,12 +227,12 @@ class ToolWindowBase(QtWidgets.QMainWindow):
             try:
                 self.wait_dialog.allow_close()
                 self.wait_dialog.close()
-            except Exception:  # 兜底：关闭忙碌等待对话框失败（即将销毁）
+            except (RuntimeError, AttributeError):  # 兜底：关闭忙碌等待对话框失败（即将销毁）
                 pass
             self.wait_dialog = None
         try:
             self.setCursor(QtCore.Qt.WaitCursor if self.busy else QtCore.Qt.ArrowCursor)
-        except Exception:  # 兜底：设置忙碌鼠标指针失败
+        except (RuntimeError, AttributeError):  # 兜底：设置忙碌鼠标指针失败
             pass
         self._on_busy_changed(self.busy)
 
@@ -246,7 +246,7 @@ class ToolWindowBase(QtWidgets.QMainWindow):
             self._theme_refreshing = True
             try:
                 self._on_theme_changed()
-            except Exception:  # 兜底：主题刷新回调失败不向外冒
+            except (RuntimeError, AttributeError):  # 兜底：主题刷新回调失败不向外冒
                 pass
             finally:
                 self._theme_refreshing = False

@@ -95,7 +95,7 @@ class ThemeFontAndManagerEdgeTests(_QtBase):
 
     def test_manager_init_read_error_falls_back_to_light(self):
         from ui_qt import theme
-        with mock.patch.object(theme.app_cfg, "read_theme_setting", side_effect=RuntimeError("x")):
+        with mock.patch.object(theme.app_cfg, "read_theme_setting", side_effect=OSError("x")):
             mgr = theme.ThemeManager(None, initial=None)
         self.assertEqual(mgr.theme, "light")
         self.addCleanup(theme.ThemeManager(None, initial="light").apply, "light")
@@ -115,7 +115,7 @@ class ThemeFontAndManagerEdgeTests(_QtBase):
         self.addCleanup(theme.ThemeManager(None, initial="light").apply, "light")
         widget = mock.MagicMock()
         with mock.patch.object(theme.app_cfg, "write_theme_setting",
-                               side_effect=RuntimeError("ro")):
+                               side_effect=OSError("ro")):
             name = mgr.apply("light", save=True, widget=widget)
         self.assertEqual(name, "light")
         self.assertTrue(widget.style.called)

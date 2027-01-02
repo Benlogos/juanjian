@@ -33,7 +33,7 @@ def record_detail_text(rec: Dict[str, Any]) -> str:
         lines.append("明细：")
         try:
             pretty = json.dumps(details, ensure_ascii=False, indent=2, default=str)
-        except Exception:  # 兜底：保存/写入失败不阻断主流程
+        except (TypeError, ValueError):  # 兜底：保存/写入失败不阻断主流程
             pretty = str(details)
         lines.extend(pretty.splitlines())
     return "\n".join(lines)

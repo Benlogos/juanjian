@@ -59,7 +59,7 @@ def request_graceful_tool_close(proc: Any, timeout: float = 6.0) -> bool:
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         else:
             proc.terminate()
-    except Exception:  # 兜底：关闭/清理失败不阻断主流程
+    except (OSError, subprocess.SubprocessError):  # 兜底：关闭/清理失败不阻断主流程
         return False
     try:
         proc.wait(timeout=timeout)

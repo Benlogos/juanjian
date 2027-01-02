@@ -177,7 +177,7 @@ def _hex_rgb(color: str) -> Tuple[int, int, int]:
         s = "".join(c * 2 for c in s)
     try:
         return int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (ValueError, TypeError):  # 兜底：失败时走默认分支（返回/继续）
         return (255, 255, 255)
 
 

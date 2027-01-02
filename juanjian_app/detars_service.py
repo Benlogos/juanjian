@@ -25,7 +25,7 @@ def bridge_module() -> Any:
     try:
         import detars_bridge  # type: ignore
         return detars_bridge
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except ImportError:  # 兜底：失败时走默认分支（返回/继续）
         return None
 
 
@@ -88,7 +88,7 @@ def candidate_info(md_path: str, bridge_obj: Any = None) -> Dict[str, Any]:
                 elif raw:
                     pct = int(raw)          # 旧版纯数字断点（只读兼容）
                 out["progress_pct"] = pct
-        except Exception:  # 兜底：异常降级，继续后续流程
+        except (OSError, ValueError, TypeError):  # 兜底：异常降级，继续后续流程
             out["progress_pct"] = 0
     return out
 
@@ -145,7 +145,7 @@ def parse_event_line(line: str) -> Tuple[str, Any]:
         return "log", raw
     try:
         obj = json.loads(raw)
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except ValueError:  # 兜底：失败时走默认分支（返回/继续）
         return "log", raw
     # raw 以 "{" 开头且 json.loads 成功 ⇒ 必为 JSON 对象（dict），不需要再判类型
     t = obj.get("t")

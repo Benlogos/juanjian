@@ -169,7 +169,7 @@ def _read_settings() -> dict:
         with open(settings_path(), encoding="utf-8") as fh:
             data = json.load(fh)
         return data if isinstance(data, dict) else {}
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
         return {}
 
 
@@ -192,7 +192,7 @@ def set_enabled(flag: bool) -> bool:
             fsutil.atomic_write_text(
                 path, json.dumps(data, ensure_ascii=False, indent=2))
         return True
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -213,7 +213,7 @@ def set_user_keep_encrypted(flag: bool) -> bool:
             fsutil.atomic_write_text(
                 path, json.dumps(data, ensure_ascii=False, indent=2))
         return True
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 

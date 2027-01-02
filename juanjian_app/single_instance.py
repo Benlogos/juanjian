@@ -31,7 +31,7 @@ def acquire(name: str = DEFAULT_MUTEX) -> bool:
             return False
         _HANDLE = int(handle)
         return True
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (ImportError, OSError, AttributeError):  # 兜底：失败时走默认分支（返回/继续）
         return True
 
 
@@ -41,7 +41,7 @@ def release() -> None:
         try:
             import ctypes
             ctypes.windll.kernel32.CloseHandle(_HANDLE)
-        except Exception:  # 兜底：关闭/清理失败不阻断主流程
+        except (ImportError, OSError, AttributeError):  # 兜底：关闭/清理失败不阻断主流程
             pass
     _HANDLE = None
 

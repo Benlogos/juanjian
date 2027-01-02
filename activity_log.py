@@ -61,7 +61,7 @@ def _now() -> str:
 def _clamp(v, lo, hi, default):
     try:
         v = int(v)
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (ValueError, TypeError):  # 兜底：失败时走默认分支（返回/继续）
         return default
     return max(lo, min(hi, v))
 
@@ -81,7 +81,7 @@ def get_policy() -> dict:
                 if data.get("keep_lines") is not None:
                     policy["keep_lines"] = _clamp(
                         data.get("keep_lines"), _MIN_LINES, _MAX_LINES_LIMIT, _KEEP_LINES)
-    except Exception:  # 兜底：非关键失败忽略
+    except (OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     return policy
 
@@ -97,7 +97,7 @@ def set_policy(max_bytes=None, keep_lines=None) -> dict:
         os.makedirs(home_dir(), exist_ok=True)
         fsutil.atomic_write_text(
             settings_path(), json.dumps(cur, ensure_ascii=False, indent=2))
-    except Exception:  # 兜底：非关键失败忽略
+    except OSError:  # 兜底：非关键失败忽略
         pass
     return cur
 
@@ -115,7 +115,7 @@ def _note_error(message: str) -> None:
         os.makedirs(os.path.dirname(logp), exist_ok=True)
         with open(logp, "a", encoding="utf-8") as fh:
             fh.write("%s  %s\n" % (_now(), LAST_ERROR))
-    except Exception:  # 兜底：非关键失败忽略
+    except OSError:  # 兜底：非关键失败忽略
         pass
 
 
@@ -219,11 +219,11 @@ def _read_all():
                 continue
             try:
                 item = json.loads(line)
-            except Exception:  # 兜底：失败时走默认分支（返回/继续）
+            except ValueError:  # 兜底：失败时走默认分支（返回/继续）
                 continue
             if isinstance(item, dict):
                 out.append(item)
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
         return []
     return out
 
@@ -268,7 +268,7 @@ def _write_all(records) -> bool:
     for item in records:
         try:
             lines.append(json.dumps(item, ensure_ascii=False, default=str))
-        except Exception:  # 兜底：保存/写入失败不阻断主流程
+        except (TypeError, ValueError):  # 兜底：保存/写入失败不阻断主流程
             continue
     text = "\n".join(lines) + ("\n" if lines else "")
     try:
@@ -276,7 +276,7 @@ def _write_all(records) -> bool:
         with _LOCK:
             secure_store.write_text(log_path(), text)
         return True
-    except Exception:  # 兜底：保存/写入失败不阻断主流程
+    except OSError:  # 兜底：保存/写入失败不阻断主流程
         return False
 
 

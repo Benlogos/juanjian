@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "note": "P3 未注记 except Exception 的棘轮基线（只降不升）：清理后跑 tools/except_audit.py --write-baseline 下调；新增未注记会被 --check 拦下。",
- "total": 443,
+ "total": 248,
  "unannotated": 0,
  "unannotated_by_file": {}
 }

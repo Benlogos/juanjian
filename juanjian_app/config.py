@@ -37,7 +37,7 @@ def load_gui_config() -> Dict[str, Any]:
         with io.open(gui_config_path(), encoding="utf-8") as fh:
             data = json.load(fh)
         return data if isinstance(data, dict) else {}
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
         return {}
 
 
@@ -47,7 +47,7 @@ def save_gui_config(data: Dict[str, Any]) -> None:
         p = gui_config_path()
         with io.open(p, "w", encoding="utf-8") as fh:
             json.dump(dict(data), fh, ensure_ascii=False, indent=2)
-    except Exception:  # 兜底：保存/写入失败不阻断主流程
+    except (OSError, TypeError, ValueError):  # 兜底：保存/写入失败不阻断主流程
         pass
 
 
@@ -113,7 +113,7 @@ def read_theme_setting(default: str = "light") -> str:
             name = str((data or {}).get("theme") or "").strip().lower()
             if name in THEME_NAMES:
                 return name
-    except Exception:  # 兜底：非关键失败忽略
+    except (OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     return default
 
@@ -131,7 +131,7 @@ def write_theme_setting(name: str) -> str:
                 old = json.load(fh)
             if isinstance(old, dict):
                 data = old
-    except Exception:  # 兜底：保存/写入失败不阻断主流程
+    except (OSError, ValueError):  # 兜底：保存/写入失败不阻断主流程
         data = {}
     data["theme"] = name
     os.makedirs(os.path.dirname(path), exist_ok=True)

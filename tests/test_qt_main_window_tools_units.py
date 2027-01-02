@@ -170,7 +170,7 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         with mock.patch.object(T.core, "OUTPUT_DIR", d):
             self.assertEqual(win._review_initial_dir(), d)
         with mock.patch.object(T.core, "OUTPUT_DIR", d), \
-                mock.patch.object(T.os.path, "isdir", side_effect=RuntimeError("x")):
+                mock.patch.object(T.os.path, "isdir", side_effect=OSError("x")):
             self.assertEqual(win._review_initial_dir(), "")
 
     def test_check_pdf_openable(self):

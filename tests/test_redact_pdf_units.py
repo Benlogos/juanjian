@@ -689,7 +689,7 @@ class RedactEntryTests(unittest.TestCase):
             with patch.object(R, "plan", return_value=(fake_res, plan_pages)), \
                     patch.object(R, "render", side_effect=fake_render), \
                     patch.object(R, "verify", side_effect=fake_verify), \
-                    patch("mineru_core.output_dir_for", side_effect=RuntimeError("boom")), \
+                    patch("mineru_core.output_dir_for", side_effect=OSError("boom")), \
                     patch.object(R, "_OUT_DIR", fallback_dir):
                 out3 = R.redact_pdf(src)
             self.assertTrue(out3["pdf"].startswith(fallback_dir))

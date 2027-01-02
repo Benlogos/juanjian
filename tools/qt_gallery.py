@@ -281,7 +281,7 @@ def run_gallery(theme_name: str = "light", shot_path: str = "",
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="卷见 Qt 组件画廊")
     ap.add_argument("--theme", choices=("light", "dark"), default="light")

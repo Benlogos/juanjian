@@ -33,7 +33,7 @@ def log_error(text: str) -> None:
         with open(p, "a", encoding="utf-8") as fh:
             import time
             fh.write("\n===== %s =====\n%s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), text))
-    except Exception:  # 兜底：非关键失败忽略
+    except (OSError, ImportError):  # 兜底：非关键失败忽略
         pass
 
 

@@ -77,7 +77,7 @@ def verify(kind: str, root: str = ROOT, *, basic: bool = False, hasher=sha256_fi
 def main(argv=None) -> int:
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="模型文件 SHA-256 校验")
     ap.add_argument("--check", choices=("mineru", "detars", "all"), default="all")

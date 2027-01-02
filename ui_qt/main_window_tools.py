@@ -94,7 +94,7 @@ class MainWindowToolsMixin:
             d = core.OUTPUT_DIR
             if d and os.path.isdir(d):
                 return d
-        except Exception:  # 兜底：非关键失败忽略
+        except OSError:  # 兜底：非关键失败忽略
             pass
         return ""
 
@@ -114,7 +114,7 @@ class MainWindowToolsMixin:
         """选完 PDF 先试着打开一下；打不开返回原因（空串 = 正常）。"""
         try:
             import pypdfium2 as pdfium
-        except Exception:  # 兜底：失败时走默认分支（返回/继续）
+        except ImportError:  # 兜底：失败时走默认分支（返回/继续）
             return ""
         try:
             doc = pdfium.PdfDocument(pdf_path)
@@ -260,7 +260,7 @@ class MainWindowToolsMixin:
         if redact_mod is None:
             try:
                 import redact_pdf as redact_mod  # type: ignore[no-redef]
-            except Exception as exc:
+            except ImportError as exc:
                 QtWidgets.QMessageBox.warning(
                     self, "打码不可用",
                     "缺少影像打码模块（redact_pdf.py 或 pypdfium2）。\n\n"
@@ -270,7 +270,7 @@ class MainWindowToolsMixin:
         if scan_mod is None and self._redact_module is None:
             try:
                 import redact_scan as scan_mod  # type: ignore[no-redef]
-            except Exception:  # 兜底：异常降级，继续后续流程
+            except ImportError:  # 兜底：异常降级，继续后续流程
                 scan_mod = None
         if path is None:
             path, _ = QtWidgets.QFileDialog.getOpenFileName(

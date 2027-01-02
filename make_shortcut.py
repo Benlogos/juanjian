@@ -170,7 +170,7 @@ def create_shortcut(spec, runner=subprocess.run):
 def main(argv=None):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
-    except Exception:  # 兜底：非关键失败忽略
+    except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     ap = argparse.ArgumentParser(description="在桌面创建「卷见」快捷方式")
     ap.add_argument("--root", default=None, help="安装根目录（默认本文件所在目录）")

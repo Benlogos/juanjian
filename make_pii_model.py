@@ -31,7 +31,7 @@ def _load_hashes():
             data = json.load(fh)
         files = data.get("files") if isinstance(data, dict) else None
         return files if isinstance(files, dict) and files else {}
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
         return {}
 
 
@@ -80,7 +80,7 @@ def _reachable(url, timeout=8):
         req = urllib.request.Request(url, method="HEAD")
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return 200 <= r.status < 400
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (ImportError, OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -121,7 +121,7 @@ def main():
 
     try:
         from detars_pii import MODEL_REPO, MODEL_REVISION, _FILES
-    except Exception as exc:
+    except ImportError as exc:
         print("[make_pii_model] 没找到 detars_pii 包：%r" % (exc,))
         print("请先用 pii-env 的解释器跑：pip install -r requirements-pii.txt")
         return 1

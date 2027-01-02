@@ -126,7 +126,7 @@ class QuickFindWindowSearchMixin:
         try:
             res = qf.search(self.con, q, limit=RESULTS_LIMIT, doc_ids=self._selected_doc_ids(),
                             kinds=kinds, sort=sort, page_min=page_min, page_max=page_max)
-        except Exception as exc:  # 兜底：异常降级，继续后续流程
+        except (qf.sqlite3.Error, OSError, ValueError, RuntimeError) as exc:  # 兜底：异常降级，继续后续流程
             self.hits = []
             self._clear_results_list()
             self._clear_selection_display()
@@ -182,7 +182,7 @@ class QuickFindWindowSearchMixin:
             nhits, probe = qf.near_hits(self.con, query, limit=3,
                                         doc_ids=self._selected_doc_ids(), kinds=kinds,
                                         page_min=page_min, page_max=page_max)
-        except Exception:  # 兜底：异常降级，继续后续流程
+        except (qf.sqlite3.Error, OSError, ValueError, RuntimeError):  # 兜底：异常降级，继续后续流程
             nhits, probe = [], ""
         return (probe, nhits) if probe and nhits else (None, [])
 
@@ -411,7 +411,7 @@ class QuickFindWindowSearchMixin:
         if item is not None:
             try:
                 item["frame"].setFocus()
-            except Exception:  # 兜底：非关键失败忽略
+            except (RuntimeError, AttributeError, KeyError, TypeError):  # 兜底：非关键失败忽略
                 pass
 
     def _on_result_key(self, key: int) -> None:
@@ -438,5 +438,5 @@ class QuickFindWindowSearchMixin:
                 try:
                     item["frame"].setFocus()
                     self.results_scroll.ensureWidgetVisible(item["frame"])
-                except Exception:  # 兜底：非关键失败忽略
+                except (RuntimeError, AttributeError, KeyError, TypeError):  # 兜底：非关键失败忽略
                     pass

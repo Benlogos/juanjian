@@ -47,7 +47,7 @@ class TrialRecorder:
             # 事件与快照含候选原文/写法：走 secure_store（默认 DPAPI 密文）
             secure_store.append_jsonl(
                 self.events_path, json.dumps(row, ensure_ascii=False, default=str))
-        except Exception as exc:  # 兜底：保存/写入失败不阻断主流程
+        except (OSError, TypeError, ValueError) as exc:  # 兜底：保存/写入失败不阻断主流程
             self._note_error(exc)
 
     def snapshot(self, name: str, data: Any) -> str:

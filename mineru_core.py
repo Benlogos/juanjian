@@ -104,7 +104,7 @@ def ensure_home_config():
         with open(cfg, "w", encoding="utf-8") as f:
             f.write(t)
         return True
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except OSError:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -555,7 +555,7 @@ def _tail_lines(path, n=6):
         with open(path, encoding="utf-8", errors="replace") as f:
             lines = [x.rstrip() for x in f if x.strip()]
         return [x[:300] for x in lines[-n:]]
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except OSError:  # 兜底：失败时走默认分支（返回/继续）
         return []
 
 
@@ -740,7 +740,7 @@ def custom_output_dir():
     try:
         with open(_OUT_FILE, encoding="utf-8") as f:
             return f.read().strip()
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except OSError:  # 兜底：失败时走默认分支（返回/继续）
         return ""
 
 
@@ -755,7 +755,7 @@ def set_custom_output_dir(path):
         with open(_OUT_FILE, "w", encoding="utf-8") as f:
             f.write(p)
         return True
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except OSError:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 
@@ -821,7 +821,7 @@ def open_path(path):
             return False
         os.startfile(path)
         return True
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except OSError:  # 兜底：失败时走默认分支（返回/继续）
         return False
 
 

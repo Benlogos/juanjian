@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, List, Optional
 def format_elapsed(sec: Any) -> str:
     try:
         sec = int(round(float(sec)))
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except (ValueError, TypeError):  # 兜底：失败时走默认分支（返回/继续）
         return "?"
     if sec < 60:
         return "%d 秒" % sec

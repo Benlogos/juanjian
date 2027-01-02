@@ -357,7 +357,7 @@ class PdfPageRendererTests(unittest.TestCase):
             bad_pc.DEFAULT_DAYS = 7
 
             def _boom(*a, **k):
-                raise RuntimeError("x")
+                raise OSError("x")
 
             bad_pc.clean = _boom
             with patch.dict(sys.modules, {"page_cache": bad_pc}):

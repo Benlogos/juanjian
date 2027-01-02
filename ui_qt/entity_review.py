@@ -1335,7 +1335,7 @@ class EntityReviewWindow(ToolWindowBase):
             else:
                 from mineru_core import open_path
                 open_path(path)
-        except Exception:  # 兜底：非关键失败忽略
+        except (OSError, ImportError):  # 兜底：非关键失败忽略
             pass
 
     # ------------------------------------------------------------ 后台事件轮询
