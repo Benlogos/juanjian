@@ -44,11 +44,30 @@
   `redact_scan.py: 95` / `review_controller.py: 90`（门禁 36 → 38 项）。
 - 验证：Ruff / `static_checks` / `coverage_gate --show` 全通过；并行走 `--leak-threshold 200` 通过。
 
+## 2b. 覆盖率尾数第二批：`ui_qt/entity_review.py`
+
+新增 `tests/test_qt_entity_review_units.py`（25 tests，合成演示数据 + 弹窗全部打桩）：
+- 早期守卫（裸对象调用 `_refresh_decision_buttons/_apply_filters`）、详情无样本/偏移回退/无匹配链接、
+  裁剪前后缀展示、证件证据为空提示、出现级菜单（建议项/已建独立主体）与 `occ:` 链接点击；
+- 出现级改派成功/同组文案/忙碌守卫/异常降级、独立主体新建/分配/清除各分支；
+- 候选右键菜单（无选择/正常/其他近似名称子菜单动作触发）、列表右键菜单（忙碌/无效/越界/正常）；
+- 批量保留（忙碌/证件核对跳过/候选消失/单条异常）；
+- 打开卷宗、载入/保存/恢复映射的忙碌、二次确认取消、空选择、取消选择、标签异常、worker 异常；
+- `_ask_trim_dialog` 本体与裁剪只保存/合并/异常降级；预览旧窗关闭与信号连接异常兜底；
+  导出守卫/取消/目录为空/worker 异常/预检阻断强制导出异常；`_open_dir` 三分支；
+- 操作记录（无变化提前返回、取消裁剪防御分支、写盘异常吞掉）；身份核对/合并/自定义名/拆分守卫与取消；
+- `closeEvent` 忙碌/未保存/确认三分支、`_on_cleanup` 录制器异常；`build_controller` 映射/试验目录；
+  `run_app`/`main` 入口（打桩应用与主窗）。
+
+结果：`ui_qt/entity_review.py` **83% → 99%**（仅剩 `if __name__ == "__main__"` 1 行）；
+整体 **93.49% → 94.39%**；全量 93 模块绿灯（50.5s，widget max 158/625）；
+棘轮 overall **93 → 94**，新增模块阈值 `ui_qt/entity_review.py: 98`（门禁 38 → 39 项）。
+
 ## 3. 下一步（§3 剩余）
 
-1. 覆盖率尾数第二批：`ui_qt/entity_review`（197 miss）/ `ui_qt/ocr_review`（163）/
-   `redact_scan` 收尾 4 行可不管；`desens_scan`（67）/ `ui_qt/preview`（67）/
-   `ui_qt/dialogs`（84）/ `ui_qt/pdf_redact_dialog`（68）/ `entity_resolution`（48，93%）/
-   `quickfind_window_shell`（50）/ `desens_extract`（28）/ `review_export`（19）。
+1. 覆盖率尾数第三批：`ui_qt/ocr_review`（163 miss）/ `ui_qt/dialogs`（84）/
+   `ui_qt/pdf_redact_dialog`（68）/ `ui_qt/preview`（67）/ `desens_scan`（67）/
+   `entity_resolution`（48，93%）/ `quickfind_window_shell`（50）/
+   `quickfind_window_reading`（43）/ `review_controller` 已 100。
 2. CI 观察：新 run 确认 test job 去掉探针步后耗时（预计再省 ~100s）。
 3. P3-5 关键路径失败可见；P4 `perf_bench`；P5 合规演练；未发版（离线包仍 v0.12.0 基线）。
