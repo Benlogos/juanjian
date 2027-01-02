@@ -679,6 +679,88 @@ class QuickFindLibraryEdgeTests(unittest.TestCase):
         win._worker = None
         win.wait_jobs(timeout=0.1)
 
+    def test_tail_branches_sync_combo_stale_plan_cancel_and_clear(self):
+        import ui_qt.quickfind_window_library as L
+        win = self.win
+        # _sync_root_combo：roots 全是空名 → addItems 后 currentText 为空 → 选中 0
+        win.state["recent_roots"] = ["", ""]
+        win._sync_root_combo(None)
+        self.assertEqual(win.root_combo.count(), 2)
+        # open_library：page_cache.clean 抛错被吞
+        with mock.patch.object(L.page_cache, "clean", side_effect=RuntimeError("x")):
+            win.open_library(self.tmp)
+        # _stale_index_plan：无 pdf 的 doc skip / resolve_source_md 抛错回退 / open 抛 OSError skip
+        win.lib = self._fake_lib(self.tmp)
+        win.con = object()
+        pdf = self._file("案/a.pdf")
+        md = self._file("案/a.md", "新内容")
+        win.docs = [{"doc_id": "d0"}]
+        with mock.patch.object(win, "_pdf_path", return_value=None), \
+                mock.patch.object(L.qf, "doc_status", return_value=[]):
+            self.assertEqual(win._stale_index_plan(), [])
+        win.docs = [{"doc_id": "d1", "rel_path": "案/a.pdf", "md_path": md,
+                     "md_source": "ocr", "md_sha256": L.qf.sha256_text("新内容")}]
+        with mock.patch.object(win, "_pdf_path", return_value=pdf), \
+                mock.patch.object(L.qf, "doc_status", return_value=[]), \
+                mock.patch.object(L.qf, "resolve_source_md", side_effect=RuntimeError("x")):
+            self.assertEqual(win._stale_index_plan(), [])
+        with mock.patch.object(win, "_pdf_path", return_value=pdf), \
+                mock.patch.object(L.qf, "doc_status", return_value=[]), \
+                mock.patch.object(L.qf, "resolve_source_md", return_value=None), \
+                mock.patch("builtins.open", side_effect=OSError("denied")):
+            self.assertEqual(win._stale_index_plan(), [])
+        # _cancel_all_jobs：_cancel_evt.set / job cancel.set 抛错被吞
+        bad1 = mock.MagicMock()
+        bad1.set.side_effect = RuntimeError("x")
+        bad2 = mock.MagicMock()
+        bad2.set.side_effect = RuntimeError("y")
+        win._cancel_evt = bad1
+        win.jobs = [{"id": 1, "cancel": bad2, "state": "解析中"}]
+        win._cancel_all_jobs()
+        self.assertEqual(win.jobs, [])
+        # _ingest_worker(gen=None)：空 job → 直接出 summary
+        win.jobs = []
+        win._ingest_worker()
+
+        # _clear_layout：w.hide 抛错 + 子布局 setParent 抛错 被吞
+        class _W:
+            def hide(self):
+                raise RuntimeError("hide")
+
+            def setParent(self, parent):
+                pass
+
+            def deleteLater(self):
+                pass
+
+        class _L:
+            def __init__(self, items):
+                self._items = list(items)
+
+            def count(self):
+                return len(self._items)
+
+            def takeAt(self, idx):
+                return self._items.pop(0)
+
+            def setParent(self, parent):
+                raise RuntimeError("setParent")
+
+            def deleteLater(self):
+                pass
+
+        class _Item:
+            def __init__(self, w=None, lay=None):
+                self._w, self._lay = w, lay
+
+            def widget(self):
+                return self._w
+
+            def layout(self):
+                return self._lay
+
+        win._clear_layout(_L([_Item(w=_W()), _Item(lay=_L([]))]))
+
 
 def _collect_labels(layout):
     out = []

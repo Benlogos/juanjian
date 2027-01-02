@@ -130,6 +130,18 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         win._flush_log()
         self.assertIn("启动卷宗速查失败", win.log_panel.toPlainText())
         self.assertIsInstance(win.active_review_windows(), list)
+        # finally 里 handle.close() 抛 OSError 也被吞
+        class _BadFile:
+            def close(self):
+                raise OSError("busy")
+
+        with mock.patch.object(T.subprocess, "Popen",
+                               return_value=SimpleNamespace(pid=101)) as popen3, \
+                mock.patch.object(T.paths, "log_dir", return_value=self.root), \
+                mock.patch("builtins.open", return_value=_BadFile()):
+            proc3 = win._launch_tool("quickfind_qt.py", [], "卷宗速查")
+        self.assertIsNotNone(proc3)
+        self.assertTrue(popen3.called)
 
     def test_review_initial_dir_and_source_pdf_for_md(self):
         win = self._make_window()
@@ -151,6 +163,15 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         # out 命中且源存在
         win.files = [{"path": os.path.abspath(pdf), "out": md}]
         self.assertEqual(win._source_pdf_for_md(md), os.path.abspath(pdf))
+        # 列表为空 → 退回 core.OUTPUT_DIR；isdir 抛错 → 兜底 ""
+        import ui_qt.main_window_tools as T
+        win.d_files = []
+        win.files = []
+        with mock.patch.object(T.core, "OUTPUT_DIR", d):
+            self.assertEqual(win._review_initial_dir(), d)
+        with mock.patch.object(T.core, "OUTPUT_DIR", d), \
+                mock.patch.object(T.os.path, "isdir", side_effect=RuntimeError("x")):
+            self.assertEqual(win._review_initial_dir(), "")
 
     def test_check_pdf_openable(self):
         win = self._make_window()
@@ -162,6 +183,27 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
         self.assertEqual(win._check_pdf_openable(good), "")
         with mock.patch.dict(sys.modules, {"pypdfium2": None}):
             self.assertEqual(win._check_pdf_openable(good), "")
+
+        # 0 页 → "PDF 里没有页面"；doc.close() 抛错被吞
+        class _EmptyDoc:
+            def __len__(self):
+                return 0
+
+            def close(self):
+                raise RuntimeError("busy")
+
+        with mock.patch.dict(sys.modules,
+                             {"pypdfium2": SimpleNamespace(PdfDocument=lambda p: _EmptyDoc())}):
+            self.assertEqual(win._check_pdf_openable(good), "PDF 里没有页面")
+
+    def test_open_pdf_redact_scan_module_import_failure(self):
+        win = self._make_window()
+        win._redact_module = None
+        win._redact_scan_module = None
+        with mock.patch.dict(sys.modules, {"redact_scan": None}):
+            win._open_pdf_redact(os.path.join(self.root, "没有的.pdf"))
+        win._flush_log()
+        self.assertIn("找不到 PDF", win.log_panel.toPlainText())
 
     def test_start_ocr_review_paths(self):
         import ui_qt.main_window_tools as T
@@ -712,6 +754,9 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
             win._prepare_shutdown()
         self.assertTrue(ss.called and sws.called)
         self.assertIsNone(win._tray)
+        win._poll_timer = mock.MagicMock()
+        win._poll_timer.stop.side_effect = RuntimeError("x")
+        win._prepare_shutdown()      # timer.stop 抛错被吞
         win._tray = mock.MagicMock()
         win._tray.hide.side_effect = RuntimeError("x")
         with mock.patch.object(win, "_save_state", side_effect=RuntimeError("x")), \
@@ -755,6 +800,16 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
             win._begin_shutdown()
         self.assertFalse(prep2.called)
         win._shutdown_timer.stop()
+        # setQuitOnLastWindowClosed 抛错被吞（继续注册线程/timer）
+        win5 = self._make_window()
+        with mock.patch.object(win5, "_prepare_shutdown"), \
+                mock.patch.object(win5, "_cleanup_blocking"), \
+                mock.patch.object(T.threading, "Thread", _SyncThread), \
+                mock.patch.object(self.app, "setQuitOnLastWindowClosed",
+                                  side_effect=RuntimeError("x")):
+            win5._begin_shutdown(stop_engine=False)
+        self.assertTrue(win5._shutdown_started)
+        win5._shutdown_timer.stop()
         # _check_shutdown_done：未完成直接返回；完成后停表并 quit
         win._shutdown_finished = mock.MagicMock()
         win._shutdown_finished.is_set.return_value = False
@@ -765,6 +820,14 @@ class MainWindowToolsEdgeTests(unittest.TestCase):
             win._check_shutdown_done()
         self.assertTrue(fq.called)
         self.assertTrue(win._shutdown_timer.stop.called)
+        # timer.stop 抛错被吞，仍继续 _finish_quit
+        bad_timer = mock.MagicMock()
+        bad_timer.stop.side_effect = RuntimeError("x")
+        win._shutdown_timer = bad_timer
+        win._shutdown_finished.is_set.return_value = True
+        with mock.patch.object(win, "_finish_quit") as fq3:
+            win._check_shutdown_done()
+        self.assertTrue(fq3.called)
         # finished 为 None 时直接收尾
         win._shutdown_finished = None
         with mock.patch.object(win, "_finish_quit") as fq2:
