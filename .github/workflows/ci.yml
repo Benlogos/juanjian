@@ -36,6 +36,8 @@ jobs:
         run: ruff check .
       - name: Mypy (gradual core modules)
         run: mypy
+      - name: Except audit (except Exception annotation ratchet; P3)
+        run: python tools/except_audit.py --check
       - name: Repo sensitive-artifact check (+ release matrix)
         run: python tools/release_check.py
 

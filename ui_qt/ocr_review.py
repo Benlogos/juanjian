@@ -498,7 +498,7 @@ class OcrReviewWindow(ToolWindowBase):
                 "zoom": round(float(getattr(self, "zoom", 0.8)), 2),
             }, ensure_ascii=False, indent=2)
             fsutil.atomic_write_text(path, payload, encoding="utf-8", newline="")
-        except Exception:
+        except Exception:  # 兜底：界面状态落盘失败不影响校阅
             pass
 
     # ------------------------------------------------------------ 质量线索（低置信 / 双读不一致，只提示不改字）
@@ -661,7 +661,7 @@ class OcrReviewWindow(ToolWindowBase):
                 "pages": sorted(self.bookmarks),
             }, ensure_ascii=False, indent=2)
             fsutil.atomic_write_text(path, payload, encoding="utf-8", newline="")
-        except Exception:
+        except Exception:  # 兜底：书签落盘失败不影响阅读
             pass
 
     def toggle_bookmark_page(self) -> None:
@@ -699,7 +699,7 @@ class OcrReviewWindow(ToolWindowBase):
                 # 会变成没被显式隐藏的顶层小窗弹出来（同 quickfind._clear_layout）
                 try:
                     w.hide()
-                except Exception:
+                except Exception:  # 兜底：清旧控件时 hide 失败仍继续摘父移除
                     pass
                 w.setParent(None)
                 w.deleteLater()
@@ -845,7 +845,7 @@ class OcrReviewWindow(ToolWindowBase):
             if w is not None:
                 try:
                     w.hide()
-                except Exception:
+                except Exception:  # 兜底：同上，摘布局前 hide 失败不阻断
                     pass
                 w.setParent(None)
                 w.deleteLater()
@@ -862,7 +862,7 @@ class OcrReviewWindow(ToolWindowBase):
             vp = self.reader_scroll.viewport().size()
             if vp.width() > 0 and vp.height() > 0:
                 self.reader.resize(vp)
-        except Exception:
+        except Exception:  # 兜底：阅读区按视口 resize 失败不影响渲染
             pass
 
     def _build_reader(self, page: int) -> None:
@@ -1179,13 +1179,13 @@ class OcrReviewWindow(ToolWindowBase):
         if editor is not None:
             try:
                 editor.removeEventFilter(self)
-            except Exception:
+            except Exception:  # 兜底：单元格编辑框即将销毁，移除过滤器失败可忽略
                 pass
             try:
                 editor.hide()
                 editor.setParent(None)
                 editor.deleteLater()
-            except Exception:
+            except Exception:  # 兜底：单元格编辑框即将销毁，隐藏/摘父失败可忽略
                 pass
 
     def _finish_cell_editor(self, commit: bool = True) -> None:
@@ -1283,7 +1283,7 @@ class OcrReviewWindow(ToolWindowBase):
             if sc:
                 details["随机抽查"] = self._spot_check_line(sc)
             oplog.record("OCR校阅", title or "OCR 校阅", summary, details)
-        except Exception:
+        except Exception:  # 兜底：操作记录写入失败不阻断校阅
             pass
 
     # ------------------------------------------------------------ 编辑提交 / 未保存检测
@@ -1363,7 +1363,7 @@ class OcrReviewWindow(ToolWindowBase):
                     "corrected", cell["display"] if cell else "")
                 if text != current:
                     return True
-            except Exception:
+            except Exception:  # 兜底：读取决策判断未保存改动失败 → 跳过该条
                 pass
         for element_id, ed in (getattr(self, "editors", None) or {}).items():
             element = self.controller.document.element_map.get(element_id)
@@ -1509,7 +1509,7 @@ class OcrReviewWindow(ToolWindowBase):
             idx = next(i for i, it in enumerate(self.items)
                        if it["element_id"] == nxt["element_id"])
             self._select_list_row(idx)
-        except Exception:
+        except Exception:  # 兜底：定位列表行失败（列表可能重建中）
             pass
         return True
 
@@ -1524,7 +1524,7 @@ class OcrReviewWindow(ToolWindowBase):
         try:
             idx = next(i for i, x in enumerate(self.items) if x["element_id"] == it["element_id"])
             self._select_list_row(idx)
-        except Exception:
+        except Exception:  # 兜底：同上，选中列表行失败不阻断跳转
             pass
 
     # ------------------------------------------------------------ 随机抽查（抽样验收）
@@ -1617,7 +1617,7 @@ class OcrReviewWindow(ToolWindowBase):
         results[element_id] = kind
         try:
             self._update_stats_label()
-        except Exception:
+        except Exception:  # 兜底：更新统计标签失败不阻断抽查
             pass
 
     def _spot_check_summary(self):
@@ -1679,7 +1679,7 @@ class OcrReviewWindow(ToolWindowBase):
         if info and info.get("cell_id") == eid and getattr(self, "cell_editor", None) is not None:
             try:
                 self._finish_cell_editor(commit=False)
-            except Exception:
+            except Exception:  # 兜底：清理单元格编辑框失败仍继续清记录
                 pass
         self.controller.clear(eid)
         # 2) 清掉记录 + 把正文框文本恢复成原稿
@@ -1689,7 +1689,7 @@ class OcrReviewWindow(ToolWindowBase):
                 editor.blockSignals(True)
                 editor.setPlainText(element.get("display") or "")
                 editor.blockSignals(False)
-            except Exception:
+            except Exception:  # 兜底：恢复编辑框文本失败（随后会重建）
                 pass
         # 3) 重建期间禁止任何编辑框自动提交（refresh 可能落到 goto_page/重建阅读区）
         self._suppress_commit = True
@@ -1739,7 +1739,7 @@ class OcrReviewWindow(ToolWindowBase):
         if self.export_dialog is not None:
             try:
                 self.export_dialog.close()
-            except Exception:
+            except Exception:  # 兜底：旧导出结果对话框即将被替换，关闭失败可忽略
                 pass
         self.export_result_path = path
         st = self.controller.stats()
@@ -1762,7 +1762,7 @@ class OcrReviewWindow(ToolWindowBase):
                 else:
                     from mineru_core import open_path
                     open_path(folder)
-            except Exception:
+            except Exception:  # 兜底：打开文件所在目录失败（仅提示路径）
                 pass
 
     # ------------------------------------------------------------ 后台事件轮询（质量线索）
@@ -1777,7 +1777,7 @@ class OcrReviewWindow(ToolWindowBase):
             if self._quality_pending == 0:
                 try:
                     self.quality_btn.setEnabled(True)
-                except Exception:
+                except Exception:  # 兜底：恢复质量按钮可用态失败（控件可能已销毁）
                     pass
             if kind == "quality_ok":
                 self._quality_apply(event[1], event[2])
@@ -1793,12 +1793,12 @@ class OcrReviewWindow(ToolWindowBase):
             th = getattr(self, "_quality_thread", None)
             if th is not None and th.is_alive():
                 th.join(timeout=3.0)
-        except Exception:
+        except Exception:  # 兜底：关闭时等质量线程 join 失败不影响关闭
             pass
         if self.export_dialog is not None:
             try:
                 self.export_dialog.close()
-            except Exception:
+            except Exception:  # 兜底：关闭时关导出对话框失败（对象将被丢弃）
                 pass
             self.export_dialog = None
 
