@@ -280,11 +280,17 @@
 **已交付（Batch 38 / P3-5 关键路径失败可见，P3 收口，2027-01-02）**
 - 盘点 248 条 `except Exception`（未注记 0），补齐 **9 处**用户可见关键路径的静默失败出口：① `activity_log.note_error()` 公共上报口（更新 `last_error` + `oplog_errors.log`）；② 5 处 `oplog.record` 外层兜底（解析/脱敏/OCR校阅/主体复核/速查）改 `note_error` 留痕；③ 操作记录读取失败：`_read_all` 记错 + `HistoryView` 显示「读取失败」原因（不再假显「共 0 条」）；④ 主窗 `_save_state`/`_restore_state`/`_save_window_size` 失败写 `gui_errors.log`；⑤ 速查 `_load_state`/`_save_state` 失败写 `gui_errors.log`；⑥ `manual_rules.load_rules` 异常写 `gui_errors.log`（缺席仍静默）；⑦ `palette_search.search_worker` 异常回传 `error` 项 → 命令面板显式「正文检索失败：…」+ gui 日志；⑧ 速查保存校正稿后刷新列表失败 → 状态栏明示 + gui 日志。`tools/except_audit.py` 的 `LOG_ATTRS` 增补 `note_error`/`append_log`。新 `tests/test_p3_visibility_units.py`（2）+ 4 处测试补断言（+5 tests → **1,036**）；`except Exception` 仍 **248**（`annotated_log 17→26`）。验证：`--jobs 4` 全量 **39.5s**、`--coverage --jobs 4 --leak-threshold 200` **55s**、整体 **97.10%** / 44 模块全过、ruff 0、static 206 py 0、mypy 15 ok、except_audit `--check` 通过。**P3 三项验收全达成（① 248≤250 ✅ ② 日志轮转 ✅ ③ 失败可见 ✅）**。见 `docs/2027-01-02-p3-5-failure-visibility.md`。
 
+**已发布（v0.13.0，2027-01-02）**
+- 质量/结构大版本：`version.py` = **v0.13.0**（自 v0.12.0 `7a4a7ed` 起 69 提交）；tag `v0.13.0` → `6b7ce3b`；GitHub Release v0.13.0。
+- 内容：P2 ② 大文件拆模块收官（最大文件 1,957 ≤2,000；`desensitize_core` 148 门面）/ 覆盖率 80.67→**97.10%**（44 模块门禁、1,036 tests）/ P3 健壮性可观测三项（`except Exception` 443→248、`log_files` 轮转、P3-5 关键路径失败可见 9 处）/ CI 与测试提速（test job ~19m→**2m48s**）/ `btnSize` 按钮尺寸 QSS 修复。
+- 离线包：`O:\release\JuanJian-v0.13.0\`（31,659 文件 / 3,622,756,879 B，随包源码 583 个与 tag 0 mismatch）+ `卷见-v0.13.0-离线安装包.7z`（2,598,647,966 B，SHA-256 `4f5ed3fb…17fb`）+ `.sha256` + `v0.13.0-release-manifest.json`；selfcheck 48/48 & 49/49、qt_smoke 37/37、matrix 一致、release_check package 0 项、敏感门禁 102 文件 0 项、7z 解压复验一致（详见 `docs/2027-01-02-v0.13.0-offline-package.md`）。
+- `docs/2027-01-02-v0.13.0-release-notes.md` 为 GitHub Release 说明；下一版从 v0.13.0 起算。
+
 **下一批（Batch 39）**
 1. **覆盖率尾数（低收益，可选）**：`review_export 88 / secure_store 90 / entity_resolution 92` 等旧阈值模块；`make_shortcut.py 52%` 评审 omit。
 2. **P4 性能（下一项主线）**：`tools/perf_bench.py`（启动 / 解析 / OCR / 检索 / 脱敏吞吐 / 内存峰值）+ 基线记录；P4-T 测试时长治理已完成（CI 单测 ~70s、test job ~4–5min）。
 3. **P5 合规/依赖**：法务确认（62 未加载 Qt DLL / LGPL 要约至 2029-12-30 / MinerU 条款）+ 依赖升级演练。
-4. **真实卷宗走查**未跑；**未发版**：`master` 自 v0.12.0 起累计多批未发、未打 tag、`version.py` 仍 v0.12.0；`O:\release\` 离线包仍是 v0.12.0 基线 `7a4a7ed`；仓库根 `user_keep.txt` 仍在。
+4. **真实卷宗走查**未跑；仓库根 `user_keep.txt` 仍在（gitignored 明文手工清单，默认设计；发布包不带）。v0.13.0 已发布，下一版从 v0.13.0 起算。
 
 ---
 
