@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import unittest
 from unittest import mock
@@ -53,6 +54,18 @@ class QtLeakProbeTests(unittest.TestCase):
                 rc = qt_leak_probe.main(["--module", "tests.test_a", "--jobs", "1",
                                           "--threshold", "200"])
         self.assertEqual(rc, 0)
+
+    def test_cp1252_stdout_does_not_break_chinese_output(self):
+        # CI 的 Windows runner 是 cp1252 stdout：main() 必须先 reconfigure 到 utf-8 再打印中文
+        env = dict(os.environ)
+        env["PYTHONIOENCODING"] = "cp1252"
+        env["PYTHONDONTWRITEBYTECODE"] = "1"
+        proc = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "tools", "qt_leak_probe.py"),
+             "--module", "tests.test_paths", "--jobs", "1"],
+            capture_output=True, env=env, cwd=ROOT, timeout=120)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-500:])
+        self.assertIn("tests.test_paths", proc.stdout.decode("utf-8", "replace"))
 
 
 @unittest.skipUnless(HAS_QT, "未安装 PySide6")

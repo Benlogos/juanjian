@@ -99,6 +99,12 @@ def probe_one(module: str, timeout: int, env: dict | None = None) -> dict:
 
 
 def main(argv=None) -> int:
+    try:
+        # CI 的 Windows runner 是 cp1252 stdout：打印中文前必须切 UTF-8
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
     ap = argparse.ArgumentParser(description="Qt 测试 widget 泄漏探针（P4 测试时长治理）")
     ap.add_argument("--module", action="append", default=[], help="只测指定模块（可重复）")
     ap.add_argument("--jobs", "-j", type=int, default=min(4, os.cpu_count() or 1), help="并发进程数")
