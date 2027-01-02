@@ -103,3 +103,29 @@ juanjian_app/lifecycle.py 10 / ui_qt/quickfind_window_shell.py 10 / selfcheck.py
 - 覆盖率阈值：`tools/coverage_thresholds.json`（overall 92 + 34 模块）
 - P3 账：`tools/except_baseline.json`、`tools/except_audit.py`、`tests/test_except_audit.py`
 - 路线图母本：`docs/2026-12-31-engineering-debt-roadmap.md` §4 P3 / §6
+
+## 5. 续作（Batch 28，2027-01-02 下午）
+
+### 5.1 P3-2 完成：未注记 except Exception 归零（374 → 0）
+
+- 脚本按 handler 所在函数词义（close/cleanup、save/write、refresh/render）给 71 个文件、374 条
+  `except Exception` 行尾加 `# 兜底：…` 注记（纯注释，不改行为；行宽 ≤120）。
+- 结果：`annotated_log 23 / annotated_comment 420 / unannotated_* 0`；`--write-baseline` 后
+  `tools/except_baseline.json` = total 443 / **unannotated 0**（门禁从此对任何未注记新增直接拦）。
+- 验证：`except_audit --check` 通过；`ruff check .` 通过；`static_checks` 192 py 0；全量 88 模块 0 失败。
+
+### 5.2 覆盖率尾数续（Batch 28-1）
+
+| 模块 | 前 → 后 | 补法 |
+|---|---|---|
+| `ui_qt/main_window_tools.py` | 97.62% → **100%** | `_launch_tool` 的 handle.close OSError、`_review_initial_dir` 的 OUTPUT_DIR 回退与 isdir 抛错、`_check_pdf_openable` 0 页 + doc.close 抛错、`_open_pdf_redact` 的 redact_scan 导入失败、`_prepare_shutdown`/`_begin_shutdown`/`_check_shutdown_done` 的 timer/`setQuitOnLastWindowClosed` 抛错 |
+| `ui_qt/quickfind_window_library.py` | 97.05% → **100%** | `_sync_root_combo` 空名 roots、`open_library` 的 page_cache.clean 抛错、`_stale_index_plan`（无 pdf 跳过 / resolve_source_md 抛错 / open OSError）、`_cancel_all_jobs` 两个 set 抛错、`_ingest_worker(gen=None)`、`_clear_layout` 的 hide/setParent 抛错 |
+| `ui_qt/quickfind_util.py` | 90.48% → **100%** | 新 `tests/test_qt_quickfind_util_units.py`（3 例）：`make_hit_crop` 非法 bbox 跳过与退化 rect 兜底、`_clipboard`/`copy_image_to_clipboard`（None / 正常 / 抛错）、`_record_oplog`（ENABLED False / record / 抛错） |
+
+- **整体 92.24% → 92.48%**（1,653 miss / 21,975）；100% 覆盖文件 35 → **38**。
+- 棘轮 `--tighten`：`main_window_tools 97→100`、`quickfind_window_library 97→100`、`desens_report 95→100`、
+  `ui_qt/quickfind 95→98`、`theme 95→100`、`chrome/progress/table 95→100` 等；人工新增
+  `ui_qt/quickfind_util.py 95` → **门禁 35 模块**（overall 92）。
+- 仍未做：`quickfind_window_reading 90 / quickfind_window_shell 92 / desens_extract 93 / desens_scan 90 /
+  quickfind_view 92 / review_controller 82 / entity_review 83 / ui_qt/ocr_review 89 / redact_scan 82` 等大模块；
+  P3-3（总数 443 → ≤250 收窄）、P3-4 日志轮转、P3-5 失败可见性。

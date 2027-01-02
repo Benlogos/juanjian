@@ -4,7 +4,7 @@
   "overall_min": 92.0,
   "modules": {
     "desens_extract.py": 92.0,
-    "desens_report.py": 95.0,
+    "desens_report.py": 100.0,
     "desens_rules.py": 100.0,
     "desens_scan.py": 90.0,
     "detars_bridge.py": 94.0,
@@ -25,17 +25,18 @@
     "secure_store.py": 90.0,
     "ui_qt/main_window_desens.py": 100.0,
     "ui_qt/main_window_shell.py": 100.0,
-    "ui_qt/main_window_tools.py": 97.0,
-    "ui_qt/quickfind.py": 95.0,
+    "ui_qt/main_window_tools.py": 100.0,
+    "ui_qt/quickfind.py": 98.0,
     "ui_qt/quickfind_compare.py": 100.0,
-    "ui_qt/quickfind_window_library.py": 97.0,
+    "ui_qt/quickfind_util.py": 95.0,
+    "ui_qt/quickfind_window_library.py": 100.0,
     "ui_qt/quickfind_window_reading.py": 89.0,
     "ui_qt/quickfind_window_search.py": 100.0,
-    "ui_qt/theme.py": 95.0,
+    "ui_qt/theme.py": 100.0,
     "ui_qt/tool_window_base.py": 100.0,
-    "ui_qt/widgets/chrome.py": 95.0,
+    "ui_qt/widgets/chrome.py": 100.0,
     "ui_qt/widgets/feedback.py": 100.0,
-    "ui_qt/widgets/progress.py": 95.0,
-    "ui_qt/widgets/table.py": 95.0
+    "ui_qt/widgets/progress.py": 100.0,
+    "ui_qt/widgets/table.py": 100.0
   }
 }
