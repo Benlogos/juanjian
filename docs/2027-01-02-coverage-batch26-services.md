@@ -59,7 +59,8 @@
 
 - 代码提交 `02445b5`（Batch 26：tests + thresholds + detars_service 死代码）；本报告随文档提交。
 - Batch 25 验证：`60dbf26`（docs，含 `26a9bde` 全部代码）的 CI run **`53225584044` success**（18m41s）；`26a9bde` 单独那次 run `53225497564` 又出现 test 步 24min 未完成（同类偶发慢），已取消（其代码已被 `53225584044` 覆盖验证）。
-- Batch 26 CI：待推送后核对（推送时遇 GitHub 连接 reset，重试即可）。
+- Batch 26 CI：代码 `02445b5` + docs `805a243` 一并推送（触发的是 docs 提交的 run **`53228397440`**，树含两提交全部改动）。**attempt 1**：test 步 30m+ 未完成，手动取消；**attempt 2**：test 步跑到 job 40 分钟上限被超时取消（日志里 test 步自 01:50:17 到 02:28:40 无任何输出——`test_runner` 全缓冲看不到进度，且**期间无任何代码改动**）；**attempt 3**：**success**（static 33s / test 21m44s，**796 tests**）。同一批时段 `6f789ee` 的 run 也曾 31m 卡住、`53225497564` 24m 卡住，判为 GitHub Windows runner 当日间歇性变慢，非本批代码问题（本地同树 2 次全量均在 9m50s 左右）。
+- 建议（Batch 27 可选）：给 `tools/test_runner.py` 加 `--stream`（实时转发子进程输出）或给 Qt 测试子集拆 job，否则 CI 卡住时日志完全空白，只能看耗时猜。
 
 ## 7. 剩余低覆盖（后续候选）
 

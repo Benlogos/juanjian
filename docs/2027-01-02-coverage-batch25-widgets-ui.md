@@ -80,9 +80,9 @@
 
 ## 7. 提交与 CI 收尾记录
 
-- 提交：见 `git log`（本报告随代码一起提交）。
+- 提交：`26a9bde`（代码+测试+夹具+阈值+白名单）、`60dbf26`（docs：本报告 + 交接 + 路线图 + AGENTS）。
 - 全量本地验证：**762 tests OK**，耗时 582.771s（`test_runner --coverage` 通过，ResourceWarning 0）；`coverage_gate` 通过（overall 91.17% ≥ 91% + 21 模块）。
-- CI：待推送后运行核对。
+- CI：`26a9bde` 单独触发的 run `53225497564` 又一次卡在 test 步（24m+ 未完成，已取消）；**docs 提交 `60dbf26` 的 run `53225584044` success**（`static` 27s + `test` 18m41s；该提交包含 `26a9bde` 全部代码与 762 tests）→ Batch 25 代码已由 CI 验证绿。
 
 ## 8. 剩余低覆盖模块（Batch 26 候选）
 
