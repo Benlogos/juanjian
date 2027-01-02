@@ -51,6 +51,12 @@ class MainWindowDesensEdgeTests(unittest.TestCase):
             __import__("mineru_core"), "state",
             return_value={"running": False, "gpu_ready": None, "gpu_name": "", "mem_mb": 0})
         self._state_patch.start()
+        # 安全网：测试里真实的「用系统默认程序打开」（os.startfile）一律打桩——
+        # 无 .md 关联的 Windows（如 CI runner）会弹「打开方式」对话框并阻塞（CI 偶发卡死根因）；
+        # 个别用例再在自己的 with 里覆盖返回值。
+        self._open_path_patch = mock.patch.object(
+            __import__("mineru_core"), "open_path", return_value=False)
+        self._open_path_patch.start()
         self._windows = []
 
     def tearDown(self):
@@ -63,6 +69,7 @@ class MainWindowDesensEdgeTests(unittest.TestCase):
                 pass
         self._windows.clear()
         self.app.processEvents()
+        self._open_path_patch.stop()
         self._state_patch.stop()
         if self._old_env_home is None:
             os.environ.pop("MINERU_HOME", None)
