@@ -234,3 +234,26 @@ gh run view 53238262875 --json jobs
 - `ci.yml` test job 在 Qt smoke 之后加一步（step name 无未加引号的「: 」）：
   `python tools/qt_leak_probe.py --jobs 4 --top 5 --threshold 200`（任一模块净留 > 200 → 退出 1）。
 - 本地验证退出码 0（当前最大 158）；CI 每轮多约 40–60s。
+
+### CI 复核（run `53244688902`，commit `c78aa87`）
+
+- test job 03:53:34 → 03:57:37 = **4m03s**：装依赖 1m22s / 单测 **63s**（86 模块全绿）/
+  coverage gate 过（91.98% / 28 模块）/ qt_smoke 37 passed / **探针门禁 63s 通过** / release check。
+- 过程中两处 CI-only 红，均已修：
+  ① `53243601853`（`e372d1a`）：`test_qt_phase4b.test_engine_actions_and_log_commands` 竞态 ——
+     setUp 的 `core.state` mock 恒 `running=False`，启动成功后 `_engine_tick` 的后台 probe
+     把「运行中」覆盖成「已停止」→ `891a738` 该用例 with 里 `core.state` 改 `running=True/gpu_ready=True`；
+     连跑 10 次 OK。
+  ② 同 run 的探针门禁步在 cp1252 stdout 下打印中文 `UnicodeEncodeError`（不是数据超阈值）→
+     `c78aa87` `main()` 补 `reconfigure(encoding="utf-8")` + 子进程回归测试（`PYTHONIOENCODING=cp1252`）。
+
+### 提交（均已推送）
+
+| commit | 内容 |
+|---|---|
+| `a9dd425` | T1：desens_units setUp 统一打桩 `mineru_core.open_path` |
+| `7e9b83f` | T2：`tests/qt_cleanup.py` + 9 文件接入 + `tests/test_qt_leak_probe.py` |
+| `ea20740` | T3：ci.yml 探针门禁（`--jobs 4 --threshold 200`） |
+| `e372d1a` | 报告 §9 + 路线图状态 |
+| `891a738` | phase4b 引擎状态断言竞态修复 |
+| `c78aa87` | qt_leak_probe cp1252 stdout 修复 + 回归 |
