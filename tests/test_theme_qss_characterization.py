@@ -50,9 +50,9 @@ def _snapshot(theme):
 
 _SNAPSHOT_JSON = r"""{
  "DARK": {
-  "bytes": 9296,
-  "len": 9296,
-  "sha256": "5a815c04b601a4aa35314a3d1af394b0c2db860cde5d9d004dc656f87c3c750c"
+  "bytes": 9302,
+  "len": 9302,
+  "sha256": "0598c78b38d4b9857c4884868f46e4cee0df8f18f84c93a7b611d44f2c206510"
  },
  "__headers__": [
   "/* ========== base ========== */",
@@ -66,29 +66,29 @@ _SNAPSHOT_JSON = r"""{
   "/* ========== menus / tooltip / dialogs ========== */"
  ],
  "dark": {
-  "bytes": 9296,
-  "len": 9296,
-  "sha256": "5a815c04b601a4aa35314a3d1af394b0c2db860cde5d9d004dc656f87c3c750c"
+  "bytes": 9302,
+  "len": 9302,
+  "sha256": "0598c78b38d4b9857c4884868f46e4cee0df8f18f84c93a7b611d44f2c206510"
  },
  "default": {
-  "bytes": 9296,
-  "len": 9296,
-  "sha256": "07d639ffa2aab5850f66f5c140142c687ecaba89a1782a82976a757fb0a5cb03"
+  "bytes": 9302,
+  "len": 9302,
+  "sha256": "d9e68ed6f9720882772d1e640cca375201ad864af6efc0004c0b67dffc3fc25b"
  },
  "empty": {
-  "bytes": 9296,
-  "len": 9296,
-  "sha256": "07d639ffa2aab5850f66f5c140142c687ecaba89a1782a82976a757fb0a5cb03"
+  "bytes": 9302,
+  "len": 9302,
+  "sha256": "d9e68ed6f9720882772d1e640cca375201ad864af6efc0004c0b67dffc3fc25b"
  },
  "light": {
-  "bytes": 9296,
-  "len": 9296,
-  "sha256": "07d639ffa2aab5850f66f5c140142c687ecaba89a1782a82976a757fb0a5cb03"
+  "bytes": 9302,
+  "len": 9302,
+  "sha256": "d9e68ed6f9720882772d1e640cca375201ad864af6efc0004c0b67dffc3fc25b"
  },
  "unknown": {
-  "bytes": 9296,
-  "len": 9296,
-  "sha256": "07d639ffa2aab5850f66f5c140142c687ecaba89a1782a82976a757fb0a5cb03"
+  "bytes": 9302,
+  "len": 9302,
+  "sha256": "d9e68ed6f9720882772d1e640cca375201ad864af6efc0004c0b67dffc3fc25b"
  }
 }"""
 

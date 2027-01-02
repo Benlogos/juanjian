@@ -240,6 +240,7 @@ _ALLOW_ID = {
 _ALLOW_PHONE = {
     "13800138000", "13800001234", "13900139000", "13912345678", "13900005678",
     "19900101123", "13800000000",  # 最后一个是 Batch 22 detars_bridge 单测占位号
+    "13900000000",  # Batch 25 desens_rules 单测 _norm_phone 占位号（+86/0086/13 位写法归一化）
 }
 _ALLOW_EMAIL = {"t@example.com", "test@example.com", "zhangsan@example.com", "chenzm@example.com",
                 "a@example.com"}  # 最后一个是 Batch 22 detars_bridge 单测占位邮箱

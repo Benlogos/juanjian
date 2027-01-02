@@ -411,10 +411,9 @@ def scan_md_tables(text):
     for m in _RE_MDROW.finditer(text):
         raw = m.group(1)
         cells = [c.strip() for c in raw.split("|")]
-        # markdown 表的分隔行 `| --- | --- |` 直接跳过，别当成数据
+        # markdown 表的分隔行 `| --- | --- |` 直接跳过，别当成数据。
+        # （全空行 `|  |  |` 也落在这里：生成器为空时 all() 为 True，同样跳过。）
         if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
-            continue
-        if not any(cells):
             continue
         hit = [j for j, t in enumerate(cells)
                if any(k in t for k in _NAME_COL)]

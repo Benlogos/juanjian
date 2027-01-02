@@ -267,8 +267,8 @@ QPushButton[variant="soft"]:disabled, QPushButton[variant="subtle"]:disabled,
 QPushButton[variant="ghost"]:disabled, QPushButton[variant="danger"]:disabled {{
     background: {t['DISABLED_BG']}; color: {t['DISABLED_FG']}; border-color: {t['BORDER_SOFT']};
 }}
-QPushButton[size="small"] {{ padding: 4px 10px; font-size: 11px; min-height: 14px; }}
-QPushButton[size="large"] {{ padding: 10px 18px; font-size: 13px; }}
+QPushButton[btnSize="small"] {{ padding: 4px 10px; font-size: 11px; min-height: 14px; }}
+QPushButton[btnSize="large"] {{ padding: 10px 18px; font-size: 13px; }}
 """
 
 

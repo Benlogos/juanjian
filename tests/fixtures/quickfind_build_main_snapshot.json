@@ -210,10 +210,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "适应"
            },
@@ -222,10 +223,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "＋"
            },
@@ -234,10 +236,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "−"
            }
@@ -294,10 +297,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "← 上一页"
            },
@@ -316,10 +320,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "下一页 →"
            }
@@ -337,10 +342,11 @@
           "props": {
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "sizes": {
-           "minH": 32
+           "minH": 24
           },
           "text": "在 PDF 阅读器打开本页"
          }
@@ -465,10 +471,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "复制这句话"
            },
@@ -477,10 +484,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "复制引用"
            },
@@ -489,10 +497,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "复制带框截图"
            },
@@ -501,10 +510,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "⧉ 弹出对比窗"
            },
@@ -513,10 +523,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "编辑校正稿"
            },
@@ -526,10 +537,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "取消校正"
            },
@@ -601,10 +613,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "搜索"
            }
@@ -713,10 +726,11 @@
              "props": {
               "b'_q_styleSheetWidgetFont'": null,
               "b'_q_stylesheet_minh'": null,
+              "b'btnSize'": null,
               "b'variant'": null
              },
              "sizes": {
-              "minH": 32
+              "minH": 24
              },
              "text": "‹ 上一页"
             },
@@ -735,10 +749,11 @@
              "props": {
               "b'_q_styleSheetWidgetFont'": null,
               "b'_q_stylesheet_minh'": null,
+              "b'btnSize'": null,
               "b'variant'": null
              },
              "sizes": {
-              "minH": 32
+              "minH": 24
              },
              "text": "下一页 ›"
             }

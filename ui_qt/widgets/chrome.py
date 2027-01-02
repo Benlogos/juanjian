@@ -118,7 +118,7 @@ class Sidebar(QtWidgets.QFrame):
         btn = AppButton(text, variant="ghost")
         btn.setObjectName("NavItem")
         btn.setProperty("variant", "default")
-        btn.setProperty("size", "medium")
+        btn.setProperty("btnSize", "medium")
         if icon_name:
             t = theme.active_tokens()
             btn.setIcon(icons.icon(icon_name, t["MUTED"], 16))

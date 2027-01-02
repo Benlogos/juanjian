@@ -21,7 +21,9 @@ class AppButton(QtWidgets.QPushButton):
                  icon_color: Optional[str] = None, parent: Optional[QtWidgets.QWidget] = None) -> None:
         super().__init__(text, parent)
         self.setProperty("variant", variant if variant in self.VARIANTS else "default")
-        self.setProperty("size", size if size in self.SIZES else "medium")
+        # 动态属性名不能叫 size：QWidget 自带 size 属性（QSize），setProperty 会静默
+        # 失败（返回 False），QSS ``[size="small"]`` 永远匹配不上。改用 btnSize。
+        self.setProperty("btnSize", size if size in self.SIZES else "medium")
         self.setCursor(QtCore.Qt.PointingHandCursor)
         self.setFocusPolicy(QtCore.Qt.StrongFocus)
         if icon_name:
@@ -33,7 +35,7 @@ class AppButton(QtWidgets.QPushButton):
         repolish(self)
 
     def set_size(self, size: str) -> None:
-        self.setProperty("size", size if size in self.SIZES else "medium")
+        self.setProperty("btnSize", size if size in self.SIZES else "medium")
         repolish(self)
 
 

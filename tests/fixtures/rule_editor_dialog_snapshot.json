@@ -520,10 +520,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "添加"
            }
@@ -559,10 +560,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "移除选中词"
            }
@@ -647,10 +649,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "加入清单"
            },
@@ -659,10 +662,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "移除选中"
            },
@@ -749,6 +753,7 @@
           {
            "cls": "AppButton",
            "props": {
+            "b'btnSize'": null,
             "b'variant'": null
            },
            "text": "取消"
@@ -756,6 +761,7 @@
           {
            "cls": "AppButton",
            "props": {
+            "b'btnSize'": null,
             "b'variant'": null
            },
            "text": "应用"
@@ -1316,10 +1322,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "添加"
            }
@@ -1355,10 +1362,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "移除选中词"
            }
@@ -1443,10 +1451,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "加入清单"
            },
@@ -1455,10 +1464,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "移除选中"
            },
@@ -1545,6 +1555,7 @@
           {
            "cls": "AppButton",
            "props": {
+            "b'btnSize'": null,
             "b'variant'": null
            },
            "text": "取消"
@@ -1552,6 +1563,7 @@
           {
            "cls": "AppButton",
            "props": {
+            "b'btnSize'": null,
             "b'variant'": null
            },
            "text": "应用"
@@ -2142,10 +2154,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "添加"
            }
@@ -2181,10 +2194,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "移除选中词"
            }
@@ -2269,10 +2283,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "加入清单"
            },
@@ -2281,10 +2296,11 @@
             "props": {
              "b'_q_styleSheetWidgetFont'": null,
              "b'_q_stylesheet_minh'": null,
+             "b'btnSize'": null,
              "b'variant'": null
             },
             "sizes": {
-             "minH": 32
+             "minH": 24
             },
             "text": "移除选中"
            },
@@ -2371,6 +2387,7 @@
           {
            "cls": "AppButton",
            "props": {
+            "b'btnSize'": null,
             "b'variant'": null
            },
            "text": "取消"
@@ -2378,6 +2395,7 @@
           {
            "cls": "AppButton",
            "props": {
+            "b'btnSize'": null,
             "b'variant'": null
            },
            "text": "应用"

@@ -105,6 +105,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "今日书案"
@@ -116,6 +117,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "文档解析"
@@ -127,6 +129,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "信息脱敏"
@@ -148,6 +151,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "OCR 校阅台"
@@ -159,6 +163,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "主体复核台"
@@ -170,6 +175,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "PDF 打码"
@@ -181,6 +187,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "卷宗速查"
@@ -220,6 +227,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "操作记录"
@@ -231,6 +239,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "输出目录"
@@ -242,6 +251,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "运行自检"
@@ -253,6 +263,7 @@
            "b'_q_styleSheetWidgetFont'": null,
            "b'_q_stylesheet_minh'": null,
            "b'active'": null,
+           "b'btnSize'": null,
            "b'variant'": null
           },
           "text": "关于卷见"
@@ -333,6 +344,7 @@
            "props": {
             "b'_q_styleSheetWidgetFont'": null,
             "b'_q_stylesheet_minh'": null,
+            "b'btnSize'": null,
             "b'variant'": null
            },
            "text": "搜索命令  Ctrl K"
@@ -342,6 +354,7 @@
            "props": {
             "b'_q_styleSheetWidgetFont'": null,
             "b'_q_stylesheet_minh'": null,
+            "b'btnSize'": null,
             "b'variant'": null
            },
            "text": "深色"
@@ -351,6 +364,7 @@
            "props": {
             "b'_q_styleSheetWidgetFont'": null,
             "b'_q_stylesheet_minh'": null,
+            "b'btnSize'": null,
             "b'variant'": null
            },
            "text": "菜单"
@@ -406,7 +420,7 @@
                    "b'role'": null
                   },
                   "styledBg": true,
-                  "text": "2027年01月01日 · 本地离线 · 解析、脱敏、打码都在本机完成"
+                  "text": "YYYY年MM月DD日 · 本地离线 · 解析、脱敏、打码都在本机完成"
                  }
                 ],
                 "margins": [
@@ -422,6 +436,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "添加文件"
@@ -662,6 +677,7 @@
                           "props": {
                            "b'_q_styleSheetWidgetFont'": null,
                            "b'_q_stylesheet_minh'": null,
+                           "b'btnSize'": null,
                            "b'variant'": null
                           },
                           "text": "启动"
@@ -671,6 +687,7 @@
                           "props": {
                            "b'_q_styleSheetWidgetFont'": null,
                            "b'_q_stylesheet_minh'": null,
+                           "b'btnSize'": null,
                            "b'variant'": null
                           },
                           "text": "停止"
@@ -680,6 +697,7 @@
                           "props": {
                            "b'_q_styleSheetWidgetFont'": null,
                            "b'_q_stylesheet_minh'": null,
+                           "b'btnSize'": null,
                            "b'variant'": null
                           },
                           "text": "重启"
@@ -1268,6 +1286,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "添加文件"
@@ -1320,6 +1339,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "取消解析"
@@ -1329,6 +1349,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "开始解析"
@@ -1675,6 +1696,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "添加 Markdown"
@@ -1684,6 +1706,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "主体复核"
@@ -1693,6 +1716,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "预览改动"
@@ -1702,6 +1726,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "开始脱敏"
@@ -1874,6 +1899,7 @@
                        "props": {
                         "b'_q_styleSheetWidgetFont'": null,
                         "b'_q_stylesheet_minh'": null,
+                        "b'btnSize'": null,
                         "b'variant'": null
                        },
                        "text": "放大预览 / 逐条点名…"
@@ -2218,6 +2244,7 @@
                      "props": {
                       "b'_q_styleSheetWidgetFont'": null,
                       "b'_q_stylesheet_minh'": null,
+                      "b'btnSize'": null,
                       "b'variant'": null
                      },
                      "text": "编辑规则…"
@@ -2317,6 +2344,7 @@
                        "props": {
                         "b'_q_styleSheetWidgetFont'": null,
                         "b'_q_stylesheet_minh'": null,
+                        "b'btnSize'": null,
                         "b'variant'": null
                        },
                        "text": "生成候选…"
@@ -2326,6 +2354,7 @@
                        "props": {
                         "b'_q_styleSheetWidgetFont'": null,
                         "b'_q_stylesheet_minh'": null,
+                        "b'btnSize'": null,
                         "b'variant'": null
                        },
                        "text": "终止"
@@ -2445,6 +2474,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "刷新"
@@ -2454,6 +2484,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "导出…"
@@ -2463,6 +2494,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "删除选中"
@@ -2472,6 +2504,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "清空"
@@ -2574,6 +2607,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "应用"
@@ -2583,6 +2617,7 @@
                 "props": {
                  "b'_q_styleSheetWidgetFont'": null,
                  "b'_q_stylesheet_minh'": null,
+                 "b'btnSize'": null,
                  "b'variant'": null
                 },
                 "text": "清除筛选"
@@ -2885,6 +2920,7 @@
              "props": {
               "b'_q_styleSheetWidgetFont'": null,
               "b'_q_stylesheet_minh'": null,
+              "b'btnSize'": null,
               "b'variant'": null
              },
              "text": "日志"

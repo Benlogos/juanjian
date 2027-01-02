@@ -201,7 +201,7 @@ class Drawer(QtWidgets.QFrame):
         head.addWidget(self.title_label, 1)
         self.close_btn = QtWidgets.QPushButton("关闭")
         self.close_btn.setProperty("variant", "ghost")
-        self.close_btn.setProperty("size", "small")
+        self.close_btn.setProperty("btnSize", "small")
         self.close_btn.clicked.connect(self._on_close)
         head.addWidget(self.close_btn)
         root.addLayout(head)
