@@ -70,5 +70,7 @@ jobs:
         run: python tools/coverage_gate.py --show
       - name: Qt smoke (offscreen; main window + 3 tool windows, real event loop)
         run: python tools/qt_smoke.py
+      - name: Qt widget leak probe (per-module widget count; threshold 200)
+        run: python tools/qt_leak_probe.py --jobs 4 --top 5 --threshold 200
       - name: Release check (repo profile)
         run: python tools/release_check.py
