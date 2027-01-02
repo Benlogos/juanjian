@@ -22,6 +22,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
+from tests.qt_cleanup import snapshot_widgets, cleanup_new_widgets
+
 try:
     import PySide6  # noqa: F401
     from PySide6 import QtCore, QtWidgets
@@ -255,6 +257,10 @@ class RuleEditorDialogCharacterizationTests(unittest.TestCase):
     def setUpClass(cls):
         from ui_qt import app as qt_app
         cls.app = qt_app.create_application([sys.argv[0]], enable_exception_hook=False)
+        cls._qt_snapshot = snapshot_widgets()
+
+    def tearDown(self):
+        cleanup_new_widgets(self._qt_snapshot)
 
     def test_rule_editor_init_snapshot_locked(self):
         got = run_scenarios()

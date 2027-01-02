@@ -35,6 +35,7 @@ except Exception:
 import activity_log
 import quickfind as qf
 import secure_store
+from tests.qt_cleanup import snapshot_widgets, cleanup_new_widgets
 from ocr_layout import LayoutDocument
 
 class _FakeClipboard:
@@ -155,6 +156,7 @@ class QtQuickFindBase(unittest.TestCase):
         cls.app = qt_app.create_application([sys.argv[0]], enable_exception_hook=False)
 
     def setUp(self):
+        self._qt_snapshot = snapshot_widgets()
         self._old_oplog_enabled = activity_log.ENABLED
         activity_log.ENABLED = False      # 合成测试不写真实操作记录
         self._old_home = os.environ.get("MINERU_HOME")
@@ -200,6 +202,7 @@ class QtQuickFindBase(unittest.TestCase):
         else:
             os.environ["MINERU_HOME"] = self._old_home
         shutil.rmtree(self.tmp, ignore_errors=True)
+        cleanup_new_widgets(self._qt_snapshot)
 
     def make_window(self, **kw):
         from ui_qt.quickfind import QuickFindWindow

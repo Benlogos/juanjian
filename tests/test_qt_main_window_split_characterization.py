@@ -31,6 +31,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
+from tests.qt_cleanup import snapshot_widgets, cleanup_new_widgets
+
 try:
     import PySide6  # noqa: F401
     from PySide6 import QtCore, QtWidgets
@@ -227,6 +229,10 @@ class MainWindowSplitCharacterizationTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = _ensure_app()
+        cls._qt_snapshot = snapshot_widgets()
+
+    def tearDown(self):
+        cleanup_new_widgets(self._qt_snapshot)
 
     def test_split_snapshot_locked(self):
         got = _mask_dates(json.loads(

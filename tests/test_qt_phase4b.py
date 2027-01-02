@@ -16,6 +16,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
+from tests.qt_cleanup import snapshot_widgets, cleanup_new_widgets
 
 try:
     import PySide6  # noqa: F401
@@ -339,6 +340,7 @@ class QtPhase4BTests(unittest.TestCase):
         cls.app = qt_app.create_application([sys.argv[0]], enable_exception_hook=False)
 
     def setUp(self):
+        self._qt_snapshot = snapshot_widgets()
         self.tmp = tempfile.TemporaryDirectory()
         self.root = self.tmp.name
         self._old_home = os.environ.get("MINERU_HOME")
@@ -378,6 +380,7 @@ class QtPhase4BTests(unittest.TestCase):
         else:
             os.environ["MINERU_HOME"] = self._old_home
         self.tmp.cleanup()
+        cleanup_new_widgets(self._qt_snapshot)
 
     def _make_window(self, **kw):
         from ui_qt.main_window import MainWindow

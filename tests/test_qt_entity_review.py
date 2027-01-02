@@ -18,6 +18,7 @@ from unittest import mock
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
+from tests.qt_cleanup import snapshot_widgets, cleanup_new_widgets
 
 try:
     import PySide6  # noqa: F401
@@ -38,6 +39,7 @@ class QtEntityReviewTests(unittest.TestCase):
         cls.app = qt_app.create_application([sys.argv[0]], enable_exception_hook=False)
 
     def setUp(self):
+        self._qt_snapshot = snapshot_widgets()
         from review_controller import ReviewController
         from ui_qt.entity_review import demo_documents
         self.tmp = tempfile.TemporaryDirectory()
@@ -71,6 +73,7 @@ class QtEntityReviewTests(unittest.TestCase):
         else:
             os.environ["MINERU_HOME"] = self._old_home
         self.tmp.cleanup()
+        cleanup_new_widgets(self._qt_snapshot)
 
     def _make_window(self, controller=None):
         from ui_qt.entity_review import EntityReviewWindow
