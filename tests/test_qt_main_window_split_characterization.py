@@ -212,11 +212,13 @@ def _expected():
 #: 首页日期文案（「2027年01月01日 · 本地离线…」）随当天变化：对比前统一掩码，
 #: 否则过零点/换时区必红（2027-01-02 本地 00:13 实测踩到）。
 _DATE_RE = re.compile(r"\d{4}年\d{1,2}月\d{1,2}日")
+#: 版本号文案（「卷见 v0.13.0」「v0.13.0」）随发版变化：同样掩码，夹具写占位 vX.Y.Z。
+_VER_RE = re.compile(r"v\d+\.\d+\.\d+")
 
 
 def _mask_dates(obj):
     if isinstance(obj, str):
-        return _DATE_RE.sub("YYYY年MM月DD日", obj)
+        return _VER_RE.sub("vX.Y.Z", _DATE_RE.sub("YYYY年MM月DD日", obj))
     if isinstance(obj, dict):
         return {k: _mask_dates(v) for k, v in obj.items()}
     if isinstance(obj, list):
