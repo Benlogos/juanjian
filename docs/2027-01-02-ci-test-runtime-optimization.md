@@ -1,0 +1,194 @@
+# CI 单测时长治理报告（2027-01-02）
+
+> 结论：CI 的 19 分钟里 **15 分 45 秒**花在全量单测上，而根子不是某个慢测试，是
+> **单进程 discover 下 Qt 测试的进程内累积退化**。改为「一文件一进程、4 路并发」后，
+> CI 单测 **15m45s → 53s–1m16s**（约 12–18 倍），test job 总时长 **19m → 3m29s**；
+> 再叠加一行幂等短路，本地单进程全量 **581s → 127s**；同时抓出了历史「偶发 40 分钟超时」的元凶。
+
+## 1. 问题与账
+
+CI（`.github/workflows/ci.yml`）两个 job：`static`（~30–40s）与 `test`。改前 `test`
+（run `53225584044`，commit `60dbf26`，成功）：
+
+| 步骤 | 耗时 | 占比 |
+|---|---|---|
+| 装锁定运行时依赖（121 包，hashed lock） | 2m22s | 12% |
+| **全量单测（coverage，ResourceWarning 门禁）** | **15m45s** | **85%** |
+| coverage report + 门禁 | 4s | — |
+| Qt smoke / release check | 5s | — |
+| **test job 总** | **18m37s** | |
+
+历史上多次「同代码重跑就绿 / 偶发 40 分钟被取消」：`53225497564`、`53174441996`、
+`53153027386`、`53228397440`（attempt1 30m 卡住取消、attempt2 40m 超时取消、attempt3 21m44s 绿）。
+本轮定位见 §4.3。
+
+## 2. 诊断：不是慢测试，是单进程累积退化
+
+同机同 env（`O:\mineru\env`，i7-14700K/Windows，默认 windows 平台插件，`PYTHONDONTWRITEBYTECODE=1`）：
+
+| 跑法 | 耗时 | 备注 |
+|---|---:|---|
+| 单进程 `unittest discover -s tests`（改前 CI 跑法） | **581s** | 796 tests |
+| 逐文件独立进程、串行（85 文件） | **116s** | 85/85 rc=0；`test_qt_ui.py` 单跑 1.44s |
+| 逐文件独立进程、4 路并发（`--jobs 4`） | **34–42s** | 无 coverage |
+| 同上 + coverage（`--parallel-mode` + combine） | **48–56s** | 覆盖率仍 91.98%，28 模块阈值全过 |
+| 单进程 discover（`ThemeManager.apply` 幂等短路后） | **127s** | 801 tests |
+| 并行 4 路（短路后） | **34s** | — |
+
+同一个 `test_qt_ui.py`：单跑 **1.44s**，放进全量序列后 **131s**（其中
+`test_theme_manager_apply_switch_and_persist` 36s、`test_modal_dialog_and_gallery_shot` 34.6s）。
+它的用例体本身不耗时，时间花在 `setUpClass` → `create_application`。
+
+### 2.1 累积曲线：widget 只增不减，`setStyleSheet` 超线性
+
+单进程按 discover 顺序跑文件、每文件后量 `len(QApplication.allWidgets())` 并连测 3 次
+`app.setStyleSheet()`（light/dark/light）：
+
+| 位置 | 存活 widget | 3 次 setStyleSheet |
+|---|---:|---:|
+| test_privacy_boundary 后 | 18 | 0.002s |
+| test_qt_entity_review 后 | 1,904 | 1.09s |
+| test_qt_main_window 后 | 4,433 | 3.66s |
+| test_qt_ocr_review 后 | 9,391 | 6.99s |
+| test_qt_phase4 后 | 15,371 | 13.38s |
+| test_qt_phase4b 后 | 22,915 | 23.72s |
+| test_qt_quickfind 后 | 31,010 | 48.74s |
+
+`setStyleSheet` 的成本随存活 widget 数超线性增长（4,433→31,010 是 7 倍，耗时 13 倍）。
+实测**重复设同一份 QSS 与首次一样贵**（1500 widget：首次 0.037s，重复 0.069s/0.070s；
+`setFont`/`setPalette` 均 ~0.000s）——所以每次 `create_application()`（每个测试类
+`setUpClass`）与 `tearDown` 复位都真的在重设样式表，越往后越贵。
+
+### 2.2 谁在漏（`tools/qt_leak_probe.py` 全量，85 模块，4 路 39s）
+
+合计净留 **33,529** 个 widget；前 7 个文件占 **96.6%**：
+
+| 模块 | 净留 widget | 顶层窗口 |
+|---|---:|---:|
+| test_qt_quickfind | 8,097 | 1,653 |
+| test_qt_phase4b | 7,544 | 140 |
+| test_qt_phase4 | 5,980 | 113 |
+| test_qt_ocr_review | 4,651 | 170 |
+| test_qt_main_window | 2,763 | 45 |
+| test_review2_qt_regressions | 1,673 | 34 |
+| test_qt_entity_review | 1,670 | 78 |
+| 其余 78 个文件 | 1,151 | — |
+
+### 2.3 机制
+
+1. 每个测试类 `setUpClass` 调 `create_application()` → `apply_app_identity` + `ThemeManager(app, initial=...)`
+   + `apply(theme)` → `app.setStyleSheet(build_qss(theme))`；
+2. 测试创建 `MainWindow`/面板/控件后大多不释放（局部变量消失但 Qt 对象仍挂在
+   `allWidgets()`；只有部分文件 tearDown 做了 `deleteLater + sendPostedEvents(DeferredDelete)`）；
+3. 每次 `setStyleSheet` 要遍历**全部**存活 widget 重新匹配样式 → 单个进程里
+   `N` 个测试之后越来越贵（实测 `test_qt_ui` 的 10 个用例从 1.4s 涨到 131s）；
+4. 单进程 discover 把 85 个文件塞进同一个进程 → 累积到 3 万+ widget → 581s。
+
+## 3. 处置（已落地）
+
+### 3.1 主方案：一文件一进程并行（`tools/test_runner.py --jobs N`）
+
+- `--jobs N`：`tests/test_*.py` 每个文件一个独立解释器，N 路线程池调度
+  （`ThreadPoolExecutor` + `subprocess.run`）；文件间互不共享 Qt / 全局状态，累积归零。
+- `--coverage`：每个子进程 `coverage run --parallel-mode --source=.`，全部结束后
+  `coverage combine` 合成一份 `.coverage`（`coverage report` / `coverage_gate.py` 不变）。
+- `--timeout S`（默认 900）：单模块超时 → `rc=124`，只记该模块失败并回显，不再拖垮整个 job。
+- ResourceWarning 门禁保留（按模块报出）；失败模块完整输出回显、按模块名排序。
+- `ci.yml`：test job 改 `python tools/test_runner.py --coverage --jobs 4`；两 job 的
+  `setup-python` 加 `cache: pip`（装依赖 2m22s → 1m42s）。
+- 兼容：不传 `--jobs`（默认 1）走原 `discover` 单进程路径，`build_cmd` 不变。
+
+### 3.2 根因侧：`ThemeManager.apply` 幂等短路（`ui_qt/theme.py`）
+
+```python
+qss = build_qss(name)
+if app.styleSheet() != qss:      # QSS 已一致（同主题重复 apply）→ 跳过 setStyleSheet
+    app.setStyleSheet(qss)
+app.setFont(app_font(13))        # 实测 ~0s，不动
+```
+
+- 覆盖「每个测试类 `setUpClass` 的 `create_application`」「`tearDown` 复位同主题」两类重复调用。
+- 效果：**单进程全量 581s → 127s**（即使不用并行也快了 4.6 倍）。
+- 测试：`tests/test_qt_ui.py::QtThemeTests.test_apply_same_theme_skips_setstylesheet`
+  （同主题再 apply 不调 `setStyleSheet`；切主题必须调 1 次）。
+
+### 3.3 超时诊断（`tools/test_runner.py`）
+
+- 子进程输出改为写**临时文件**（原来 `PIPE`：超时被 kill 时 `TimeoutExpired.output` 常为 None，
+  卡住前的输出全丢）；
+- `--timeout` 触发后自动以 `-v` 短超时重跑该模块，输出「超时定位：<模块> 最后一个输出 → <测试名>」。
+
+## 4. 验证数据
+
+### 4.1 本地（`O:\mineru\env\Scripts\python.exe`）
+
+| 命令 | 结果 |
+|---|---|
+| `test_runner.py`（单进程，改前） | 796 tests / 581s |
+| `test_runner.py --jobs 4` | 85 模块 / 0 失败 / 34–42s |
+| `test_runner.py --coverage --jobs 4` | 85 模块 / 48–56s；coverage 91.98%（21,973 stmts / 1,762 miss），28 项阈值全过 |
+| `test_runner.py`（幂等短路后，单进程） | 801 tests / 127s |
+| `qt_leak_probe.py --jobs 4` | 85 模块 / 38.9s / 合计净留 33,529 widget |
+| ruff / static_checks | 通过（186 py） |
+
+### 4.2 CI 实测
+
+| run | commit | 单测步骤 | test job 总 | 结论 |
+|---|---|---|---|---|
+| `53225584044`（改前） | `60dbf26` | 15m45s | 18m37s | ✅ |
+| `53237448667` attempt1 | `bb38bf7` | **15m11s** | ~17m | ❌ 84/85 模块 **68s** 跑完；`tests.test_qt_main_window_desens_units` 卡满 900s 被 `--timeout` 杀 |
+| `53237448667` attempt2（rerun） | `bb38bf7` | **53s** | — | ✅ |
+| `53238262875` | `4e969ef`（含 `bb38bf7`） | **1m16s** | **3m29s** | ✅ 装依赖 1m42s；static 30s |
+
+### 4.3 顺带破案：历史「偶发 40 分钟超时」
+
+- attempt1 卡死的模块 `tests.test_qt_main_window_desens_units`：**本地 1.6s、CI rerun 53s 通过**
+  → **偶发挂起**，不是稳定故障。历史 `53228397440` attempt1/2 超时、`53174441996` 40m、
+  `53153027386` 34m 等「同代码重跑就绿」的形态与它一致（旧跑法单进程 discover 遇到它
+  一直挂到 `timeout-minutes: 40` 被取消）。后续 `--timeout` + `-v` 定位会直接报出卡住的测试名。
+- 已知「卡死」不代表「慢」：本案尝试时间轴里 84 个模块 1 分钟内全部完成，只有它跑满 900s。
+
+## 5. 度量框架：`tools/qt_leak_probe.py`
+
+```text
+python tools/qt_leak_probe.py                      # 全部 tests/test_*.py，按净增 widget 排序
+python tools/qt_leak_probe.py --module tests.test_qt_quickfind
+python tools/qt_leak_probe.py --jobs 4 --json out.json
+python tools/qt_leak_probe.py --threshold 2000     # 任一模块净增超阈值 → 退出 1（可选门禁）
+```
+
+一模块一子进程（避免互染），跑完 `unittest` 后报告 `len(allWidgets())` 与顶层窗口数。
+用途：① 收「`setStyleSheet` 成本」的度量基线；② T2 收敛时逐文件验收；③ 未来 CI 可选门禁。
+
+## 6. 测试性能优化路线图（P4-T，接在工程债路线图 P4 下）
+
+| 编号 | 事项 | 状态 | 动作 / 验收 |
+|---|---|---|---|
+| **T0** | CI 单测并行隔离 + 幂等短路 + 超时诊断 + pip cache | ✅ 本轮 | 单测 ≤ 2min；test job ≤ 6min；`--jobs 4` 全绿（CI: 53s–1m16s） |
+| **T1** | `test_qt_main_window_desens_units` CI 偶发挂起 | ⏳ 待修（P1） | 复现/定位：用 `--timeout 120` + `-v` 定位报出的测试名；重点查该文件背景线程探针（`_engine_tick`→`EngineService.spawn_probe` 的 `core.state(detail=True)` → `status_text(timeout=45)`）、`QTimer`（120ms `_poll`）、模态 `exec`；修完为它加回归（或给该文件测试加短超时断言）；验收：连续 5 次 CI 绿 |
+| **T2** | widget 泄漏收敛（top 7 文件 = 96.6%） | ⏳ 待做（P2） | 每文件统一在 tearDown 释放（`deleteLater` + `sendPostedEvents(DeferredDelete)` + `processEvents`，参照 `test_qt_main_window_desens_units.tearDown` 的 `_windows` 写法）；用 `qt_leak_probe --module <x>` 验净留 → 目标每个文件 ≤ 200；验收：单进程全量 ≤ 60s（现 127s） |
+| **T3** | 泄漏门禁 | ⏳ 待做（P3） | `qt_leak_probe.py --threshold 2000` 接 CI（先仅报告，稳定后转硬门禁）；写进 `ci.yml` 的 test job 末尾 |
+| **T4** | 观察项 | ⏳ | ① coverage 分片「Combined 78 files, skipped 7」确认无数据丢失（覆盖率与改前一致 91.98% ✅）；② 单模块 import 开销（85 次解释器启动 ≈ 116s 中的 ~20s）；③ `--jobs` 在 CI 4 vCPU 上取 4，若 runner 规格变化重测 |
+| **T5** | 文档/回归 | ✅ 本轮 | 本报告 + `AGENTS.md` 索引 + 交接 + `tests/test_test_runner.py`（10→14 例）+ `qt_leak_probe` 自测 |
+
+依赖：T1 需要 CI 侧可复现（本轮 CI 已两次抓不到同模块，必要时在 CI 里对该文件单独加
+`--timeout 180` 并保留 `-v` 日志）；T2 与 T1 互不阻塞。
+
+## 7. 复现命令
+
+```text
+# 本地并行（推荐，带覆盖率）
+O:\mineru\env\Scripts\python.exe tools\test_runner.py --coverage --jobs 4
+# 本地单进程（对照）
+O:\mineru\env\Scripts\python.exe tools\test_runner.py
+# 泄漏排行
+O:\mineru\env\Scripts\python.exe tools\qt_leak_probe.py --top 15 --jobs 4
+# CI 状态
+gh run view 53238262875 --json jobs
+```
+
+## 8. 相关
+
+- 报告来源：本轮 session（2027-01-02 10:05–11:30），提交 `bb38bf7`、`c6e56c7`、`fccd750`。
+- 路线图母本：`docs/2026-12-31-engineering-debt-roadmap.md`（P4 性能；P4 原目标「测试时长治理 全量 ≤4min、CI ≤10min」→ 本轮已显著超额，CI ≤6min）。
+- 旧交接：`docs/2027-01-02-session-handoff.md`、`docs/2027-01-02-session-handoff-batch26.md`。
