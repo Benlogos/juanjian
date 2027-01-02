@@ -64,15 +64,13 @@ jobs:
         run: python -m pip check
       - name: Install dev tools (coverage; same range as requirements-dev.txt)
         run: python -m pip install -r requirements-dev.txt
-      - name: Unit tests under coverage (per-file isolated workers; ResourceWarning gate)
-        run: python tools/test_runner.py --coverage --jobs 4
+      - name: Unit tests under coverage (per-file isolated workers; ResourceWarning + widget leak gates)
+        run: python tools/test_runner.py --coverage --jobs 4 --leak-threshold 200
       - name: Coverage report (informational; fail_under=0 for now)
         run: python -m coverage report
       - name: Coverage gate (ratchet; overall + key modules; fail under threshold)
         run: python tools/coverage_gate.py --show
       - name: Qt smoke (offscreen; main window + 3 tool windows, real event loop)
         run: python tools/qt_smoke.py
-      - name: Qt widget leak probe (per-module widget count; threshold 200)
-        run: python tools/qt_leak_probe.py --jobs 4 --top 5 --threshold 200
       - name: Release check (repo profile)
         run: python tools/release_check.py

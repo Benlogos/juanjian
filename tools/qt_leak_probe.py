@@ -34,10 +34,16 @@ MARK = "PROBE_JSON:"
 
 
 # ------------------------------------------------------------------ 子进程侧
-def _inner(module: str) -> int:
-    """在独立子进程里跑一个测试模块，报告跑完后的 QApplication widget 计数。"""
+def _inner(module: str, verbose: bool = False) -> int:
+    """在独立子进程里跑一个测试模块，报告跑完后的 QApplication widget 计数。
+
+    同时被 ``tools/test_runner.py --jobs`` 复用（``--inner``）：探针与单测同一趟，
+    CI 不再单独起探针步。测试结果输出到 stderr，最后一行 stdout 打印 ``PROBE_JSON:``；
+    返回 unittest 结果码（全过 0，失败/出错 1）。
+    """
     try:
         sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
     except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
     if ROOT not in sys.path:
@@ -45,19 +51,25 @@ def _inner(module: str) -> int:
     import unittest
 
     t0 = time.time()
-    res = unittest.TextTestRunner(verbosity=0, stream=open(os.devnull, "w")).run(
+    res = unittest.TextTestRunner(verbosity=2 if verbose else 0, stream=sys.stderr).run(
         unittest.TestLoader().loadTestsFromName(module))
     elapsed = time.time() - t0
+    if not res.wasSuccessful():
+        sys.stderr.write("\nRan %d tests in %.3fs — failures=%d errors=%d\n"
+                         % (res.testsRun, elapsed, len(res.failures), len(res.errors)))
     widgets = 0
     windows = 0
-    try:
-        from PySide6 import QtWidgets
-        app = QtWidgets.QApplication.instance()
-        if app is not None:
-            widgets = len(app.allWidgets())
-            windows = sum(1 for w in app.allWidgets() if w.isWindow())
-    except (ImportError, AttributeError):  # 兜底：非关键失败忽略
-        pass
+    # 只有该测试模块真的加载过 QtWidgets 才去取计数：非 Qt 模块省掉一次 PySide6 导入
+    if "PySide6.QtWidgets" in sys.modules:
+        try:
+            from PySide6 import QtWidgets
+            app = QtWidgets.QApplication.instance()
+            if app is not None:
+                widgets = len(app.allWidgets())
+                windows = sum(1 for w in app.allWidgets() if w.isWindow())
+        except (ImportError, AttributeError):  # 兜底：非关键失败忽略
+            pass
+    sys.stderr.flush()
     print(MARK + json.dumps({
         "module": module,
         "tests": res.testsRun,
@@ -66,7 +78,7 @@ def _inner(module: str) -> int:
         "widgets": widgets,
         "top_level": windows,
     }))
-    return 0
+    return 0 if res.wasSuccessful() else 1
 
 
 # ------------------------------------------------------------------ 父进程侧
@@ -113,10 +125,11 @@ def main(argv=None) -> int:
     ap.add_argument("--json", default="", help="把完整结果写到该 JSON 文件")
     ap.add_argument("--threshold", type=int, default=0, help="门禁：任一模块净增 widget 超此值 → 退出 1（0=不门禁）")
     ap.add_argument("--inner", default="", help=argparse.SUPPRESS)
+    ap.add_argument("--verbose", action="store_true", help=argparse.SUPPRESS)
     args = ap.parse_args(argv)
 
     if args.inner:
-        return _inner(args.inner)
+        return _inner(args.inner, verbose=args.verbose)
 
     modules = args.module or discover_modules()
     if not modules:

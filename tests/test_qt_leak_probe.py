@@ -55,6 +55,17 @@ class QtLeakProbeTests(unittest.TestCase):
                                           "--threshold", "200"])
         self.assertEqual(rc, 0)
 
+    def test_inner_propagates_failure_exit_code(self):
+        # --inner 供 test_runner 并行模式复用：失败必须返回非零（不能像老探针那样恒 0）
+        proc = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "tools", "qt_leak_probe.py"),
+             "--inner", "tests.test_does_not_exist_xyz"],
+            capture_output=True, cwd=ROOT, timeout=120)
+        self.assertEqual(proc.returncode, 1)
+        out = proc.stdout.decode("utf-8", "replace")
+        self.assertIn("PROBE_JSON:", out)
+        self.assertIn('"failed": 1', out)
+
     def test_cp1252_stdout_does_not_break_chinese_output(self):
         # CI 的 Windows runner 是 cp1252 stdout：main() 必须先 reconfigure 到 utf-8 再打印中文
         env = dict(os.environ)

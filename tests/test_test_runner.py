@@ -28,11 +28,12 @@ class TestRunnerCmdTests(unittest.TestCase):
         self.assertNotIn("coverage", " ".join(cmd))
 
     def test_coverage_flag_wraps_unittest(self):
-        extra, use_cov, jobs, _timeout = test_runner.parse_args(
+        extra, use_cov, jobs, _timeout, leak_thr = test_runner.parse_args(
             ["--coverage", "--", "tests.test_paths"])
         self.assertTrue(use_cov)
         self.assertEqual(jobs, 1)
         self.assertEqual(extra, ["tests.test_paths"])
+        self.assertEqual(leak_thr, 0)
         cmd = test_runner.build_cmd(extra, coverage=True)
         self.assertEqual(cmd[:6], [sys.executable, "-m", "coverage", "run", "--source=.", "-m"])
         self.assertEqual(cmd[6:], ["unittest", "tests.test_paths"])
@@ -40,21 +41,26 @@ class TestRunnerCmdTests(unittest.TestCase):
         self.assertEqual(cmd_all[-3:], ["discover", "-s", "tests"])
 
     def test_parse_args_without_coverage(self):
-        extra, use_cov, jobs, _timeout = test_runner.parse_args(["tests.test_paths"])
+        extra, use_cov, jobs, _timeout, leak_thr = test_runner.parse_args(["tests.test_paths"])
         self.assertFalse(use_cov)
         self.assertEqual(jobs, 1)
         self.assertEqual(extra, ["tests.test_paths"])
+        self.assertEqual(leak_thr, 0)
 
     def test_parse_args_jobs_and_timeout(self):
-        extra, use_cov, jobs, timeout = test_runner.parse_args(
+        extra, use_cov, jobs, timeout, leak_thr = test_runner.parse_args(
             ["--coverage", "--jobs", "4", "--timeout=120"])
         self.assertTrue(use_cov)
         self.assertEqual(jobs, 4)
         self.assertEqual(timeout, 120)
         self.assertEqual(extra, [])
+        self.assertEqual(leak_thr, 0)
         # 三种写法都认
         for argv in (["-j", "3"], ["--jobs=3"], ["--jobs", "3"]):
             self.assertEqual(test_runner.parse_args(argv)[2], 3)
+        # leak 阈值两种写法
+        self.assertEqual(test_runner.parse_args(["--leak-threshold", "200"])[4], 200)
+        self.assertEqual(test_runner.parse_args(["--leak-threshold=150"])[4], 150)
 
     def test_build_module_cmd_parallel_and_coverage(self):
         cmd = test_runner.build_module_cmd("tests.test_paths")
@@ -65,6 +71,42 @@ class TestRunnerCmdTests(unittest.TestCase):
         self.assertEqual(cov[7:], ["unittest", "tests.test_paths"])
         verbose = test_runner.build_module_cmd("tests.test_paths", verbose=True)
         self.assertEqual(verbose, [sys.executable, "-m", "unittest", "-v", "tests.test_paths"])
+        # probe=True：同一趟跑单测 + 量 widget，CI 不再单独起探针步
+        probe = test_runner.build_module_cmd("tests.test_paths", probe=True)
+        self.assertEqual(probe[:2], [sys.executable, os.path.join(ROOT, "tools", "qt_leak_probe.py")])
+        self.assertEqual(probe[2:], ["--inner", "tests.test_paths"])
+        probe_cov = test_runner.build_module_cmd("tests.test_paths", coverage=True, probe=True)
+        self.assertEqual(probe_cov[:6], [sys.executable, "-m", "coverage", "run", "--parallel-mode",
+                                         "--source=."])
+        self.assertEqual(probe_cov[6:], [os.path.join(ROOT, "tools", "qt_leak_probe.py"),
+                                         "--inner", "tests.test_paths"])
+
+    def test_parse_leak_extracts_probe_json(self):
+        out = "noise\nPROBE_JSON:{\"module\": \"tests.test_a\", \"widgets\": 42, \"top_level\": 3}\n"
+        info = test_runner.parse_leak(out)
+        self.assertEqual(info["widgets"], 42)
+        self.assertIsNone(test_runner.parse_leak("no marker"))
+        self.assertIsNone(test_runner.parse_leak("PROBE_JSON:not-json"))
+
+    def test_parallel_runner_leak_threshold_gate(self):
+        real = test_runner._run_module
+        orig_discover = test_runner.discover_modules
+        marker = "PROBE_JSON:" + '{"module": "tests.test_a", "widgets": 250, "top_level": 4}'
+
+        def fake(module, use_cov, timeout, env, root=None):
+            return module, 0, "ok\n" + marker, 0.1
+
+        test_runner.discover_modules = lambda root=None: ["tests.test_a"]
+        test_runner._run_module = fake
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                rc_off = test_runner.run_parallel(1, False, 30, {})
+                rc_on = test_runner.run_parallel(1, False, 30, {}, leak_threshold=200)
+        finally:
+            test_runner._run_module = real
+            test_runner.discover_modules = orig_discover
+        self.assertEqual(rc_off, 0)
+        self.assertEqual(rc_on, 1)
 
     def test_run_capture_keeps_partial_output_on_timeout(self):
         # 超时被 kill 时 PIPE 输出会丢；临时文件方式要能读到已 flush 的内容
@@ -132,6 +174,9 @@ class TestRunnerCmdTests(unittest.TestCase):
         self.assertIn("tools/test_runner.py --coverage", ci)
         self.assertIn("python -m coverage report", ci)
         self.assertIn("python -m pip install -r requirements-dev.txt", ci)
+        # widget 泄漏探针已并入单测同一趟执行，CI 不再单独起探针步
+        self.assertIn("--leak-threshold 200", ci)
+        self.assertNotIn("tools/qt_leak_probe.py --jobs", ci)
 
 
 if __name__ == "__main__":

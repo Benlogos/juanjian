@@ -23,10 +23,14 @@
   单跑 1.4s、在全量序列里 131s）——每个文件拿到干净的 QApplication 后回归真实成本。
   任一子进程失败/超时 → 退出码 1（并回显该模块完整输出）。
 - ``--timeout S``：单模块软超时（默认 900s），防止个别用例挂死拖垮整个 CI job。
+- ``--leak-threshold N``：并行模式下每个模块子进程跑完顺便量一次存活 QWidget 数
+  （复用 ``tools/qt_leak_probe.py --inner``，探针与单测同一趟，CI 不再单独跑探针步）；
+  任一模块超 N → 退出码 1（0=不门禁，默认 0）。离线排查仍可用 ``tools/qt_leak_probe.py``。
 """
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import subprocess
 import sys
@@ -37,17 +41,19 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_TIMEOUT = 900
 TIMEOUT_RC = 124
+LEAK_MARK = "PROBE_JSON:"
 
 
 def parse_args(argv):
-    """拆出 --coverage / --jobs / --timeout 与透传给 unittest 的参数（``--`` 也丢掉）。
+    """拆出 --coverage / --jobs / --timeout / --leak-threshold 与透传给 unittest 的参数（``--`` 也丢掉）。
 
-    返回 ``(extra, coverage, jobs, timeout)``。
+    返回 ``(extra, coverage, jobs, timeout, leak_threshold)``。
     """
     args = list(argv if argv is not None else sys.argv[1:])
     coverage = False
     jobs = 1
     timeout = DEFAULT_TIMEOUT
+    leak_threshold = 0
     extra = []
     it = iter(args)
     for a in it:
@@ -64,9 +70,13 @@ def parse_args(argv):
             timeout = max(1, int(next(it)))
         elif a.startswith("--timeout="):
             timeout = max(1, int(a.split("=", 1)[1]))
+        elif a == "--leak-threshold":
+            leak_threshold = max(0, int(next(it)))
+        elif a.startswith("--leak-threshold="):
+            leak_threshold = max(0, int(a.split("=", 1)[1]))
         else:
             extra.append(a)
-    return extra, coverage, jobs, timeout
+    return extra, coverage, jobs, timeout, leak_threshold
 
 
 def build_cmd(extra, coverage=False):
@@ -79,15 +89,35 @@ def build_cmd(extra, coverage=False):
     return prefix + ["-m", "unittest", "discover", "-s", "tests"]
 
 
-def build_module_cmd(module, coverage=False, verbose=False):
-    """并行模式：单个测试模块（一文件一进程）的命令。verbose=True 时传 ``-v``（逐个打印测试名）。"""
+def build_module_cmd(module, coverage=False, verbose=False, probe=False):
+    """并行模式：单个测试模块（一文件一进程）的命令。verbose=True 时传 ``-v``（逐个打印测试名）。
+
+    probe=True 时走 ``tools/qt_leak_probe.py --inner <module>``：同一趟跑完单测并打印
+    ``PROBE_JSON``（存活 widget 数），CI 探针与单测合并成一次执行。
+    """
     prefix = [sys.executable]
     if coverage:
         prefix += ["-m", "coverage", "run", "--parallel-mode", "--source=."]
+    if probe:
+        argv = [os.path.join(ROOT, "tools", "qt_leak_probe.py"), "--inner", module]
+        if verbose:
+            argv.append("--verbose")
+        return prefix + argv
     argv = ["-m", "unittest"]
     if verbose:
         argv.append("-v")
     return prefix + argv + [module]
+
+
+def parse_leak(output):
+    """从子进程输出里取最后一行 ``PROBE_JSON:`` → dict；没有/解析失败返回 None。"""
+    for line in reversed((output or "").splitlines()):
+        if line.startswith(LEAK_MARK):
+            try:
+                return json.loads(line[len(LEAK_MARK):])
+            except ValueError:
+                return None
+    return None
 
 
 def discover_modules(root=None):
@@ -150,9 +180,12 @@ def _locate_hang(module, use_cov, env, root=None, probe_timeout=60):
 
 
 def _run_module(module, use_cov, timeout, env, root=None):
-    """跑一个测试模块子进程 → (module, rc, output, seconds)。超时不抛异常，归为 TIMEOUT_RC。"""
+    """跑一个测试模块子进程 → (module, rc, output, seconds)。超时不抛异常，归为 TIMEOUT_RC。
+
+    子进程走 ``qt_leak_probe --inner``：测试跑完顺便量存活 widget 数（同一趟，不重复执行）。
+    """
     root = root or ROOT
-    cmd = build_module_cmd(module, coverage=use_cov)
+    cmd = build_module_cmd(module, coverage=use_cov, probe=True)
     t0 = time.time()
     rc, out = _run_capture(cmd, timeout, env, root)
     if rc == TIMEOUT_RC:
@@ -166,8 +199,11 @@ def _run_module(module, use_cov, timeout, env, root=None):
     return module, rc, out, time.time() - t0
 
 
-def run_parallel(jobs, use_cov, timeout, env, root=None):
-    """并行跑全部测试模块（一文件一进程）→ 退出码。"""
+def run_parallel(jobs, use_cov, timeout, env, root=None, leak_threshold=0):
+    """并行跑全部测试模块（一文件一进程）→ 退出码。
+
+    leak_threshold>0 时对每个模块跑完后的存活 widget 数做门禁（超阈值 → 退出码 1）。
+    """
     root = root or ROOT
     modules = discover_modules(root)
     if not modules:
@@ -201,6 +237,26 @@ def run_parallel(jobs, use_cov, timeout, env, root=None):
                % (len(modules), len(bad), len(timed_out), jobs, wall))
     print(summary)
 
+    # widget 泄漏：顺带从各子进程的 PROBE_JSON 汇总（不另跑一遍探针）
+    leak = []
+    for module, _rc, out, _dt in results:
+        info = parse_leak(out)
+        if info is not None:
+            leak.append((module, int(info.get("widgets") or 0), int(info.get("top_level") or 0)))
+    leak_over = []
+    if leak:
+        leak.sort(key=lambda x: (-x[1], x[0]))
+        top_m, top_w, _top_t = leak[0]
+        total_w = sum(w for _m, w, _t in leak)
+        print("[test_runner] widget 泄漏：最大 %d（%s）/ 合计 %d / 已测 %d 模块"
+              % (top_w, top_m, total_w, len(leak)))
+        if leak_threshold > 0:
+            leak_over = [(m, w) for m, w, _t in leak if w > leak_threshold]
+            if leak_over:
+                print("[test_runner] widget 泄漏超阈值（>%d）的模块 %d 个：%s"
+                      % (leak_threshold, len(leak_over),
+                         ", ".join("%s=%d" % (m, w) for m, w in leak_over)))
+
     if use_cov:
         cproc = subprocess.run([sys.executable, "-m", "coverage", "combine"], cwd=root,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
@@ -219,6 +275,9 @@ def run_parallel(jobs, use_cov, timeout, env, root=None):
     if warn_n:
         problems.append("输出里有 %d 处 ResourceWarning：%s"
                         % (warn_n, ", ".join("%s×%d" % (m, n) for m, n in warn_shards)))
+    if leak_over:
+        problems.append("widget 泄漏超阈值（>%d）：%s"
+                        % (leak_threshold, ", ".join("%s=%d" % (m, w) for m, w in leak_over)))
     if problems:
         sys.stderr.write("\n[test_runner] 未通过：" + "；".join(problems) + "\n")
         return 1
@@ -232,7 +291,7 @@ def main(argv=None) -> int:
         sys.stderr.reconfigure(encoding="utf-8")
     except (AttributeError, OSError, ValueError):  # 兜底：非关键失败忽略
         pass
-    extra, use_cov, jobs, timeout = parse_args(argv)
+    extra, use_cov, jobs, timeout, leak_threshold = parse_args(argv)
     if use_cov and importlib.util.find_spec("coverage") is None:
         sys.stderr.write("[test_runner] 未安装 coverage：pip install -r requirements-dev.txt\n")
         return 2
@@ -240,7 +299,7 @@ def main(argv=None) -> int:
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
     if jobs > 1 and not extra:
-        return run_parallel(jobs, use_cov, timeout, env)
+        return run_parallel(jobs, use_cov, timeout, env, leak_threshold=leak_threshold)
     cmd = build_cmd(extra, coverage=use_cov)
     proc = subprocess.run(cmd, cwd=ROOT, env=env, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, encoding="utf-8",
