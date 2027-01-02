@@ -166,9 +166,9 @@ python tools/qt_leak_probe.py --threshold 2000     # 任一模块净增超阈值
 | 编号 | 事项 | 状态 | 动作 / 验收 |
 |---|---|---|---|
 | **T0** | CI 单测并行隔离 + 幂等短路 + 超时诊断 + pip cache | ✅ 本轮 | 单测 ≤ 2min；test job ≤ 6min；`--jobs 4` 全绿（CI: 53s–1m16s） |
-| **T1** | `test_qt_main_window_desens_units` CI 偶发挂起 | ⏳ 待修（P1） | 复现/定位：用 `--timeout 120` + `-v` 定位报出的测试名；重点查该文件背景线程探针（`_engine_tick`→`EngineService.spawn_probe` 的 `core.state(detail=True)` → `status_text(timeout=45)`）、`QTimer`（120ms `_poll`）、模态 `exec`；修完为它加回归（或给该文件测试加短超时断言）；验收：连续 5 次 CI 绿 |
-| **T2** | widget 泄漏收敛（top 7 文件 = 96.6%） | ⏳ 待做（P2） | 每文件统一在 tearDown 释放（`deleteLater` + `sendPostedEvents(DeferredDelete)` + `processEvents`，参照 `test_qt_main_window_desens_units.tearDown` 的 `_windows` 写法）；用 `qt_leak_probe --module <x>` 验净留 → 目标每个文件 ≤ 200；验收：单进程全量 ≤ 60s（现 127s） |
-| **T3** | 泄漏门禁 | ⏳ 待做（P3） | `qt_leak_probe.py --threshold 2000` 接 CI（先仅报告，稳定后转硬门禁）；写进 `ci.yml` 的 test job 末尾 |
+| **T1** | `test_qt_main_window_desens_units` CI 偶发挂起 | ✅ 已修（§9） | 根因 = 测试里 2 处未打桩的 `_on_desens_item_double_clicked()` → `mineru_core.open_path` → `os.startfile`（无 `.md` 关联的 CI runner 弹「打开方式」模态阻塞；字母序第一个测试 → 零输出卡满 900s）；修：该类 `setUp` 统一 mock `open_path`；spy 验证全量无未打桩模态 |
+| **T2** | widget 泄漏收敛（top 9 文件） | ✅ 已做（§9） | 新增 `tests/qt_cleanup.py`（快照 + 只删新增顶层窗口）；9 个文件接入；合计 33,529 → **628**（-98.1%），最大单模块 158；单进程全量 127s → **54.5s**（≤60s 达标） |
+| **T3** | 泄漏门禁 | ✅ 已接（§9） | `ci.yml` test job 加 `python tools/qt_leak_probe.py --jobs 4 --top 5 --threshold 200`（任一模块净留 > 200 退出 1） |
 | **T4** | 观察项 | ⏳ | ① coverage 分片「Combined 78 files, skipped 7」确认无数据丢失（覆盖率与改前一致 91.98% ✅）；② 单模块 import 开销（85 次解释器启动 ≈ 116s 中的 ~20s）；③ `--jobs` 在 CI 4 vCPU 上取 4，若 runner 规格变化重测 |
 | **T5** | 文档/回归 | ✅ 本轮 | 本报告 + `AGENTS.md` 索引 + 交接 + `tests/test_test_runner.py`（10→14 例）+ `qt_leak_probe` 自测 |
 
@@ -193,3 +193,44 @@ gh run view 53238262875 --json jobs
 - 报告来源：本轮 session（2027-01-02 10:05–11:40），提交 `bb38bf7`、`c6e56c7`、`fccd750`、`ab2d2b3`（均已推送；CI `53240406220` 全绿：单测 60s / test job 2m39s）。
 - 路线图母本：`docs/2026-12-31-engineering-debt-roadmap.md`（P4 性能；P4 原目标「测试时长治理 全量 ≤4min、CI ≤10min」→ 本轮已显著超额，CI ≤6min）。
 - 旧交接：`docs/2027-01-02-session-handoff.md`、`docs/2027-01-02-session-handoff-batch26.md`。
+
+## 9. 施工回填（2027-01-02 下午，第二轮：T1 / T2 / T3）
+
+### T1 ✅ `test_qt_main_window_desens_units` 偶发挂起 → 根因 = 未打桩的 `os.startfile`
+
+- **排查手段**：全量 spy —— 把 `QMessageBox.question/warning/information/critical`、`QFileDialog.getOpenFileName/getSaveFileName/getExistingDirectory`、`QInputDialog.getText/getInt`、`QDialog.exec`、`QMenu.exec`、`os.startfile` 全换成记录函数（被测试 `mock.patch` 的调用不落账，只记「未被 mock 的真实调用」）。修后全量 803 tests 报 **0**；修前只有该文件命中 `mineru_core.open_path` 2 次。
+- **根因**：`tests/test_qt_main_window_desens_units.py::test_desens_rows_and_menus` 有两处没打桩的
+  `_on_desens_item_double_clicked()`：
+  ① 无参那次 → `_selected_desens_row()` 取到 `select_row(0)` 的选中行 → `core.open_path(md)`；
+  ② `bad_idx`（`index.row()` 抛 `ValueError`）→ 回落到同一个选中行 → 再调一次。
+  `open_path` → `os.startfile(md)`。在**没有 `.md` 关联程序**的 Windows（CI runner）上，`os.startfile`
+  会弹系统「你要如何打开这个文件？」选择器并阻塞（本地有默认关联 → 1.6s 就过，所以本地永远复现不了）。
+  该测试又恰好是类里按字母序的**第一个** → CI 卡住时整个模块零输出、卡满 900s。
+- **修复**：该类 `setUp` 统一 `mock.patch.object(mineru_core, "open_path", return_value=False)`
+  （`tearDown` stop）；个别用例自己的 `with mock.patch(..., True/False)` 语义不变。
+- **验证**：本地 spy `mineru_core.open_path` 调用 2 → **0**；该模块 12 tests 3.8s；全量 803 tests 无未打桩模态；
+  `qt_leak_probe` 该模块净留 0。CI 侧待下一轮 run 复核（偶发问题，看连续多轮绿）。
+
+### T2 ✅ widget 泄漏收敛（33,529 → 628，-98.1%）
+
+- 新增 `tests/qt_cleanup.py`：
+  `snapshot_widgets()`（按 shiboken6 的 C++ 指针快照 `app.allWidgets()`，不受 PySide6 wrapper 回收影响）
+  + `cleanup_new_widgets(before)`（**只**对「快照之后新增的**顶层窗口**」`deleteLater`，然后
+  `sendPostedEvents(None, DeferredDelete)`）。
+  **踩坑**：最初实现是「删所有新增 widget + `app.processEvents()`」→ `test_qt_quickfind` 在
+  `IngestUiStormTests` 处原生崩溃 `0xC0000409`（递归删子控件 / 立即跑事件循环触发 QTimer 回调）。
+  收敛为「只删顶层窗口、不 processEvents」后 45 tests / 9.4s 全绿，净留 0。
+- 接入 9 个文件（setUp 快照 / tearDown 末尾清理；特征类只在 setUpClass 快照 + tearDown 清理）：
+  `test_qt_quickfind`（基类，45 tests：11.3s→9.4s，8,097→0）、`test_qt_phase4b`（7,544→0）、
+  `test_qt_phase4`（5,980→0）、`test_qt_ocr_review`（4,651→0）、`test_qt_main_window`（2,763→0）、
+  `test_review2_qt_regressions`（两类；1,673→0）、`test_qt_entity_review`（1,670→0）、
+  `test_qt_main_window_split_characterization`（307→0）、`test_qt_dialogs_rule_editor_characterization`（216→0）。
+- 数据（`qt_leak_probe --jobs 4`）：合计 **33,529 → 628**；最大单模块 **158**（原 8,097）；top 9 全部 0。
+- **单进程全量 discover：581s → 127s（apply 短路）→ 54.5s（本轮，803 tests）**；并行 4 路 33.9s。
+- 回归：`tests/test_qt_leak_probe.py`（5 例：探针 discover / 单模块跑 / 阈值门禁过/超 + cleanup helper）。
+
+### T3 ✅ 探针门禁接 CI
+
+- `ci.yml` test job 在 Qt smoke 之后加一步（step name 无未加引号的「: 」）：
+  `python tools/qt_leak_probe.py --jobs 4 --top 5 --threshold 200`（任一模块净留 > 200 → 退出 1）。
+- 本地验证退出码 0（当前最大 158）；CI 每轮多约 40–60s。
