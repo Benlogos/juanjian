@@ -26,6 +26,7 @@
     "review_controller.py": 100.0,
     "review_export.py": 88.0,
     "secure_store.py": 90.0,
+    "ui_qt/dialogs.py": 100.0,
     "ui_qt/entity_review.py": 99.0,
     "ui_qt/main_window_desens.py": 100.0,
     "ui_qt/main_window_shell.py": 100.0,

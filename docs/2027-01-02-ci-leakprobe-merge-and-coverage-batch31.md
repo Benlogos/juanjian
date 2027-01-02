@@ -88,10 +88,26 @@
 整体 **94.39% → 95.12%**；全量 94 模块绿灯（52.1s，widget max 158/625）；
 棘轮 overall **94 → 95**，新增模块阈值 `ui_qt/ocr_review.py: 98`（门禁 39 → 40 项）。
 
+## 2d. 覆盖率尾数第四批：`ui_qt/dialogs.py`
+
+新增 `tests/test_qt_dialogs_units.py`（8 tests，合成规则表 + 假 secure/cache/core 模块）：
+- `RuleEditorDialog`：删除选中自定义词、手工清单空词/空输入早退、`apply` 回调与结果状态；
+- `OutputDirDialog`：`core_module=None` 延迟导入分支、当前固定目录读取异常、浏览目录回填、
+  保存写入异常提示；
+- `PrivacyDialog`：用户清单加密状态读取异常（初始化 + 刷新两处兜底）、已开启文案、
+  DPAPI 不可用两处提示与点击早退、缺 `set_user_keep_encrypted` 能力、开关保存失败回退与提示、
+  转换失败 + 回退失败组合、缓存目录扫描异常、空缓存 `clean_all`、历史明文迁移取消/成功/
+  含错误/底层 OSError；
+- `AboutDialog`：版本号空时导入模块、链接 toString 异常、`webbrowser.open` 异常、非 http 忽略；
+- `ModelAssistPromptDialog.ask` 执行与销毁。
+
+结果：`ui_qt/dialogs.py` **89% → 100%**；整体 **95.12% → 95.50%**；
+全量 95 模块绿灯（50.1s，widget max 158/625）；新增模块阈值 `ui_qt/dialogs.py: 100`（门禁 40 → 41 项）。
+
 ## 3. 下一步（§3 剩余）
 
-1. 覆盖率尾数第四批：`ui_qt/dialogs`（84 miss）/ `ui_qt/pdf_redact_dialog`（68）/
-   `ui_qt/preview`（67）/ `desens_scan`（67）/ `entity_resolution`（48，93%）/
-   `quickfind_window_shell`（50）/ `quickfind_window_reading`（43）/ `desens_extract`（28）。
+1. 覆盖率尾数第五批：`ui_qt/pdf_redact_dialog`（68 miss）/ `ui_qt/preview`（67）/
+   `desens_scan`（67）/ `entity_resolution`（48，93%）/ `quickfind_window_shell`（50）/
+   `quickfind_window_reading`（43）/ `desens_extract`（28）/ `review_export`（19）。
 2. CI 观察：leak probe 合并后 run 已绿（3m32s，原 4m46s）；后续 run 确认新阈值稳定。
 3. P3-5 关键路径失败可见；P4 `perf_bench`；P5 合规演练；未发版（离线包仍 v0.12.0 基线）。
