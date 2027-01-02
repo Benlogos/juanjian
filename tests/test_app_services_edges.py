@@ -25,10 +25,18 @@ class ManualRulesEdgeTests(unittest.TestCase):
                          os.path.join("F:/某根", "user_keep.txt"))
 
     def test_load_save_convert_failures(self):
-        # 读文件抛错 → 空列表
+        # 读文件抛错 → 空列表，且必须留痕到 gui 日志（P3-5：清单静默失效会让脱敏漏项）
         with mock.patch.object(manual_rules.secure_store, "read_text",
-                               side_effect=RuntimeError("x")):
+                               side_effect=RuntimeError("x")), \
+                mock.patch("log_files.append_log") as ap:
             self.assertEqual(manual_rules.load_rules("不存在路径"), [])
+        ap.assert_called_once()
+        self.assertEqual(ap.call_args[0][0], "gui")
+        self.assertIn("[手工清单] 读取失败", ap.call_args[0][1])
+        # 文件不存在是正常路径 → 不写日志
+        with mock.patch("log_files.append_log") as ap2:
+            self.assertEqual(manual_rules.load_rules("不存在路径"), [])
+        ap2.assert_not_called()
         # 写文件阶段抛错 → False
         with mock.patch.object(manual_rules.os, "makedirs", side_effect=OSError("ro")):
             self.assertFalse(manual_rules.save_rules(
@@ -113,9 +121,17 @@ class PaletteSearchEdgeTests(unittest.TestCase):
             self.assertEqual(palette_search.search_text("关", paths_, {}), [])
         q = queue.Queue()
         with mock.patch.object(palette_search, "search_text",
-                               side_effect=RuntimeError("炸")):
+                               side_effect=RuntimeError("炸")), \
+                mock.patch("log_files.append_log") as ap:
             palette_search.search_worker("关键词", ["a.md"], {}, 7, q)
-        self.assertEqual(q.get_nowait(), (7, "关键词", []))
+        # P3-5：异常不再伪装成「无命中」，回传一条 error 项让命令面板显式显示
+        gen, query, hits = q.get_nowait()
+        self.assertEqual((gen, query), (7, "关键词"))
+        self.assertEqual(len(hits), 1)
+        self.assertIn("error", hits[0])
+        self.assertIn("RuntimeError: 炸", hits[0]["error"])
+        ap.assert_called_once()
+        self.assertIn("[正文检索]", ap.call_args[0][1])
 
 
 class SingleInstanceEdgeTests(unittest.TestCase):

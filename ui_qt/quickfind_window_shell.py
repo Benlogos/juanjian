@@ -17,6 +17,7 @@ from typing import Any, Dict, Tuple
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+import log_files
 import quickfind as qf
 import secure_store
 
@@ -63,8 +64,9 @@ class QuickFindWindowShellMixin:
                     ms = data.get("main_split")
                     if isinstance(ms, (list, tuple)) and len(ms) == 3:
                         st["main_split"] = list(self._clamp_main_split(ms))
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as exc:  # 兜底：读取失败回落默认布局，但留痕（P3-5）
+                log_files.append_log("gui", "[速查状态] 读取失败，使用默认布局：%r" % (exc,),
+                                     stamp=True)
         return st
 
     def _save_state(self) -> None:
@@ -80,8 +82,8 @@ class QuickFindWindowShellMixin:
                 pass
         try:
             secure_store.write_json(self.state_path, self.state, indent=1)
-        except (OSError, TypeError, ValueError):  # 兜底：保存/写入失败不阻断主流程
-            pass
+        except (OSError, TypeError, ValueError) as exc:  # 兜底：保存/写入失败不阻断主流程，但留痕（P3-5）
+            log_files.append_log("gui", "[速查状态] 保存失败：%r" % (exc,), stamp=True)
 
     def _schedule_save_state(self, delay_ms: int = 250) -> None:
         """拖动分栏时每次 move 不立刻写 DPAPI 文件：防抖到停手后再落盘。"""

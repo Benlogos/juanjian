@@ -533,8 +533,8 @@ class MainWindowToolsMixin:
                                 oplog.record("解析", os.path.basename(path),
                                              f.get("status", "解析完成"),
                                              {"源文件": path, "产出原稿": out})
-                            except Exception:  # 兜底：非关键失败忽略
-                                pass
+                            except Exception as exc:  # 兜底：操作记录写入失败不阻断解析队列，但留痕（P3-5）
+                                oplog.note_error("操作记录写入失败（解析）：%r" % (exc,))
                 changed = True
             elif kind == "done":
                 _, ok_n, total = item

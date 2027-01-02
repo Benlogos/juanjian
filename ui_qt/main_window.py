@@ -25,6 +25,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
+import log_files
 import mineru_core as core
 import paths
 import secure_store
@@ -209,8 +210,8 @@ class MainWindow(MainWindowShellMixin, MainWindowToolsMixin, MainWindowDesensMix
                 self._cfg["win_w"] = int(self.width())
                 self._cfg["win_h"] = int(self.height())
             app_cfg.save_gui_config(self._cfg)
-        except (OSError, TypeError, ValueError):  # 兜底：保存/写入失败不阻断主流程
-            pass
+        except (OSError, TypeError, ValueError) as exc:  # 兜底：保存/写入失败不阻断主流程，但留痕（P3-5）
+            log_files.append_log("gui", "[窗口尺寸] 保存失败：%r" % (exc,), stamp=True)
 
     def _save_state(self, *, force: bool = False) -> None:
         """保存工作现场（DPAPI 加密；含全文路径与最近打码结果）。"""
@@ -227,8 +228,8 @@ class MainWindow(MainWindowShellMixin, MainWindowToolsMixin, MainWindowDesensMix
                 return
             secure_store.write_text(self._state_path(), sig)
             self._state_sig = sig
-        except Exception:  # 兜底：保存/写入失败不阻断主流程
-            pass
+        except Exception as exc:  # 兜底：保存/写入失败不阻断主流程，但留痕到 gui_errors.log（P3-5）
+            log_files.append_log("gui", "[工作现场] 保存失败：%r" % (exc,), stamp=True)
 
     def _restore_state(self) -> None:
         """启动时恢复上次工作现场：只恢复磁盘上仍存在的文件，半截状态回退为待处理。"""
@@ -241,7 +242,9 @@ class MainWindow(MainWindowShellMixin, MainWindowToolsMixin, MainWindowDesensMix
             path = self._state_path()
             if os.path.isfile(path):
                 data = secure_store.read_json(path, None)
-        except (OSError, ValueError):  # 兜底：保存/写入失败不阻断主流程
+        except (OSError, ValueError) as exc:  # 兜底：保存/写入失败不阻断主流程，但留痕（P3-5）
+            log_files.append_log("gui", "[工作现场] 恢复失败，按空现场启动：%r" % (exc,),
+                                 stamp=True)
             data = None
         if not isinstance(data, dict):
             self._state_ready = True

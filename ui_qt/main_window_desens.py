@@ -918,8 +918,8 @@ class MainWindowDesensMixin:
                                   "模式": out.get("tag") or out.get("mode", "redact"),
                                   "疑似未脱敏": out.get("suspects", 0),
                                   "点名保留": out.get("kept", 0)})
-                except Exception:  # 兜底：非关键失败忽略
-                    pass
+                except Exception as exc:  # 兜底：操作记录写入失败不阻断脱敏统计展示，但留痕（P3-5）
+                    oplog.note_error("操作记录写入失败（脱敏）：%r" % (exc,))
                 self.desens_stat.setText(app_desens.stat_summary(out))
                 self._write_status("脱敏完成：" + name + " → " + os.path.basename(out.get("main", "")))
                 self._reload_history_if_visible()

@@ -66,6 +66,28 @@ class ExceptAuditTests(unittest.TestCase):
         summary = except_audit.summarize(items)
         self.assertEqual((summary["total"], summary["unannotated"]), (3, 1))
 
+    def test_note_error_and_append_log_count_as_log(self):
+        """P3-5 日志口也算法定的「有日志」：activity_log.note_error / log_files.append_log。"""
+        src = (
+            "def f(oplog):\n"
+            "    try:\n"
+            "        1 / 0\n"
+            "    except Exception as exc:\n"
+            "        oplog.note_error('x: %r' % (exc,))\n"
+            "\n"
+            "def g(log_files):\n"
+            "    try:\n"
+            "        1 / 0\n"
+            "    except Exception:\n"
+            "        log_files.append_log('gui', 'y')\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            with open(os.path.join(td, "m.py"), "w", encoding="utf-8") as fh:
+                fh.write(src)
+            items = except_audit.scan(td)
+        self.assertEqual([it["category"] for it in items],
+                         ["annotated_log", "annotated_log"])
+
 
 if __name__ == "__main__":
     unittest.main()

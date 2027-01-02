@@ -121,9 +121,16 @@ def search_text(query: str, paths: Iterable[str], cache: Dict[Any, str],
 
 def search_worker(query: str, paths: List[str], cache: Dict[Any, str],
                   gen: int, out_q: Any, limit: int = 6) -> None:
-    """后台线程入口：结果以 (gen, query, hits) 放进队列（不碰界面）。"""
+    """后台线程入口：结果以 (gen, query, hits) 放进队列（不碰界面）。
+
+    线程内异常不再伪装成「没有命中」：回传一条带 ``error`` 键的伪命中，由命令面板
+    显式显示为失败提示（P3-5），并写 gui_errors.log 留痕。
+    """
     try:
         hits = search_text(query, paths, cache, limit=limit)
-    except Exception:  # 兜底：异常降级，继续后续流程
-        hits = []
+    except Exception as exc:  # 兜底：检索线程异常 → 失败可见（P3-5）
+        import log_files
+        log_files.append_log("gui", "[正文检索] 失败（查询长度 %d）：%r" % (len(query or ""), exc),
+                             stamp=True)
+        hits = [{"error": "%s: %s" % (type(exc).__name__, exc)}]
     out_q.put((gen, query, hits))

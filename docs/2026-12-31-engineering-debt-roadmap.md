@@ -274,12 +274,17 @@
 **已交付（Batch 30 / P3-4 统一错误日志路径 + 轮转，2027-01-02）**
 - 新增根模块 `log_files.py`：`NAMES` 登记（gui/boot/oplog/shutdown）+ `log_path`；`append_log(name, text, stamp=, max_bytes=512KiB, backups=3)`（写前 `rotate`，`x.log→.1→…→.backups`）；`tools_log_dir()` + `prune_old_logs(keep=30)`；全函数不抛异常。接入 4 个写入方（`ui_qt/app.py` log_error / `main.py` boot / `activity_log._note_error` / `main_window_tools` 工具日志+shutdown）；`mineru_core.clear_logs` 扩到 `.log.N` 与 `tools/`。新 `tests/test_log_files.py` 8 例。覆盖率 92.48%、阈值 35→36（新增 log_files 95）。全量 90 模块 0 失败；ruff 0；static 195 py 0。报告 §7：`docs/2027-01-02-coverage-tail-and-p3-except-audit.md`。
 
-**下一批（Batch 31）**
-1. **P3-5** 关键路径失败可见（状态栏/日志）；**P3-3 续**：剩余 248 条（UI 回调里包自有/第三方方法）按文件继续确认降级语义。
-2. **覆盖率尾数（剩余大模块）**：`quickfind_window_reading 90 / quickfind_window_shell 92 / desens_extract 93 / desens_scan 90 / quickfind_view 92 / review_controller 82 / entity_review 83 / ui_qt/ocr_review 89 / redact_scan 82` 等；`make_shortcut.py 52%` 评审 omit。
-3. **P4 性能**：`tools/perf_bench.py`（启动 / 解析 / 检索 / 脱敏吞吐 / 内存）；P4-T 测试时长治理已完成（CI 单测 60s、test job 4m03s）。
-4. **P5 合规/依赖**：法务确认（62 未加载 Qt DLL / LGPL 要约 / MinerU 条款）+ 依赖升级演练。
-5. **未发版提醒**：本轮改动全在 `master`，未打 tag、未改 `version.py`；`O:\release\` 离线包仍是 v0.12.0 基线 `7a4a7ed`；仓库根 `user_keep.txt` 仍在；真实卷宗走查未跑。
+**已交付（Batch 31–37 覆盖率尾数 + leak probe 去重，2027-01-02）**
+- 详见 `docs/2027-01-02-ci-leakprobe-merge-and-coverage-batch31.md` 与 `docs/2027-01-02-ci-test-runtime-handoff.md`：`qt_leak_probe` 并入单测子进程（`test_runner --jobs` + `--leak-threshold 200`）；`redact_scan` 82→99、`review_controller` 82→100、`ui_qt/entity_review` 83→99、`ui_qt/ocr_review` 89→99、`ui_qt/dialogs` 89→100、`ui_qt/pdf_redact_dialog` 81→100、`ui_qt/preview` 87→100、`desens_scan` 90→99、`entity_resolution` 93→100、`quickfind_window_shell` 92→100、`quickfind_window_reading` 90→100；整体覆盖率 **92.48 → 97.05%**（本批后 97.10%），棘轮 overall 92→97、门禁 **36 → 44 模块**；测试函数增至 1,031（本批后 1,036）。
+
+**已交付（Batch 38 / P3-5 关键路径失败可见，P3 收口，2027-01-02）**
+- 盘点 248 条 `except Exception`（未注记 0），补齐 **9 处**用户可见关键路径的静默失败出口：① `activity_log.note_error()` 公共上报口（更新 `last_error` + `oplog_errors.log`）；② 5 处 `oplog.record` 外层兜底（解析/脱敏/OCR校阅/主体复核/速查）改 `note_error` 留痕；③ 操作记录读取失败：`_read_all` 记错 + `HistoryView` 显示「读取失败」原因（不再假显「共 0 条」）；④ 主窗 `_save_state`/`_restore_state`/`_save_window_size` 失败写 `gui_errors.log`；⑤ 速查 `_load_state`/`_save_state` 失败写 `gui_errors.log`；⑥ `manual_rules.load_rules` 异常写 `gui_errors.log`（缺席仍静默）；⑦ `palette_search.search_worker` 异常回传 `error` 项 → 命令面板显式「正文检索失败：…」+ gui 日志；⑧ 速查保存校正稿后刷新列表失败 → 状态栏明示 + gui 日志。`tools/except_audit.py` 的 `LOG_ATTRS` 增补 `note_error`/`append_log`。新 `tests/test_p3_visibility_units.py`（2）+ 4 处测试补断言（+5 tests → **1,036**）；`except Exception` 仍 **248**（`annotated_log 17→26`）。验证：`--jobs 4` 全量 **39.5s**、`--coverage --jobs 4 --leak-threshold 200` **55s**、整体 **97.10%** / 44 模块全过、ruff 0、static 206 py 0、mypy 15 ok、except_audit `--check` 通过。**P3 三项验收全达成（① 248≤250 ✅ ② 日志轮转 ✅ ③ 失败可见 ✅）**。见 `docs/2027-01-02-p3-5-failure-visibility.md`。
+
+**下一批（Batch 39）**
+1. **覆盖率尾数（低收益，可选）**：`review_export 88 / secure_store 90 / entity_resolution 92` 等旧阈值模块；`make_shortcut.py 52%` 评审 omit。
+2. **P4 性能（下一项主线）**：`tools/perf_bench.py`（启动 / 解析 / OCR / 检索 / 脱敏吞吐 / 内存峰值）+ 基线记录；P4-T 测试时长治理已完成（CI 单测 ~70s、test job ~4–5min）。
+3. **P5 合规/依赖**：法务确认（62 未加载 Qt DLL / LGPL 要约至 2029-12-30 / MinerU 条款）+ 依赖升级演练。
+4. **真实卷宗走查**未跑；**未发版**：`master` 自 v0.12.0 起累计多批未发、未打 tag、`version.py` 仍 v0.12.0；`O:\release\` 离线包仍是 v0.12.0 基线 `7a4a7ed`；仓库根 `user_keep.txt` 仍在。
 
 ---
 

@@ -37,7 +37,7 @@ _MIXINS = (
 _ALLOWED = {
     "quickfind_window_shell.py": [
         ".", ".quickfind_util", ".quickfind_view", ".widgets", "PySide6", "__future__",
-        "os", "quickfind", "secure_store", "typing",
+        "log_files", "os", "quickfind", "secure_store", "typing",
     ],
     "quickfind_window_library.py": [
         ".", ".quickfind_util", ".widgets", "PySide6", "__future__", "os", "page_cache",
@@ -49,7 +49,8 @@ _ALLOWED = {
     ],
     "quickfind_window_reading.py": [
         ".", ".quickfind_compare", ".quickfind_util", ".quickfind_view", ".widgets", "PIL",
-        "PySide6", "__future__", "fsutil", "ocr_layout", "os", "quickfind", "typing",
+        "PySide6", "__future__", "fsutil", "log_files", "ocr_layout", "os", "quickfind",
+        "typing",
     ],
 }
 

@@ -1116,8 +1116,8 @@ class EntityReviewWindow(ToolWindowBase):
             details = {"修改明细": changes, "文书": docs,
                        "主体总数": snap["subjects"], "映射文件": explicit}
             oplog.record("主体复核", title, summary, details)
-        except Exception:  # 兜底：保存/写入失败不阻断主流程
-            pass
+        except Exception as exc:  # 兜底：操作记录写入失败不阻断复核，但留痕到 oplog_errors.log（P3-5）
+            oplog.note_error("操作记录写入失败（主体复核）：%r" % (exc,))
 
     # ------------------------------------------------------------ 复核决定
     def on_identity_same(self) -> None:

@@ -19,6 +19,7 @@ from PIL import Image
 from PySide6 import QtCore, QtWidgets
 
 import fsutil
+import log_files
 import quickfind as qf
 from ocr_layout import LayoutDocument
 
@@ -254,8 +255,11 @@ class QuickFindWindowReadingMixin:
         query = getattr(self, "_search_raw_query", "") or self.current_query
         try:
             self.run_search(query, auto_select=True, log_activity=False)
-        except Exception:  # 兜底：保存/写入失败不阻断主流程
-            pass
+        except Exception as exc:  # 兜底：校正稿已落盘，刷新结果列表失败必须可见（P3-5）
+            log_files.append_log("gui", "[速查校正稿] 保存后刷新命中列表失败：%r" % (exc,),
+                                 stamp=True)
+            self._set_status("已保存到校正稿并重建索引；刷新结果列表失败：%r" % (exc,))
+            return
         self._set_status("已保存到校正稿并重建索引：%s" % os.path.basename(target))
 
     # ------------------------------------------------------------ 选中命中

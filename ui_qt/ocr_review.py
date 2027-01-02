@@ -1283,8 +1283,8 @@ class OcrReviewWindow(ToolWindowBase):
             if sc:
                 details["随机抽查"] = self._spot_check_line(sc)
             oplog.record("OCR校阅", title or "OCR 校阅", summary, details)
-        except Exception:  # 兜底：操作记录写入失败不阻断校阅
-            pass
+        except Exception as exc:  # 兜底：操作记录写入失败不阻断校阅，但留痕到 oplog_errors.log（P3-5）
+            oplog.note_error("操作记录写入失败（OCR校阅）：%r" % (exc,))
 
     # ------------------------------------------------------------ 编辑提交 / 未保存检测
     def _commit_all_editors(self, exclude=()) -> bool:

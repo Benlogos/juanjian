@@ -266,8 +266,8 @@ def _record_oplog(kind: str, title: str, summary: str,
         if not getattr(oplog, "ENABLED", True):
             return
         oplog.record(kind, title, summary, details or {})
-    except Exception:  # 兜底：保存/写入失败不阻断主流程
-        pass
+    except Exception as exc:  # 兜底：操作记录写入失败不阻断速查，但留痕到 oplog_errors.log（P3-5）
+        oplog.note_error("操作记录写入失败（%s）：%r" % (kind, exc))
 
 
 def _open_pdf_at_page(pdf: str, page: int) -> None:

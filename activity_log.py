@@ -117,6 +117,14 @@ def _note_error(message: str) -> None:
         pass
 
 
+def note_error(message: str) -> None:
+    """公共入口（P3-5 失败可见）：UI 侧包着 ``oplog.record`` 的兜底捕获到这里上报。
+
+    更新 ``last_error()`` 并写 ``oplog_errors.log``（轮转）；不抛异常。
+    """
+    _note_error(message)
+
+
 def _trim_text(text: str, keep_lines: int = _KEEP_LINES) -> str:
     lines = [ln for ln in text.splitlines() if ln.strip()]
     lines = lines[-keep_lines:]
@@ -221,7 +229,8 @@ def _read_all():
                 continue
             if isinstance(item, dict):
                 out.append(item)
-    except (OSError, ValueError):  # 兜底：失败时走默认分支（返回/继续）
+    except (OSError, ValueError) as exc:  # 兜底：失败时走默认分支（返回/继续）
+        _note_error("读取操作记录失败：%s: %s" % (type(exc).__name__, exc))
         return []
     return out
 

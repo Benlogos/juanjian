@@ -422,6 +422,28 @@ class QtPhase4Tests(unittest.TestCase):
         self.assertEqual(activity_log.load_records(limit=0), [])
         self.assertIn("还没有操作记录", view.detail_text.toPlainText())
 
+    def test_history_view_load_failure_is_visible(self):
+        """P3-5：读不出操作记录时显示「读取失败」+ 原因，不能伪装成「共 0 条」。"""
+        from ui_qt.history_view import HistoryView
+
+        class _BadLog:
+            KINDS = ()
+
+            def list_cases(self):
+                raise RuntimeError("案件列表坏了")
+
+            def load_records(self, **_kw):
+                raise RuntimeError("记录文件解密失败")
+
+        view = self._track(HistoryView(log_module=_BadLog()))
+        view.reload()
+        self.assertEqual(view.count_label.text(), "读取失败")
+        detail = view.detail_text.toPlainText()
+        self.assertIn("操作记录读取失败", detail)
+        self.assertIn("RuntimeError: 记录文件解密失败", detail)
+        self.assertIn("oplog_errors.log", detail)
+        view.deleteLater()
+
     def test_history_nav_and_view_history(self):
         win = self._make_window()
         win._on_nav("history")

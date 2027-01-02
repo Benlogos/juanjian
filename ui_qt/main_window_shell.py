@@ -790,6 +790,14 @@ class MainWindowShellMixin:
             state["last_hits"] = list(hits or [])
             items = []
             for h in (hits or []):
+                if h.get("error"):
+                    # P3-5：检索线程失败 → 在命令面板里显式给一条失败提示（不伪装成无命中）
+                    items.append({
+                        "group": "正文",
+                        "label": "正文检索失败：%s" % str(h.get("error")),
+                        "keywords": q, "dynamic": True,
+                    })
+                    continue
                 path = h.get("path", "")
                 items.append({
                     "group": "正文", "label": str(h.get("label", "")),

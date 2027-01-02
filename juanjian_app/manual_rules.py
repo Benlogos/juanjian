@@ -22,6 +22,7 @@ import os
 from typing import Any, Dict, Iterable, List, Optional
 
 import fsutil
+import log_files
 import paths
 import secure_store
 
@@ -108,7 +109,8 @@ def load_rules(path: Optional[str] = None) -> List[Dict[str, str]]:
             if m:
                 out.append(m)
         return normalize_items(out)
-    except Exception:  # 兜底：失败时走默认分支（返回/继续）
+    except Exception as exc:  # 兜底：读不出按空清单继续，但必须留痕（P3-5：清单静默失效会让点名保留/脱敏漏项）
+        log_files.append_log("gui", "[手工清单] 读取失败，按空清单继续：%r" % (exc,), stamp=True)
         return []
 
 

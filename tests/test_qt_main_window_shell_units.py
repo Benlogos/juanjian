@@ -247,6 +247,34 @@ class MainWindowShellEdgeTests(unittest.TestCase):
         win._flush_log()
         self.assertIn("打不开文件", win.log_panel.toPlainText())
 
+    def test_save_state_and_window_size_failures_logged(self):
+        """P3-5：工作现场/窗口尺寸保存失败不阻断，但必须写 gui_errors.log 留痕。"""
+        import ui_qt.main_window as mwmod
+        win = self._make_window()
+        with mock.patch.object(mwmod.secure_store, "write_text",
+                               side_effect=OSError("disk full")), \
+                mock.patch.object(mwmod.log_files, "append_log") as ap:
+            win._save_state(force=True)
+        ap.assert_called_once()
+        self.assertEqual(ap.call_args[0][0], "gui")
+        self.assertIn("[工作现场] 保存失败", ap.call_args[0][1])
+        self.assertIn("disk full", ap.call_args[0][1])
+        with mock.patch.object(mwmod.app_cfg, "save_gui_config",
+                               side_effect=OSError("ro")), \
+                mock.patch.object(mwmod.log_files, "append_log") as ap2:
+            win._save_window_size()
+        ap2.assert_called_once()
+        self.assertEqual(ap2.call_args[0][0], "gui")
+        self.assertIn("[窗口尺寸] 保存失败", ap2.call_args[0][1])
+        # 恢复工作现场失败 → 按空现场启动并留痕
+        with open(win._state_path(), "w", encoding="utf-8") as fh:
+            fh.write("坏数据")
+        with mock.patch.object(mwmod.secure_store, "read_json", side_effect=OSError("bad json")), \
+                mock.patch.object(mwmod.log_files, "append_log") as ap3:
+            win._restore_state()
+        ap3.assert_called()
+        self.assertIn("[工作现场] 恢复失败", ap3.call_args[0][1])
+
     def test_bind_palette_search_and_show_palette(self):
         from ui_qt.widgets import CommandPalette
         import ui_qt.main_window_shell as Sh
@@ -278,6 +306,11 @@ class MainWindowShellEdgeTests(unittest.TestCase):
         state["queue"].put((state["gen"], "关键词", [{"path": "p.md", "label": "p"}]))
         state["drain"]()
         self.assertEqual(len(state["last_hits"]), 1)
+        # P3-5：检索线程回传 error 项 → 命令面板附加项里出现显式失败提示（不伪装成无命中）
+        state["queue"].put((state["gen"], "关键词", [{"error": "RuntimeError: 检索坏了"}]))
+        state["drain"]()
+        labels = [str(it.get("label", "")) for it in dlg._extra]
+        self.assertTrue(any("正文检索失败：RuntimeError: 检索坏了" in s for s in labels))
         # set_extra_items 抛错被吞（drain / on_query 两处）
         with mock.patch.object(dlg, "set_extra_items", side_effect=RuntimeError("x")):
             state["queue"].put((state["gen"], "关键词", [{"path": "p.md", "label": "p"}]))

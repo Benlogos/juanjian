@@ -63,22 +63,29 @@ class QuickFindTailUnitsTests(unittest.TestCase):
     def test_shell_state_load_save_and_schedule_edges(self):
         import ui_qt.quickfind_window_shell as sh
         win = self.win
-        # 读状态异常 → 回默认
+        # 读状态异常 → 回默认，且留痕 gui 日志（P3-5）
         with open(win.state_path, "w", encoding="utf-8") as fh:
             fh.write("{}")
-        with patch.object(sh.secure_store, "read_json", side_effect=OSError("bad")):
+        with patch.object(sh.secure_store, "read_json", side_effect=OSError("bad")), \
+                patch.object(sh.log_files, "append_log") as ap:
             st = win._load_state()
         self.assertEqual(st["main_split"], [0.18, 0.41, 0.41])
+        ap.assert_called_once()
+        self.assertIn("[速查状态] 读取失败", ap.call_args[0][1])
         # 无状态路径 → 保存直接返回
         saved_path = win.state_path
         win.state_path = ""
         win._save_state()
         win.state_path = saved_path
-        # compare 属性缺失触发兜底 + 写入失败吞掉
+        # compare 属性缺失触发兜底 + 写入失败必须留痕（P3-5）
         win.compare = SimpleNamespace(_closing=False)
         try:
-            with patch.object(sh.secure_store, "write_json", side_effect=OSError("disk")):
+            with patch.object(sh.secure_store, "write_json", side_effect=OSError("disk")), \
+                    patch.object(sh.log_files, "append_log") as ap:
                 win._save_state()
+            ap.assert_called_once()
+            self.assertEqual(ap.call_args[0][0], "gui")
+            self.assertIn("[速查状态] 保存失败", ap.call_args[0][1])
         finally:
             win.compare = None
         # 防抖延迟值非法 → 捕获后立刻落盘
@@ -408,11 +415,13 @@ class QuickFindTailUnitsTests(unittest.TestCase):
              write_effect=None,
              index_effect=RuntimeError("index boom"))
         self.assertEqual(win._error.call_args[0][0], "校正稿已保存，但重建索引失败")
-        # 成功但 run_search 抛错被吞
+        # 成功但 run_search 抛错 → 校正稿已保存，但状态栏必须明说「刷新结果列表失败」（P3-5）
         target = os.path.join(self.tmp, "修正.md")
         _run(corrected_path=lambda *a, **k: target, write_effect=None,
              index_effect=None, run_search=RuntimeError("search fail"))
-        self.assertIn("已保存到校正稿", win._set_status.call_args[0][0])
+        status = win._set_status.call_args[0][0]
+        self.assertIn("已保存到校正稿", status)
+        self.assertIn("刷新结果列表失败", status)
         self.assertTrue(os.path.isfile(target))
         win._edit_mode = False
 

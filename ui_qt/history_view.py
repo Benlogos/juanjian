@@ -221,10 +221,12 @@ class HistoryView(QtWidgets.QWidget):
             kw["date_from"] = q["date_from"]
         if q["date_to"]:
             kw["date_to"] = q["date_to"]
+        load_error = ""
         try:
             self.records = list(self._log.load_records(**kw))
-        except Exception:  # 兜底：刷新/绘制失败不阻断响应
+        except Exception as exc:  # 兜底：刷新/绘制失败不阻断响应（但不再伪装成「0 条」）
             self.records = []
+            load_error = "%s: %s" % (type(exc).__name__, exc)
         rows = []
         for rec in self.records:
             ts = str(rec.get("time", ""))
@@ -232,6 +234,13 @@ class HistoryView(QtWidgets.QWidget):
             rows.append([short, str(rec.get("kind", "")), str(rec.get("title", "")),
                          str(rec.get("summary", ""))])
         self.table.set_rows(rows)
+        if load_error:
+            # P3-5 失败可见：读不出记录（损坏/解密失败）时明确提示，不显示「共 0 条」
+            self.count_label.setText("读取失败")
+            self._set_detail("操作记录读取失败：%s\n\n"
+                             "记录文件可能损坏或当前账户无法解密；详见日志目录下的 "
+                             "oplog_errors.log，或点顶栏「运行日志」查看日志目录。" % load_error)
+            return
         self.count_label.setText("共 %d 条" % len(rows))
         if rows:
             self.table.select_row(0)

@@ -46,8 +46,10 @@ SKIP_DIRS = {"env", "pii-env", "models", "blobs", "home", "output", "eval",
 GROUPS = ("", "ui_qt", "juanjian_app", "tools")
 
 # 判定"有日志"的调用名：现有代码里出现过的日志/状态写入方式
+# （note_error：activity_log 公共上报口；append_log：log_files 统一日志 / gui/boot/oplog/shutdown）
 LOG_ATTRS = {"_log", "log", "warning", "warn", "debug", "info", "error",
-             "exception", "critical", "_write_status", "write_status", "print"}
+             "exception", "critical", "_write_status", "write_status", "print",
+             "note_error", "append_log"}
 LOG_NAME_HINTS = ("log", "print")
 
 
