@@ -129,3 +129,37 @@ juanjian_app/lifecycle.py 10 / ui_qt/quickfind_window_shell.py 10 / selfcheck.py
 - 仍未做：`quickfind_window_reading 90 / quickfind_window_shell 92 / desens_extract 93 / desens_scan 90 /
   quickfind_view 92 / review_controller 82 / entity_review 83 / ui_qt/ocr_review 89 / redact_scan 82` 等大模块；
   P3-3（总数 443 → ≤250 收窄）、P3-4 日志轮转、P3-5 失败可见性。
+
+## 6. Batch 29：P3-3 `except Exception` 收窄（443 → 248，达 ≤250）
+
+### 6.1 做法（按 try 体语义分三批）
+
+1. **精确型**（120 条 / 47 文件）：`import` → `ImportError`；`int()/float()` → `(ValueError, TypeError)`；
+   `json.loads/dumps` → `ValueError` / `(TypeError, ValueError)`；文件读写 → `OSError` 或 `(OSError, ValueError)`；
+   `subprocess.run/call/Popen` → `(OSError, subprocess.SubprocessError)`；ctypes/win32 →
+   `(ImportError, OSError, AttributeError)`；`os.path.*`/`open` + 解析按实际组合。
+2. **聚类型**（42 条 / 24 文件）：`sys.stdout/stderr.reconfigure(encoding='utf-8')` ×22 →
+   `(AttributeError, OSError, ValueError)`；Qt 包装对象操作（`tool_window_base` 13、theme 2、chrome 1、feedback 2）→
+   `(RuntimeError, AttributeError)`；`app_cfg.read/write_theme_setting` → `(OSError, ValueError)`。
+3. **quickfind 四个混入模块**（35 条 / 4 文件）：`qf.*` 数据库调用 → `(OSError, qf.sqlite3.Error[, RuntimeError])`；
+   Qt 窗口/控件操作 → `(RuntimeError, AttributeError)`；布局/数值计算 → `(AttributeError, TypeError, ValueError, RuntimeError)`。
+
+### 6.2 返工（收窄让 8+ 模块测试变红 → 逐一处理）
+
+- 测试里大量用 `RuntimeError("x")` 当「任意异常」替身触发兜底 → 11 处 side_effect 改为被捕获类型
+  （OSError / 对应具体异常），或把 `RuntimeError` 补进对应元组（PySide6 C++ 包装调用本就抛 RuntimeError）；
+- 1 处回退 `except Exception`：`ui_qt/quickfind_window_reading.page_image` 包 `page_cache.render`
+  —— pypdfium2 的 `PdfiumError` 不在任何常见元组内（第三方渲染错误本就任意）。
+
+### 6.3 结果与验证
+
+| 指标 | 前 | 后 |
+|---|---:|---:|
+| `except Exception` 总数 | 443 | **248**（-195，-44%） |
+| `annotated_log` / `annotated_comment` | 23 / 420 | 17 / 231 |
+| 未注记 | 0 | 0 |
+| `tools/except_baseline.json` total | 443 | **248** |
+
+- 全量 **89 模块 / 0 失败**；`ruff check .` 0；`static_checks` 193 py 0；覆盖率仍 **92.48%**（1,653 miss）、35 模块门禁全过。
+- 余下 248 条：主要是 UI 回调/边界里包着「自有方法或第三方调用（可抛任意异常）」的兜底；
+  下一步可按文件继续确认降级语义（P3-3 续），以及 **P3-4** 日志轮转、**P3-5** 失败可见性。

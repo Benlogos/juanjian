@@ -268,8 +268,11 @@
 - **覆盖率尾数续**：`ui_qt/main_window_tools 97.6→100、ui_qt/quickfind_window_library 97.1→100、ui_qt/quickfind_util 90.5→100`；整体 **92.24 → 92.48%**（1,653 miss / 21,975）；100% 文件 35→38；`--tighten` 上调（main_window_tools/quickfind_window_library/desens_report/theme/chrome/progress/table → 100，quickfind 95→98）+ 新增 `quickfind_util 95` → **门禁 35 模块**。新 `tests/test_qt_quickfind_util_units.py`（3 例）+ 两处测试补分支。
 - 报告续节：`docs/2027-01-02-coverage-tail-and-p3-except-audit.md` §5。
 
-**下一批（Batch 29）**
-1. **P3-3**：`except Exception` 总数 443 → ≤250（能改窄的改具体异常类型 `OSError/ValueError/RuntimeError/KeyError` 等；边界兜底保留并保留注记）。另外 **P3-4** 统一错误日志路径/轮转、**P3-5** 关键路径失败可见。
+**已交付（Batch 29 / P3-3 except Exception 收窄，2027-01-02）**
+- **P3-3**：`except Exception` **443 → 248**（-195，达 ≤250 目标）：精确型 120 条（import→ImportError；int/float→(ValueError, TypeError)；json→ValueError/(TypeError, ValueError)；文件→OSError/(OSError, ValueError)；subprocess→(OSError, subprocess.SubprocessError)；ctypes→(ImportError, OSError, AttributeError)…）；聚类型 42 条（`sys.stdout/stderr.reconfigure` ×22 → `(AttributeError, OSError, ValueError)`；Qt 对象操作 → `(RuntimeError, AttributeError)`；theme 配置 → `(OSError, ValueError)`）；quickfind 四混入 35 条（`qf.sqlite3.Error` / Qt RuntimeError / 布局数值等）。返工：11 处测试 side_effect 改用被捕获类型、8 处元组补 RuntimeError、1 处（page_image 包 pypdfium2 渲染）回退 Exception。基线 `tools/except_baseline.json` = total **248** / unannotated 0。全量 89 模块 0 失败；ruff 0；static 193 py 0；覆盖率 92.48% / 35 模块门禁过。报告 §6：`docs/2027-01-02-coverage-tail-and-p3-except-audit.md`。
+
+**下一批（Batch 30）**
+1. **P3-3 续**：剩余 248 条（UI 回调里包自有/第三方方法）按文件继续确认降级语义；**P3-4** 统一错误日志路径/轮转；**P3-5** 关键路径失败可见（状态栏/日志）。
 2. **覆盖率尾数（剩余大模块）**：`quickfind_window_reading 90 / quickfind_window_shell 92 / desens_extract 93 / desens_scan 90 / quickfind_view 92 / review_controller 82 / entity_review 83 / ui_qt/ocr_review 89 / redact_scan 82` 等；`make_shortcut.py 52%` 评审 omit。
 3. **P4 性能**：`tools/perf_bench.py`（启动 / 解析 / 检索 / 脱敏吞吐 / 内存）；P4-T 测试时长治理已完成（CI 单测 60s、test job 4m03s）。
 4. **P5 合规/依赖**：法务确认（62 未加载 Qt DLL / LGPL 要约 / MinerU 条款）+ 依赖升级演练。
