@@ -78,6 +78,7 @@
 | 异常审计 | `python tools/except_audit.py --check` | 通过：`except Exception` **248**（基线 248）；未注记 **0**；分类 `annotated_log 26 / annotated_comment 222`（原 17 / 231） |
 | 静态 | `tools/static_checks.py` / `ruff check .` / `mypy`（15 模块） | 206 py / 0；ruff 0；mypy 0 |
 | 规模 | `tools/debt_report.py` | 生产 103 文件 39,427 行；测试 **102 文件 / 31,879 行 / 1,036 测试函数**；`except Exception` 263（文本口径，AST 248）；≥200 行函数 0 |
+| CI（run `53287161940`，提交 `c9decdd`） | push 后 | **success**：static 41s（static_checks 206 py / 0、except_audit 248 / 0、敏感门禁 0 项）、test **2m48s**（`--jobs 4` 墙钟 67.5s、widget max 158 / 632 ≤ 200、`coverage_gate` 整体 97.09% ≥ 97%、44 模块全达标）；顺带把并行会话 58a40ef 的 static 红（两个合成卡号串未进白名单）一并修绿 |
 
 ### 3.1 并行会话 CI 优化在本轮的实际帮助（实测）
 
