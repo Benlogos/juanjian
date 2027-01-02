@@ -1,4 +1,6 @@
-# 2027-01-01 晚交接（下个 session 先读）—— Batch 20–24
+# 2027-01-01 晚交接（Batch 20–24 过程版）
+
+> ⚠️ 最新交接见 **`docs/2027-01-02-session-handoff.md`**（含复盘 `docs/2027-01-02-session-retrospective.md`）；本文为 Batch 20–24 推进过程记录，口径以新交接为准。
 
 - 时段：2027-01-01 19:39 – 22:5x；上一 session 交接 `docs/2027-01-01-session-handoff.md`（Batch 13–19）；**本文覆盖其待办口径**
 - 仓库：`O:\mineru`（GitHub `Benlogos/juanjian`，Public，Apache-2.0）；`version.py` = v0.12.0（本 session 未动）
