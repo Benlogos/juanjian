@@ -147,8 +147,7 @@ def parse_event_line(line: str) -> Tuple[str, Any]:
         obj = json.loads(raw)
     except Exception:
         return "log", raw
-    if not isinstance(obj, dict):
-        return "log", raw
+    # raw 以 "{" 开头且 json.loads 成功 ⇒ 必为 JSON 对象（dict），不需要再判类型
     t = obj.get("t")
     if t == "p":
         return "progress", obj
