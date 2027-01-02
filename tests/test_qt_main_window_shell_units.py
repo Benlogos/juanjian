@@ -467,12 +467,19 @@ class MainWindowShellEdgeTests(unittest.TestCase):
                 btn = [b for b in self.findChildren(QtWidgets.QPushButton)
                        if b.text() == "重新运行"][0]
                 btn.click()                                  # 第二次 start_run → state.gen=2
+                deadline = time.time() + 1.0
+                while len(gates) < 2 and time.time() < deadline:
+                    time.sleep(0.01)
+                gates[0].set()                               # 先放行 gen1（旧代际）
                 time.sleep(0.05)
-                for ev in list(gates):
-                    ev.set()                                # 放行：gen1 / gen2 结果都入队
-                QtWidgets.QApplication.processEvents()      # 取到 gen1 → 过期丢弃
-                deadline = time.time() + 2.0
+                deadline = time.time() + 1.0
+                while time.time() < deadline:
+                    QtWidgets.QApplication.processEvents()   # 定时器取到 gen1 → 过期丢弃
+                    time.sleep(0.02)
+                if len(gates) > 1:
+                    gates[-1].set()                          # 再放行 gen2（新代际）
                 done = False
+                deadline = time.time() + 2.0
                 while time.time() < deadline:
                     QtWidgets.QApplication.processEvents()  # 取到 gen2 → 正常显示
                     if any(lab.text() == "全部通过"

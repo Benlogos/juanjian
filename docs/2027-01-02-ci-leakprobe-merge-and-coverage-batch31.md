@@ -132,10 +132,39 @@
 全量 97 模块绿灯（61.5s，widget max 158/631）；
 棘轮 overall **95 → 96**，新增 `ui_qt/preview.py: 100`（门禁 42 → 43 项）。
 
+## 2g. 覆盖率尾数第七批（四模块打包）：`desens_scan` / `entity_resolution` / quickfind shell+reading
+
+新增 3 个单测文件共 40 tests：
+- `tests/test_desens_scan_units.py`（17）：姓名/括号定义词、地名快照停尾字、左扩（序数「第」/括号内）、
+  普通机构/经营主体重复与代词跳过、`_take_brand/_loose` 边界、`_org_left` 顶层前缀、`scan_orgs`
+  短名/括号写法补记/原文不存在（自定义 `str.__contains__`）与特殊机构跳过、跨行修复机构名、
+  机构头尾裁剪、`_alias_ok` 国名/地名/行政区拒收、`_strip_org` 国名残渣、地址后缀别名、
+  `_prune_risky_alias` 空/标点/机构续字/高频词剔除、后置称谓与 17 位证号水印扫描跳过、
+  无冒号角色词（表格标签/签署兜底/顿号并列/400 条上限）。
+- `tests/test_entity_resolution_units.py`（13）：备份列表空路径/目录缺失、备份读失败、加密写失败清理、
+  明文复制与超额备份清理、后缀/编辑距离、`ResolvedGroup.fixed`、DSU 同根、重复文档/空 entity、
+  证件冲突、证件样本跳过与上限、`confirmed_reviews` 缺档案跳过、`resolve` 跨 kind/分离/冲突/
+  人工合并错误、`_build_doc_entities` 无 refs、`CaseRegistry` 版本/代号类别/fixed、
+  `_split_pair` 无主体/缺快照/新 id、非法决策、空裁剪、出现级主体被引用不删。
+- `tests/test_qt_quickfind_tail_units.py`（10）：状态读写异常与防抖非法值、空态最近列表 hide 异常、
+  三栏比例默认/守卫/拖动/保存、query_input 下键与主窗快捷键/拖入拖放、轮询关闭守卫、
+  closeEvent 对比窗异常；阅读混入取消守卫/警告弹窗/保存校正稿全部分支（文件缺失、PDF 缺失、
+  空行不匹配、无改动、读失败、摘要变、索引异常/表格行/文本不符、写回失败、命名失败、写盘失败、
+  重建索引失败、成功后搜索异常）与显示原页图异常兜底。
+
+顺带再次稳定 `test_qt_main_window_shell_units` 自检用例：按 gen1 先放行并等一个 tick 丢弃、
+再放行 gen2，消除两个 worker 入队顺序竞态（此前 `main_window_shell.py:1035` 偶发漏覆盖）。
+
+结果：
+- `desens_scan.py` **90% → 99%**（仅剩 1 行防御性不可达）；`entity_resolution.py` **93% → 100%**；
+  `ui_qt/quickfind_window_shell.py` **92% → 100%**；`ui_qt/quickfind_window_reading.py` **90% → 100%**
+- 整体 **96.11% → 97.05%**；全量 100 模块绿灯（61.9s，widget max 158/637）
+- 棘轮：overall **96 → 97**，`desens_scan 90→99` / `entity_resolution 92→100` /
+  `quickfind_window_reading 89→100`，新增 `quickfind_window_shell:100`（门禁 43 → 44 项）。
+
 ## 3. 下一步（§3 剩余）
 
-1. 覆盖率尾数第七批：`desens_scan`（67 miss）/ `entity_resolution`（48，93%）/
-   `quickfind_window_shell`（50）/ `quickfind_window_reading`（43）/
-   `desens_extract`（28）/ `review_export`（19）。
+1. 覆盖率尾数：`quickfind_window_reading` 已 100；剩余少量：`desens_extract`（28 miss）/
+   `review_export`（19）/ `quickfind_window_*` 其他已高覆盖；可考虑 P3-5 或 `perf_bench`。
 2. CI 观察：leak probe 合并后 run 已绿（3m32s，原 4m46s）；后续 run 确认新阈值稳定。
 3. P3-5 关键路径失败可见；P4 `perf_bench`；P5 合规演练；未发版（离线包仍 v0.12.0 基线）。
