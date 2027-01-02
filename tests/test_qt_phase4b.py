@@ -1347,7 +1347,12 @@ class QtPhase4BTests(unittest.TestCase):
             return False
 
         with mock.patch.object(core, "start", side_effect=fake_start), \
-                mock.patch.object(core, "stop", side_effect=fake_stop):
+                mock.patch.object(core, "stop", side_effect=fake_stop), \
+                mock.patch.object(core, "state", return_value={
+                    "running": True, "gpu_ready": True, "gpu_name": "Fake GPU", "mem_mb": 1024}):
+            # 探测结果要和「启动成功」一致：否则 _engine_tick 起的后台 probe（setUp 里
+            # core.state 默认返回 running False）会在下一次轮询把「运行中」覆盖成「已停止」，
+            # 断言随 poll 时序时好时坏（CI 上偶发红）。
             win.eng_start_btn.click()
             self.assertTrue(win.busy)
             self.assertTrue(self._wait(lambda: not win.busy))
