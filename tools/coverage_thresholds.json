@@ -32,6 +32,7 @@
     "ui_qt/main_window_shell.py": 100.0,
     "ui_qt/main_window_tools.py": 100.0,
     "ui_qt/ocr_review.py": 99.0,
+    "ui_qt/pdf_redact_dialog.py": 100.0,
     "ui_qt/quickfind.py": 98.0,
     "ui_qt/quickfind_compare.py": 100.0,
     "ui_qt/quickfind_util.py": 100.0,

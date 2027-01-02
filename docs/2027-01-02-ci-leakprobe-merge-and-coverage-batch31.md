@@ -104,10 +104,23 @@
 结果：`ui_qt/dialogs.py` **89% → 100%**；整体 **95.12% → 95.50%**；
 全量 95 模块绿灯（50.1s，widget max 158/625）；新增模块阈值 `ui_qt/dialogs.py: 100`（门禁 40 → 41 项）。
 
+## 2e. 覆盖率尾数第五批：`ui_qt/pdf_redact_dialog.py`
+
+新增 `tests/test_qt_pdf_redact_dialog_units.py`（9 tests，假 redact/scan 模块 + 关闭单次定时扫描）：
+- `redact_module=None` 延迟导入、`_launch` 线程异常回传、扫描三类失败（OCR 失败/通用异常/无扫描模块）；
+- 保留切换（忙碌、无选中、空 raw、加入/移除）、`clear_kept` 守卫、编辑规则忙碌/回调；
+- `start_redact` 忙碌/无候选守卫、确认取消、worker 异常；
+- 轮询旧代际丢弃、空候选提示、失败事件；隐藏态完成/失败回调异常兜底；
+- 水印擦净+回退计数展示与 repolish 异常；`done` 定时器停止异常；渲染中 `reject` 转 `close`、
+  普通 `reject` 作废任务；`closeEvent` 已允许关闭分支。
+
+结果：`ui_qt/pdf_redact_dialog.py` **81% → 100%**；整体 **95.50% → 95.81%**；
+全量 96 模块绿灯（60.4s，widget max 158/625）；新增模块阈值 `ui_qt/pdf_redact_dialog.py: 100`（门禁 41 → 42 项）。
+
 ## 3. 下一步（§3 剩余）
 
-1. 覆盖率尾数第五批：`ui_qt/pdf_redact_dialog`（68 miss）/ `ui_qt/preview`（67）/
-   `desens_scan`（67）/ `entity_resolution`（48，93%）/ `quickfind_window_shell`（50）/
+1. 覆盖率尾数第六批：`ui_qt/preview`（67 miss）/ `desens_scan`（67）/
+   `entity_resolution`（48，93%）/ `quickfind_window_shell`（50）/
    `quickfind_window_reading`（43）/ `desens_extract`（28）/ `review_export`（19）。
 2. CI 观察：leak probe 合并后 run 已绿（3m32s，原 4m46s）；后续 run 确认新阈值稳定。
 3. P3-5 关键路径失败可见；P4 `perf_bench`；P5 合规演练；未发版（离线包仍 v0.12.0 基线）。
