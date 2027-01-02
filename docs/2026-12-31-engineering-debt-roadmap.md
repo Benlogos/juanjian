@@ -158,6 +158,8 @@
 
 **2027-01-01 Batch 24 实测**：进程内覆盖率 **89.78%**（棘轮 overall 89）；模块 ≥88%：`secure_store` 90.45 / `review_export` 88.55 / `entity_resolution` 92.15 / `quickfind` 89.94 / `mineru_core` 92.38 / `detars_cli` 95.50 / `detars_bridge` 94.99 / `ocr_review` 99.13 / `redact_pdf` 96.26 / `desens_extract` 92.95 / `desens_scan` 90.46 / `quickfind_window_search` 100 / `main_window_tools` 97.62 / `main_window_shell` 99.63 / `main_window_desens` 99.88 / `quickfind_window_library` 97.05 / `quickfind_window_reading` 89.81；**最大文件 1,957（≤2,000 长期目标达成）**；≥200 行函数 0（目标达成）；`except Exception` 441（待 P3）。
 
+**2027-01-02 Batch 25 实测**：整体 **91.17%**（21,975 stmts / 1,941 miss；棘轮 overall 91 + **21 模块**）；本轮 8 模块全部 **100%**（`quickfind_compare` / `tool_window_base` / `widgets/{inputs,feedback,cards,buttons}` / `ui_qt/app` / `desens_rules`）；**762 tests**（本地 582.8s，ResourceWarning 0）；static 185 py / 0；ruff 0；mypy 15 模块 ok；敏感门禁 313 文件 / 0；生产 100 文件 38,587 行；tests 84 文件 25,724 行；`except Exception` 441 不变；最大文件 1,957 不变。
+
 ---
 
 ## 5. 治理与节奏
@@ -249,8 +251,11 @@
 **已交付（Batch 24 / 覆盖率第三批，2027-01-01）**
 - 新增 5 个单测文件 / 53 tests（离屏真实 `MainWindow` / `QuickFindWindow` 上直接调混入方法 + 打桩）：`test_qt_main_window_tools_units.py`（19）/ `test_qt_main_window_shell_units.py`（7）/ `test_qt_main_window_desens_units.py`（12）/ `test_qt_quickfind_search_units.py`（5）/ `test_qt_quickfind_library_units.py`（10）。覆盖率：`main_window_tools` 66→**98%**、`main_window_shell` 75→**99%**、`main_window_desens` 77→**99%**、`quickfind_window_search` 82→**100%**、`quickfind_window_library` 85→**97%**；**整体 86.26 → 89.78%**（未命中 3,020→2,246 / 21,977）。棘轮 overall **86 → 89** + 5 新模块阈值（`main_window_tools 97 / main_window_shell 98 / main_window_desens 98 / quickfind_window_search 98 / quickfind_window_library 95`；门禁 12→17）；`--tighten` 连带上调 `desens_scan 90 / redact_pdf 96 / quickfind_window_reading 89`；`ocr_review` 自动 99 后人工回调 98（同 Batch 23 理由）。见 `docs/2027-01-01-coverage-batch24.md`。全量 **721 tests OK**；ruff 0；static 181 py / 0。
 
-**下一批（Batch 25，可选）**
-1. **剩余低覆盖**：`ui_qt/quickfind_compare.py` 84% / `ui_qt/tool_window_base.py` 77% / `ui_qt/widgets/{inputs 60, feedback 74, cards 69, buttons 70}` / `ui_qt/app.py` 65% / `desens_rules.py` 75% / `juanjian_app/` 服务层（selfcheck_service 68 / tool_windows 69 / single_instance 76 / detars_service 78）/ 速查混入尾数（reading 90 / shell 91）；提升后 `--tighten`。
+**已交付（Batch 25 / 覆盖率第四批，2027-01-02）**
+- 新增 4 个单测文件 + 扩展 `test_tool_window_base.py`（41 tests）：`test_qt_widgets_units.py`（9：inputs/cards/buttons/feedback）、`test_ui_app_startup.py`（7）、`test_qt_quickfind_compare_units.py`（9：离屏 CompareWindow + 假宿主 QWidget）、`test_desens_rules_units.py`（9）、`test_tool_window_base.py`（+7）。覆盖率：`quickfind_compare` 84→**100%**、`tool_window_base` 77→**100%**、`widgets/{inputs 60, feedback 74, cards 69, buttons 70}`→**100%**、`ui_qt/app` 65→**100%**、`desens_rules` 75→**100%**；**整体 89.78 → 91.17%**（未命中 2,246→1,941 / 21,975）。**顺修真实缺陷**：`setProperty("size", ...)` 撞 `QWidget.size` 静默失败致 `QPushButton[size=…]` QSS 从未生效 → 改 `btnSize`（buttons/chrome/feedback/theme + QSS 快照 9296→9302 + 4 份特征快照）；`desens_rules.scan_md_tables` 删 2 行不可达死代码。棘轮 overall **89 → 91** + 4 新模块（`quickfind_compare 98 / tool_window_base 97 / widgets/feedback 95 / desens_rules 97`；门禁 17→21）；`ocr_review`、`quickfind_window_search` 人工回调 98/99 留余量；白名单 +`13900000000`。见 `docs/2027-01-02-coverage-batch25-widgets-ui.md`。全量 **762 tests OK**（582.8s）；ruff 0；static 185 py / 0；敏感门禁 313 文件 / 0。
+
+**下一批（Batch 26，可选）**
+1. **服务层覆盖率**：`juanjian_app/`（selfcheck_service 68 / tool_windows 69 / single_instance 76 / detars_service 78 / lifecycle 79 / config 88 / manual_rules 88 / parse_service 87 / desens_service 88 / palette_search 91）+ 尾数（quickfind_window_reading 90 / shell 91 / desens_scan 90 / desens_extract 93 / widgets chrome·progress 95 / theme 88）；`make_shortcut.py 52%` 评审 omit。
 2. **P3 健壮性**：`except Exception` 441 分类（先 `ui_qt` 前 ~150 条）。
 3. **P4 性能**：`tools/perf_bench.py`（启动 / 解析 / 检索 / 脱敏吞吐 / 内存）+ 测试时长治理。
 4. **P5 合规/依赖**：法务确认（62 未加载 Qt DLL / LGPL 要约 / MinerU 条款）+ 依赖升级演练。
