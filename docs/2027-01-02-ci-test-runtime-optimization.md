@@ -139,6 +139,7 @@ app.setFont(app_font(13))        # 实测 ~0s，不动
 | `53237448667` attempt1 | `bb38bf7` | **15m11s** | ~17m | ❌ 84/85 模块 **68s** 跑完；`tests.test_qt_main_window_desens_units` 卡满 900s 被 `--timeout` 杀 |
 | `53237448667` attempt2（rerun） | `bb38bf7` | **53s** | — | ✅ |
 | `53238262875` | `4e969ef`（含 `bb38bf7`） | **1m16s** | **3m29s** | ✅ 装依赖 1m42s；static 30s |
+| `53240406220` | `ab2d2b3`（全部 4 提交） | **60s** | **2m39s** | ✅ 装依赖 1m08s（pip cache 命中）；static 39s |
 
 ### 4.3 顺带破案：历史「偶发 40 分钟超时」
 
@@ -189,6 +190,6 @@ gh run view 53238262875 --json jobs
 
 ## 8. 相关
 
-- 报告来源：本轮 session（2027-01-02 10:05–11:30），提交 `bb38bf7`、`c6e56c7`、`fccd750`。
+- 报告来源：本轮 session（2027-01-02 10:05–11:40），提交 `bb38bf7`、`c6e56c7`、`fccd750`、`ab2d2b3`（均已推送；CI `53240406220` 全绿：单测 60s / test job 2m39s）。
 - 路线图母本：`docs/2026-12-31-engineering-debt-roadmap.md`（P4 性能；P4 原目标「测试时长治理 全量 ≤4min、CI ≤10min」→ 本轮已显著超额，CI ≤6min）。
 - 旧交接：`docs/2027-01-02-session-handoff.md`、`docs/2027-01-02-session-handoff-batch26.md`。
