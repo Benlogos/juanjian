@@ -365,6 +365,22 @@ class PdfPageRendererTests(unittest.TestCase):
             self.assertTrue(os.path.isdir(os.path.join(td, "cache2")))
             self.assertIsNotNone(r2)
 
+    def test_render_failure_cleanup_oserror_is_swallowed(self):
+        with tempfile.TemporaryDirectory() as td:
+            cache = os.path.join(td, "cache")
+            pdf = os.path.join(td, "a.pdf")
+            open(pdf, "wb").close()
+            img = _FakeImage(fail=True, write_tmp=True)
+            fake_pdfium = _FakePdfium(img)
+            fake_mod = types.ModuleType("pypdfium2")
+            fake_mod.PdfDocument = fake_pdfium.PdfDocument
+            r = R.PdfPageRenderer(pdf, cache)
+            with patch.dict(sys.modules, {"pypdfium2": fake_mod}), \
+                    patch.object(fsutil, "unique_tmp_path", side_effect=lambda p: p + ".tmp"), \
+                    patch.object(R.os, "remove", side_effect=OSError("locked")):
+                with self.assertRaises(RuntimeError):
+                    r.render(4)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

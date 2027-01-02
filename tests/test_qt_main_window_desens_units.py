@@ -414,6 +414,8 @@ class MainWindowDesensEdgeTests(unittest.TestCase):
         bad_idx = SimpleNamespace(isValid=lambda: True,
                                   row=lambda: (_ for _ in ()).throw(ValueError("x")))
         win._on_desens_item_double_clicked(bad_idx)
+        out_idx = SimpleNamespace(isValid=lambda: True, row=lambda: 99)
+        win._on_desens_item_double_clicked(out_idx)     # 行越界 → 直接返回（不打开）
         # _open_desens_file_dir
         win._open_desens_file_dir(99)
         with mock.patch.object(D.core, "open_path", return_value=True):

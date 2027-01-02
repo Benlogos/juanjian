@@ -447,6 +447,39 @@ class MainWindowShellEdgeTests(unittest.TestCase):
                     mock.patch.object(Sh.QtWidgets, "QDialog", _FakeQDialog):
                 win._open_selfcheck_dialog()
 
+    def test_selfcheck_poll_empty_and_stale_generation(self):
+        """poll：队列空（worker 还没出结果）→ 直接返回；重跑后旧代际结果 → 丢弃。"""
+        import threading
+        import ui_qt.main_window_shell as Sh
+        win = self._make_window()
+        gates = []
+
+        def slow_run():
+            ev = threading.Event()
+            gates.append(ev)
+            ev.wait(3.0)
+            return ("自检结果", 0)
+
+        class _FakeQDialog(QtWidgets.QDialog):
+            def exec(self):
+                time.sleep(0.25)
+                QtWidgets.QApplication.processEvents()      # tick：q 空 → except queue.Empty
+                btn = [b for b in self.findChildren(QtWidgets.QPushButton)
+                       if b.text() == "重新运行"][0]
+                btn.click()                                  # 第二次 start_run → state.gen=2
+                time.sleep(0.05)
+                for ev in list(gates):
+                    ev.set()                                # 放行：gen1 / gen2 结果都入队
+                time.sleep(0.25)
+                QtWidgets.QApplication.processEvents()      # 取到 gen1 → 过期丢弃
+                time.sleep(0.25)
+                QtWidgets.QApplication.processEvents()      # 取到 gen2 → 正常显示
+                return 0
+
+        with mock.patch.object(Sh.app_selfcheck, "run_selfcheck", side_effect=slow_run), \
+                mock.patch.object(Sh.QtWidgets, "QDialog", _FakeQDialog):
+            win._open_selfcheck_dialog()
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -1462,5 +1462,31 @@ class IngestUiStormTests(QtQuickFindBase):
             % ([(type(w).__name__, w.windowTitle()) for w in strays],))
 
 
+class QuickFindCliEntryTests(unittest.TestCase):
+    """CLI 入口 run_app / main：参数落到窗口构造参数，exec 返回码原样返回。"""
+
+    def test_run_app_builds_window_and_returns_exec_code(self):
+        from ui_qt import quickfind as qfui
+        fake_app = mock.MagicMock()
+        fake_app.exec.return_value = 3
+        with mock.patch.object(qfui, "create_application", return_value=fake_app) as ca, \
+                mock.patch.object(qfui, "QuickFindWindow") as win_cls:
+            rc = qfui.run_app(["--dir", "/x", "--pdf", "a.pdf", "--pdf", "b.pdf",
+                               "--state", "s.json"])
+        self.assertEqual(rc, 3)
+        self.assertTrue(ca.call_args.kwargs.get("enable_exception_hook"))
+        kw = win_cls.call_args.kwargs
+        self.assertEqual((kw["root_dir"], kw["pdfs"], kw["state_path"]),
+                         ("/x", ["a.pdf", "b.pdf"], "s.json"))
+        win_cls.return_value.show.assert_called_once()
+        fake_app.exec.assert_called_once()
+
+    def test_main_passes_argv_to_run_app(self):
+        from ui_qt import quickfind as qfui
+        with mock.patch.object(qfui, "run_app", return_value=0) as ra:
+            self.assertEqual(qfui.main(["--state", "s.json"]), 0)
+        ra.assert_called_once_with(["--state", "s.json"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

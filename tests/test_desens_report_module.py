@@ -45,6 +45,20 @@ class DesensReportModuleTests(unittest.TestCase):
                 mods.append(node.module)
         self.assertEqual(mods, ["datetime"])
 
+    def test_scope_text_joins_gaps(self):
+        from types import SimpleNamespace
+        self.assertEqual(desens_report.scope_text(SimpleNamespace(mode="redact", level="soft")), "")
+        self.assertIn("仅标注", desens_report.scope_text(SimpleNamespace(mode="mark")))
+
+    def test_build_map_lists_entities(self):
+        from types import SimpleNamespace
+        ent = SimpleNamespace(alias="甲", raw="张三", kind="person", page=2)
+        res = SimpleNamespace(source="案/卷.md", entities=[ent])
+        md = desens_report.build_map(res)
+        self.assertIn("甲", md)
+        self.assertIn("张三", md)
+        self.assertIn("| 2 |", md)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
